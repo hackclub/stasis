@@ -3,10 +3,7 @@ import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 
-export async function POST(
-  _request: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id: projectId } = await params;
   const session = await auth.api.getSession({ headers: await headers() });
 
@@ -28,10 +25,7 @@ export async function POST(
 
   // Can't give kudos to your own project
   if (project.userId === userId) {
-    return NextResponse.json(
-      { error: "Cannot give kudos to your own project" },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: "Cannot give kudos to your own project" }, { status: 400 });
   }
 
   // Check if already gave kudos
@@ -57,10 +51,7 @@ export async function POST(
   return NextResponse.json({ kudosCount: count, hasGivenKudos: true });
 }
 
-export async function DELETE(
-  _request: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id: projectId } = await params;
   const session = await auth.api.getSession({ headers: await headers() });
 

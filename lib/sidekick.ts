@@ -71,8 +71,8 @@ export async function assignSidekick(assigneeId: string, pronouns?: string) {
     dmPromises.push(
       sendSlackDM(
         assignment.sidekick.slackId,
-        `You've been assigned as a sidekick to ${assignment.assignee.slackId ? `<@${assignment.assignee.slackId}>` : assigneeName}! Help them get started on Stasis.`
-      ).catch((err) => console.error("Failed to DM sidekick:", err))
+        `You've been assigned as a sidekick to ${assignment.assignee.slackId ? `<@${assignment.assignee.slackId}>` : assigneeName}! Help them get started on Stasis.`,
+      ).catch((err) => console.error("Failed to DM sidekick:", err)),
     );
   }
 
@@ -80,8 +80,8 @@ export async function assignSidekick(assigneeId: string, pronouns?: string) {
     dmPromises.push(
       sendSlackDM(
         assignment.assignee.slackId,
-        `Thanks for signing up for Stasis! Your Stasis Sidekick is ${assignment.sidekick.slackId ? `<@${assignment.sidekick.slackId}>` : sidekickName}. They're your go-to person if you need any help with building and shipping your hardware projects. Whenever you need help, just send them a message. Go DM them and say hi!`
-      ).catch((err) => console.error("Failed to DM assignee:", err))
+        `Thanks for signing up for Stasis! Your Stasis Sidekick is ${assignment.sidekick.slackId ? `<@${assignment.sidekick.slackId}>` : sidekickName}. They're your go-to person if you need any help with building and shipping your hardware projects. Whenever you need help, just send them a message. Go DM them and say hi!`,
+      ).catch((err) => console.error("Failed to DM assignee:", err)),
     );
   }
 
@@ -90,14 +90,22 @@ export async function assignSidekick(assigneeId: string, pronouns?: string) {
   return assignment;
 }
 
-export async function reassignSidekick(assigneeId: string, newSidekickId?: string, excludeSidekickId?: string) {
+export async function reassignSidekick(
+  assigneeId: string,
+  newSidekickId?: string,
+  excludeSidekickId?: string,
+) {
   const [existing, assignee] = await Promise.all([
     prisma.sidekickAssignment.findUnique({ where: { assigneeId } }),
     prisma.user.findUnique({ where: { id: assigneeId }, select: { pronouns: true } }),
   ]);
 
   const targetSidekickId =
-    newSidekickId ?? (await findLeastLoadedSidekick(excludeSidekickId ?? existing?.sidekickId, assignee?.pronouns ?? undefined));
+    newSidekickId ??
+    (await findLeastLoadedSidekick(
+      excludeSidekickId ?? existing?.sidekickId,
+      assignee?.pronouns ?? undefined,
+    ));
 
   if (!targetSidekickId) {
     console.warn("No sidekicks available for reassignment");
@@ -123,8 +131,8 @@ export async function reassignSidekick(assigneeId: string, newSidekickId?: strin
     dmPromises.push(
       sendSlackDM(
         assignment.sidekick.slackId,
-        `You've been assigned as a sidekick to ${assignment.assignee.slackId ? `<@${assignment.assignee.slackId}>` : assigneeName}! Help them get started on Stasis.`
-      ).catch((err) => console.error("Failed to DM new sidekick:", err))
+        `You've been assigned as a sidekick to ${assignment.assignee.slackId ? `<@${assignment.assignee.slackId}>` : assigneeName}! Help them get started on Stasis.`,
+      ).catch((err) => console.error("Failed to DM new sidekick:", err)),
     );
   }
 
@@ -132,8 +140,8 @@ export async function reassignSidekick(assigneeId: string, newSidekickId?: strin
     dmPromises.push(
       sendSlackDM(
         assignment.assignee.slackId,
-        `Your sidekick has been updated to ${assignment.sidekick.slackId ? `<@${assignment.sidekick.slackId}>` : sidekickName}, they will now be helping you with all things Stasis!`
-      ).catch((err) => console.error("Failed to DM assignee:", err))
+        `Your sidekick has been updated to ${assignment.sidekick.slackId ? `<@${assignment.sidekick.slackId}>` : sidekickName}, they will now be helping you with all things Stasis!`,
+      ).catch((err) => console.error("Failed to DM assignee:", err)),
     );
   }
 

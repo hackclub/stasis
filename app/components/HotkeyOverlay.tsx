@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { useEffect } from 'react';
-import type { HotkeyBinding } from '@/lib/hotkeys';
+import { useEffect } from "react";
+import type { HotkeyBinding } from "@/lib/hotkeys";
 
 interface Props {
   open: boolean;
@@ -15,13 +15,13 @@ export default function HotkeyOverlay({ open, bindings, onClose }: Readonly<Prop
   useEffect(() => {
     if (!open) return;
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
+      if (e.key === "Escape") {
         e.preventDefault();
         onClose();
       }
     }
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
   if (!open) return null;
@@ -31,7 +31,7 @@ export default function HotkeyOverlay({ open, bindings, onClose }: Readonly<Prop
   const groupOrder: string[] = [];
   const grouped = new Map<string, HotkeyBinding[]>();
   for (const b of bindings) {
-    const key = b.group ?? 'General';
+    const key = b.group ?? "General";
     if (!grouped.has(key)) {
       grouped.set(key, []);
       groupOrder.push(key);
@@ -50,7 +50,9 @@ export default function HotkeyOverlay({ open, bindings, onClose }: Readonly<Prop
       >
         <div className="flex items-center justify-between mb-4 pb-2 border-b border-cream-500/20">
           <div>
-            <h2 className="text-cream-50 text-sm uppercase tracking-wider font-bold">Keyboard Shortcuts</h2>
+            <h2 className="text-cream-50 text-sm uppercase tracking-wider font-bold">
+              Keyboard Shortcuts
+            </h2>
             <p className="text-cream-200 text-[10px] uppercase tracking-wider mt-0.5">
               Shortcuts fire outside inputs unless noted. Press <Kbd>Esc</Kbd> to blur an input.
             </p>
@@ -73,9 +75,7 @@ export default function HotkeyOverlay({ open, bindings, onClose }: Readonly<Prop
                   {list.map((b) => (
                     <div key={b.key} className="flex items-baseline justify-between gap-4">
                       <span className="text-cream-100 text-xs">{b.description}</span>
-                      <span className="flex items-center gap-1 shrink-0">
-                        {renderKey(b.key)}
-                      </span>
+                      <span className="flex items-center gap-1 shrink-0">{renderKey(b.key)}</span>
                     </div>
                   ))}
                 </div>
@@ -96,7 +96,7 @@ function renderKey(binding: string) {
   return (
     <>
       {presses.map((press, pi) => {
-        const parts = press.split('+').map(formatPart);
+        const parts = press.split("+").map(formatPart);
         return (
           <span key={pi} className="flex items-center gap-1">
             {pi > 0 && <span className="text-cream-500 text-[10px]">then</span>}
@@ -114,20 +114,21 @@ function renderKey(binding: string) {
 }
 
 function formatPart(part: string): string {
-  if (part === '$mod') {
-    return typeof navigator !== 'undefined' && navigator.platform.includes('Mac') ? '⌘' : 'Ctrl';
+  if (part === "$mod") {
+    return typeof navigator !== "undefined" && navigator.platform.includes("Mac") ? "⌘" : "Ctrl";
   }
-  if (part === 'Shift') return 'Shift';
-  if (part === 'Alt') return typeof navigator !== 'undefined' && navigator.platform.includes('Mac') ? '⌥' : 'Alt';
-  if (part === 'Control') return 'Ctrl';
-  if (part === 'Meta') return '⌘';
-  if (part === 'ArrowUp') return '↑';
-  if (part === 'ArrowDown') return '↓';
-  if (part === 'ArrowLeft') return '←';
-  if (part === 'ArrowRight') return '→';
-  if (part === 'Enter') return 'Enter';
-  if (part === 'Escape') return 'Esc';
-  if (part === 'Space') return 'Space';
+  if (part === "Shift") return "Shift";
+  if (part === "Alt")
+    return typeof navigator !== "undefined" && navigator.platform.includes("Mac") ? "⌥" : "Alt";
+  if (part === "Control") return "Ctrl";
+  if (part === "Meta") return "⌘";
+  if (part === "ArrowUp") return "↑";
+  if (part === "ArrowDown") return "↓";
+  if (part === "ArrowLeft") return "←";
+  if (part === "ArrowRight") return "→";
+  if (part === "Enter") return "Enter";
+  if (part === "Escape") return "Esc";
+  if (part === "Space") return "Space";
   // KeyboardEvent.code values map to user-facing labels
   if (/^Digit\d$/.test(part)) return part.slice(5);
   if (/^Key[A-Z]$/.test(part)) return part.slice(3);

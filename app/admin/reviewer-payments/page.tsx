@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useCallback, Fragment } from 'react';
+import { useState, useEffect, useCallback, Fragment } from "react";
 
 interface ReviewDetail {
   id: string;
@@ -24,9 +24,9 @@ interface ReviewerPayment {
 }
 
 const RESULT_STYLES: Record<string, string> = {
-  APPROVED: 'bg-green-100 border-green-600 text-green-700',
-  RETURNED: 'bg-orange-500/10 border-orange-500/50 text-orange-500',
-  REJECTED: 'bg-red-100 border-red-600 text-red-700',
+  APPROVED: "bg-green-100 border-green-600 text-green-700",
+  RETURNED: "bg-orange-500/10 border-orange-500/50 text-orange-500",
+  REJECTED: "bg-red-100 border-red-600 text-red-700",
 };
 
 export default function ReviewerPaymentsPage() {
@@ -41,15 +41,15 @@ export default function ReviewerPaymentsPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/admin/reviewer-payments');
+      const res = await fetch("/api/admin/reviewer-payments");
       if (res.ok) {
         const data = await res.json();
         setReviewers(data.reviewers);
       } else {
-        setError('Failed to load reviewer payments.');
+        setError("Failed to load reviewer payments.");
       }
     } catch {
-      setError('Network error — could not load data.');
+      setError("Network error — could not load data.");
     } finally {
       setLoading(false);
     }
@@ -72,31 +72,35 @@ export default function ReviewerPaymentsPage() {
   };
 
   const handlePay = async (reviewerIds: string[]) => {
-    const key = reviewerIds.length === 1 ? reviewerIds[0] : 'all';
+    const key = reviewerIds.length === 1 ? reviewerIds[0] : "all";
     setPaying(key);
     setLastResult(null);
     try {
-      const res = await fetch('/api/admin/reviewer-payments', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const res = await fetch("/api/admin/reviewer-payments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ reviewerIds }),
       });
       if (res.ok) {
         const data = await res.json();
         const paid = data.results?.length ?? 0;
-        const totalBits = data.results?.reduce((s: number, r: { amount: number }) => s + r.amount, 0) ?? 0;
+        const totalBits =
+          data.results?.reduce((s: number, r: { amount: number }) => s + r.amount, 0) ?? 0;
         const errCount = data.errors?.length ?? 0;
         const parts: string[] = [];
-        if (paid > 0) parts.push(`Paid ${totalBits} bits to ${paid} reviewer${paid > 1 ? 's' : ''}`);
+        if (paid > 0)
+          parts.push(`Paid ${totalBits} bits to ${paid} reviewer${paid > 1 ? "s" : ""}`);
         if (errCount > 0) parts.push(`${errCount} skipped`);
-        setLastResult(parts.join('. ') || 'No payments made.');
+        setLastResult(parts.join(". ") || "No payments made.");
         fetchData();
       } else {
         const data = await res.json().catch(() => ({}));
-        setLastResult(typeof data.error === 'string' ? data.error.slice(0, 200) : 'Payment failed.');
+        setLastResult(
+          typeof data.error === "string" ? data.error.slice(0, 200) : "Payment failed.",
+        );
       }
     } catch {
-      setLastResult('Network error during payment.');
+      setLastResult("Network error during payment.");
     } finally {
       setPaying(null);
     }
@@ -111,21 +115,26 @@ export default function ReviewerPaymentsPage() {
         <div>
           <h1 className="text-orange-500 text-2xl uppercase tracking-wide">Reviewer Payments</h1>
           <p className="text-cream-50 text-sm mt-1">
-            Reviewers earn 0.5 bits per review. {reviewers.length} reviewer{reviewers.length !== 1 ? 's' : ''} with
-            unpaid reviews, {totalPendingBits} bits pending.
+            Reviewers earn 0.5 bits per review. {reviewers.length} reviewer
+            {reviewers.length !== 1 ? "s" : ""} with unpaid reviews, {totalPendingBits} bits
+            pending.
           </p>
         </div>
         {payableReviewers.length > 0 && (
           <button
             onClick={() => {
-              if (confirm(`Pay ${totalPendingBits} bits to ${payableReviewers.length} reviewer${payableReviewers.length > 1 ? 's' : ''}?`)) {
+              if (
+                confirm(
+                  `Pay ${totalPendingBits} bits to ${payableReviewers.length} reviewer${payableReviewers.length > 1 ? "s" : ""}?`,
+                )
+              ) {
                 handlePay(payableReviewers.map((r) => r.reviewerId));
               }
             }}
             disabled={paying !== null}
             className="bg-orange-500 hover:bg-orange-400 text-white px-6 py-2 text-sm uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-50"
           >
-            {paying === 'all' ? 'Paying...' : `Pay All (${totalPendingBits} bits)`}
+            {paying === "all" ? "Paying..." : `Pay All (${totalPendingBits} bits)`}
           </button>
         )}
       </div>
@@ -139,7 +148,9 @@ export default function ReviewerPaymentsPage() {
       <div className="bg-brown-800 border-2 border-cream-500/20 overflow-x-auto">
         {loading ? (
           <div className="p-8 text-center">
-            <div className="flex items-center justify-center"><div className="loader" /></div>
+            <div className="flex items-center justify-center">
+              <div className="loader" />
+            </div>
           </div>
         ) : error ? (
           <div className="p-8 text-center">
@@ -155,7 +166,9 @@ export default function ReviewerPaymentsPage() {
               <tr className="border-b-2 border-cream-500/20">
                 <th className="text-left text-cream-50 text-xs uppercase px-4 py-3 w-8"></th>
                 <th className="text-left text-cream-50 text-xs uppercase px-4 py-3">Reviewer</th>
-                <th className="text-right text-cream-50 text-xs uppercase px-4 py-3">Unpaid Reviews</th>
+                <th className="text-right text-cream-50 text-xs uppercase px-4 py-3">
+                  Unpaid Reviews
+                </th>
                 <th className="text-right text-cream-50 text-xs uppercase px-4 py-3">Payout</th>
                 <th className="text-left text-cream-50 text-xs uppercase px-4 py-3">Last Paid</th>
                 <th className="text-right text-cream-50 text-xs uppercase px-4 py-3">Action</th>
@@ -171,10 +184,10 @@ export default function ReviewerPaymentsPage() {
                       onClick={() => toggleExpanded(reviewer.reviewerId)}
                     >
                       <td className="text-cream-50 px-4 py-3">
-                        <span className="text-xs">{isExpanded ? '▼' : '▶'}</span>
+                        <span className="text-xs">{isExpanded ? "▼" : "▶"}</span>
                       </td>
                       <td className="px-4 py-3">
-                        <p className="text-cream-50 font-medium">{reviewer.name ?? '—'}</p>
+                        <p className="text-cream-50 font-medium">{reviewer.name ?? "—"}</p>
                         <p className="text-cream-200 text-xs">{reviewer.email}</p>
                       </td>
                       <td className="text-right text-cream-50 px-4 py-3 font-mono">
@@ -189,10 +202,12 @@ export default function ReviewerPaymentsPage() {
                       </td>
                       <td className="text-cream-50 px-4 py-3 whitespace-nowrap">
                         {reviewer.lastPaidAt
-                          ? new Date(reviewer.lastPaidAt).toLocaleDateString('en-US', {
-                              month: 'short', day: 'numeric', year: 'numeric',
+                          ? new Date(reviewer.lastPaidAt).toLocaleDateString("en-US", {
+                              month: "short",
+                              day: "numeric",
+                              year: "numeric",
                             })
-                          : '—'}
+                          : "—"}
                       </td>
                       <td className="text-right px-4 py-3" onClick={(e) => e.stopPropagation()}>
                         <button
@@ -200,7 +215,11 @@ export default function ReviewerPaymentsPage() {
                           disabled={paying !== null || reviewer.payout === 0}
                           className="bg-orange-500 hover:bg-orange-400 text-white px-4 py-1 text-xs uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-40"
                         >
-                          {paying === reviewer.reviewerId ? 'Paying...' : reviewer.payout === 0 ? 'Needs 2+' : 'Pay'}
+                          {paying === reviewer.reviewerId
+                            ? "Paying..."
+                            : reviewer.payout === 0
+                              ? "Needs 2+"
+                              : "Pay"}
                         </button>
                       </td>
                     </tr>
@@ -211,12 +230,24 @@ export default function ReviewerPaymentsPage() {
                             <table className="w-full text-xs">
                               <thead>
                                 <tr className="border-b border-cream-500/10">
-                                  <th className="text-left text-cream-200 uppercase px-6 py-2">Project</th>
-                                  <th className="text-left text-cream-200 uppercase px-4 py-2">Stage</th>
-                                  <th className="text-left text-cream-200 uppercase px-4 py-2">Result</th>
-                                  <th className="text-left text-cream-200 uppercase px-4 py-2">Feedback</th>
-                                  <th className="text-left text-cream-200 uppercase px-4 py-2">Date</th>
-                                  <th className="text-left text-cream-200 uppercase px-4 py-2">Status</th>
+                                  <th className="text-left text-cream-200 uppercase px-6 py-2">
+                                    Project
+                                  </th>
+                                  <th className="text-left text-cream-200 uppercase px-4 py-2">
+                                    Stage
+                                  </th>
+                                  <th className="text-left text-cream-200 uppercase px-4 py-2">
+                                    Result
+                                  </th>
+                                  <th className="text-left text-cream-200 uppercase px-4 py-2">
+                                    Feedback
+                                  </th>
+                                  <th className="text-left text-cream-200 uppercase px-4 py-2">
+                                    Date
+                                  </th>
+                                  <th className="text-left text-cream-200 uppercase px-4 py-2">
+                                    Status
+                                  </th>
                                 </tr>
                               </thead>
                               <tbody>
@@ -224,7 +255,7 @@ export default function ReviewerPaymentsPage() {
                                   <tr
                                     key={review.id}
                                     className={`border-b border-cream-500/5 last:border-b-0 ${
-                                      review.willBePaid ? '' : 'opacity-50'
+                                      review.willBePaid ? "" : "opacity-50"
                                     }`}
                                   >
                                     <td className="text-cream-50 px-6 py-2">
@@ -234,9 +265,11 @@ export default function ReviewerPaymentsPage() {
                                       {review.stage.toLowerCase()}
                                     </td>
                                     <td className="px-4 py-2">
-                                      <span className={`px-2 py-0.5 text-xs uppercase border ${
-                                        RESULT_STYLES[review.result] ?? 'text-cream-50'
-                                      }`}>
+                                      <span
+                                        className={`px-2 py-0.5 text-xs uppercase border ${
+                                          RESULT_STYLES[review.result] ?? "text-cream-50"
+                                        }`}
+                                      >
                                         {review.result}
                                       </span>
                                     </td>
@@ -244,8 +277,10 @@ export default function ReviewerPaymentsPage() {
                                       {review.feedback}
                                     </td>
                                     <td className="text-cream-50 px-4 py-2 whitespace-nowrap">
-                                      {new Date(review.createdAt).toLocaleDateString('en-US', {
-                                        month: 'short', day: 'numeric', year: 'numeric',
+                                      {new Date(review.createdAt).toLocaleDateString("en-US", {
+                                        month: "short",
+                                        day: "numeric",
+                                        year: "numeric",
                                       })}
                                     </td>
                                     <td className="px-4 py-2">

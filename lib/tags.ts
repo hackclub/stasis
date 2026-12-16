@@ -1,4 +1,4 @@
-import { ProjectTag } from "@/app/generated/prisma/enums"
+import { ProjectTag } from "@/app/generated/prisma/enums";
 
 export const AVAILABLE_TAGS: { value: ProjectTag; label: string }[] = [
   { value: "PCB", label: "PCB" },
@@ -24,10 +24,10 @@ export const AVAILABLE_TAGS: { value: ProjectTag; label: string }[] = [
   { value: "HOME_AUTOMATION", label: "Home Auto" },
   { value: "WEATHER_STATION", label: "Weather Station" },
   { value: "CNC", label: "CNC" },
-]
+];
 
 export const TAG_LABELS: Record<ProjectTag, string> = Object.fromEntries(
-  AVAILABLE_TAGS.map((t) => [t.value, t.label])
-) as Record<ProjectTag, string>
+  AVAILABLE_TAGS.map((t) => [t.value, t.label]),
+) as Record<ProjectTag, string>;
 
-export const VALID_TAGS: ProjectTag[] = AVAILABLE_TAGS.map((t) => t.value)
+export const VALID_TAGS: ProjectTag[] = AVAILABLE_TAGS.map((t) => t.value);

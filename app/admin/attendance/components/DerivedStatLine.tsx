@@ -1,10 +1,10 @@
-'use client';
+"use client";
 
-import { ReactNode } from 'react';
-import { CandidateRow, earnedBits } from '../lib/types';
-import { Tooltip } from '@/app/components/Tooltip';
+import { ReactNode } from "react";
+import { CandidateRow, earnedBits } from "../lib/types";
+import { Tooltip } from "@/app/components/Tooltip";
 
-const SEP = '\u2002\u00b7\u2002';
+const SEP = "\u2002\u00b7\u2002";
 
 interface StatPart {
   key: string;
@@ -23,7 +23,13 @@ export function DerivedStatLine({ row }: Readonly<{ row: CandidateRow }>) {
         <span key={p.key}>
           {i > 0 ? <span className="text-cream-400">{SEP}</span> : null}
           <Tooltip content={p.tooltip}>
-            <span className={p.flagged ? 'underline decoration-dotted decoration-cream-500/60 underline-offset-[3px]' : undefined}>
+            <span
+              className={
+                p.flagged
+                  ? "underline decoration-dotted decoration-cream-500/60 underline-offset-[3px]"
+                  : undefined
+              }
+            >
               {p.text}
             </span>
           </Tooltip>
@@ -35,25 +41,27 @@ export function DerivedStatLine({ row }: Readonly<{ row: CandidateRow }>) {
 
 function buildParts(row: CandidateRow): StatPart[] {
   const s = row.derivedStats;
-  if (row.source === 'REVIEWER_INCENTIVE' && s.reviewerWeekCount != null) {
-    return [{
-      key: 'reviewer',
-      text: `${s.reviewerWeekCount}/30 reviews`,
-      tooltip: (
-        <StatBlock title="Reviewer progress">
-          <Row label="Done" value={`${s.reviewerWeekCount}`} />
-          <Row label="Target" value="30" />
-          <Row label="Window" value="since 5/5 11am EST" muted />
-        </StatBlock>
-      ),
-    }];
+  if (row.source === "REVIEWER_INCENTIVE" && s.reviewerWeekCount != null) {
+    return [
+      {
+        key: "reviewer",
+        text: `${s.reviewerWeekCount}/30 reviews`,
+        tooltip: (
+          <StatBlock title="Reviewer progress">
+            <Row label="Done" value={`${s.reviewerWeekCount}`} />
+            <Row label="Target" value="30" />
+            <Row label="Window" value="since 5/5 11am EST" muted />
+          </StatBlock>
+        ),
+      },
+    ];
   }
 
   const parts: StatPart[] = [];
 
   if (s.topProjectTier != null) {
     parts.push({
-      key: 'tier',
+      key: "tier",
       text: `T${s.topProjectTier}`,
       tooltip: (
         <StatBlock title="Top project tier">
@@ -68,7 +76,7 @@ function buildParts(row: CandidateRow): StatPart[] {
   const earned = earnedBits(s);
   if (earned || s.adminGrantedDesignBits) {
     parts.push({
-      key: 'bits',
+      key: "bits",
       text: `${earned}b`,
       flagged: s.adminGrantedDesignBits > 0,
       tooltip: (
@@ -88,7 +96,7 @@ function buildParts(row: CandidateRow): StatPart[] {
 
   if (s.totalHoursClaimed) {
     parts.push({
-      key: 'hours',
+      key: "hours",
       text: `${s.totalHoursClaimed.toFixed(0)}h`,
       tooltip: (
         <StatBlock title="Hours claimed">
@@ -102,7 +110,7 @@ function buildParts(row: CandidateRow): StatPart[] {
 
   if (s.projectsSubmitted) {
     parts.push({
-      key: 'projects',
+      key: "projects",
       text: `${s.projectsSubmitted}p`,
       tooltip: (
         <StatBlock title="Projects">
@@ -119,17 +127,28 @@ function buildParts(row: CandidateRow): StatPart[] {
 function StatBlock({ title, children }: Readonly<{ title: string; children: ReactNode }>) {
   return (
     <div className="min-w-[160px]">
-      <div className="text-[10px] uppercase tracking-widest text-cream-300 font-medium mb-1.5">{title}</div>
+      <div className="text-[10px] uppercase tracking-widest text-cream-300 font-medium mb-1.5">
+        {title}
+      </div>
       <div className="flex flex-col gap-0.5">{children}</div>
     </div>
   );
 }
 
-function Row({ label, value, muted, emphasis }: Readonly<{ label: string; value: string; muted?: boolean; emphasis?: boolean }>) {
+function Row({
+  label,
+  value,
+  muted,
+  emphasis,
+}: Readonly<{ label: string; value: string; muted?: boolean; emphasis?: boolean }>) {
   return (
     <div className="flex items-baseline justify-between gap-3">
       <span className="text-[11px] text-cream-400 font-medium">{label}</span>
-      <span className={`text-xs tabular-nums ${emphasis ? 'text-cream-50 font-semibold' : muted ? 'text-cream-300' : 'text-cream-100 font-medium'}`}>{value}</span>
+      <span
+        className={`text-xs tabular-nums ${emphasis ? "text-cream-50 font-semibold" : muted ? "text-cream-300" : "text-cream-100 font-medium"}`}
+      >
+        {value}
+      </span>
     </div>
   );
 }

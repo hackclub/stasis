@@ -1,11 +1,11 @@
-import { NextRequest, NextResponse } from "next/server"
-import prisma from "@/lib/prisma"
-import { requirePermission } from "@/lib/admin-auth"
-import { Permission } from "@/lib/permissions"
-import { getAttendPool, STASIS_EVENT_ID } from "@/lib/attend-db"
+import { NextRequest, NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import { requirePermission } from "@/lib/admin-auth";
+import { Permission } from "@/lib/permissions";
+import { getAttendPool, STASIS_EVENT_ID } from "@/lib/attend-db";
 
-export const dynamic = "force-dynamic"
-export const maxDuration = 120
+export const dynamic = "force-dynamic";
+export const maxDuration = 120;
 
 /**
  * POST /api/admin/attendance/backfill-from-attend
@@ -20,36 +20,33 @@ export const maxDuration = 120
  * no shell access needed.
  */
 export async function POST(request: NextRequest) {
-  const authCheck = await requirePermission(Permission.MANAGE_ATTENDANCE)
-  if (authCheck.error) return authCheck.error
+  const authCheck = await requirePermission(Permission.MANAGE_ATTENDANCE);
+  if (authCheck.error) return authCheck.error;
 
-  const pool = getAttendPool()
+  const pool = getAttendPool();
   if (!pool) {
-    return NextResponse.json(
-      { error: "READONLY_ATTEND_DATABASE_URL not set" },
-      { status: 503 }
-    )
+    return NextResponse.json({ error: "READONLY_ATTEND_DATABASE_URL not set" }, { status: 503 });
   }
 
-  const body = await request.json().catch(() => ({}))
-  const dryRun = !!body.dryRun
+  const body = await request.json().catch(() => ({}));
+  const dryRun = !!body.dryRun;
 
   // 1. Pull Attend rows
   const [participantsRes, invitationsRes] = await Promise.all([
     pool.query<{
-      email: string
-      legal_first_name: string
-      legal_last_name: string
-      preferred_name: string | null
-      pronouns: string | null
-      city: string | null
-      state: string | null
-      country: string | null
-      slack_user_id: string | null
-      status: string
-      created_at: Date
-      pe_id: string
-      has_flight: boolean
+      email: string;
+      legal_first_name: string;
+      legal_last_name: string;
+      preferred_name: string | null;
+      pronouns: string | null;
+      city: string | null;
+      state: string | null;
+      country: string | null;
+      slack_user_id: string | null;
+      status: string;
+      created_at: Date;
+      pe_id: string;
+      has_flight: boolean;
     }>(
       `SELECT lower(p.email) AS email,
               p.legal_first_name, p.legal_last_name, p.preferred_name,
@@ -68,81 +65,88 @@ export async function POST(request: NextRequest) {
          JOIN participant_events pe ON pe.participant_id = p.id
         WHERE pe.event_id = $1
         ORDER BY pe.created_at`,
-      [STASIS_EVENT_ID]
+      [STASIS_EVENT_ID],
     ),
     pool.query<{ email: string; created_at: Date; accepted_at: Date | null }>(
       `SELECT lower(email) AS email, created_at, accepted_at
          FROM invitations
         WHERE event_id = $1
         ORDER BY created_at`,
-      [STASIS_EVENT_ID]
+      [STASIS_EVENT_ID],
     ),
-  ])
+  ]);
 
-  const participantEmails = new Set(participantsRes.rows.map((r) => r.email))
-  const inviteOnly = invitationsRes.rows.filter((i) => !participantEmails.has(i.email))
+  const participantEmails = new Set(participantsRes.rows.map((r) => r.email));
+  const inviteOnly = invitationsRes.rows.filter((i) => !participantEmails.has(i.email));
 
   const allEmails = [
     ...participantsRes.rows.map((r) => r.email),
     ...inviteOnly.map((i) => i.email),
-  ]
+  ];
 
   // 2. Resolve to existing Stasis users
   const stasisUsers = await prisma.user.findMany({
     where: { email: { in: allEmails, mode: "insensitive" } },
     select: { id: true, email: true, attendRegisteredAt: true },
-  })
-  const userByEmail = new Map(stasisUsers.map((u) => [u.email.toLowerCase(), u]))
+  });
+  const userByEmail = new Map(stasisUsers.map((u) => [u.email.toLowerCase(), u]));
 
   const existingByUserId = new Set(
-    (await prisma.attendanceCandidate.findMany({
-      where: { userId: { in: stasisUsers.map((u) => u.id) } },
-      select: { userId: true },
-    })).map((c) => c.userId!)
-  )
+    (
+      await prisma.attendanceCandidate.findMany({
+        where: { userId: { in: stasisUsers.map((u) => u.id) } },
+        select: { userId: true },
+      })
+    ).map((c) => c.userId!),
+  );
   const existingByExternalEmail = new Set(
-    (await prisma.attendanceCandidate.findMany({
-      where: { externalEmail: { in: allEmails } },
-      select: { externalEmail: true },
-    })).map((c) => c.externalEmail!.toLowerCase())
-  )
+    (
+      await prisma.attendanceCandidate.findMany({
+        where: { externalEmail: { in: allEmails } },
+        select: { externalEmail: true },
+      })
+    ).map((c) => c.externalEmail!.toLowerCase()),
+  );
 
-  let toCreateParticipants = 0
-  let toCreatePending = 0
-  let skippedExisting = 0
-  let usersToStamp = 0
-  const sample: Array<{ email: string; outcome: string; status: string }> = []
+  let toCreateParticipants = 0;
+  let toCreatePending = 0;
+  let skippedExisting = 0;
+  let usersToStamp = 0;
+  const sample: Array<{ email: string; outcome: string; status: string }> = [];
 
   // 3. Plan participant rows
   const plannedParticipants: Array<{
-    email: string
-    userId: string | null
-    composedName: string
-    isGirl: boolean | null
-    invitedAt: Date
-    attendStatus: string
-    attendFlightBooked: boolean
-    attendCity: string | null
-    attendState: string | null
-    attendCountry: string | null
-    slackId: string | null
-    needsUserStamp: boolean
-  }> = []
+    email: string;
+    userId: string | null;
+    composedName: string;
+    isGirl: boolean | null;
+    invitedAt: Date;
+    attendStatus: string;
+    attendFlightBooked: boolean;
+    attendCity: string | null;
+    attendState: string | null;
+    attendCountry: string | null;
+    slackId: string | null;
+    needsUserStamp: boolean;
+  }> = [];
   for (const r of participantsRes.rows) {
-    const user = userByEmail.get(r.email)
-    const userId = user?.id ?? null
+    const user = userByEmail.get(r.email);
+    const userId = user?.id ?? null;
     if (userId && existingByUserId.has(userId)) {
-      skippedExisting += 1
-      if (sample.length < 20) sample.push({ email: r.email, outcome: "skip (linked exists)", status: r.status })
-      continue
+      skippedExisting += 1;
+      if (sample.length < 20)
+        sample.push({ email: r.email, outcome: "skip (linked exists)", status: r.status });
+      continue;
     }
     if (existingByExternalEmail.has(r.email)) {
-      skippedExisting += 1
-      if (sample.length < 20) sample.push({ email: r.email, outcome: "skip (external exists)", status: r.status })
-      continue
+      skippedExisting += 1;
+      if (sample.length < 20)
+        sample.push({ email: r.email, outcome: "skip (external exists)", status: r.status });
+      continue;
     }
-    const composedName = (r.preferred_name?.trim()) || `${r.legal_first_name} ${r.legal_last_name}`.trim()
-    const isGirl = r.pronouns && /she\/her/i.test(r.pronouns) ? true : null
+    const composedName =
+      r.preferred_name?.trim() || `${r.legal_first_name} ${r.legal_last_name}`.trim();
+    const isGirl = r.pronouns && /she\/her/i.test(r.pronouns) ? true : null;
     plannedParticipants.push({
       email: r.email,
       userId,
@@ -156,32 +160,39 @@ export async function POST(request: NextRequest) {
       attendCountry: r.country,
       slackId: r.slack_user_id,
       needsUserStamp: !!userId && !user?.attendRegisteredAt,
-    })
-    toCreateParticipants += 1
-    if (plannedParticipants[plannedParticipants.length - 1].needsUserStamp) usersToStamp += 1
-    if (sample.length < 20) sample.push({ email: r.email, outcome: `create ${userId ? "linked" : "external"}`, status: r.status })
+    });
+    toCreateParticipants += 1;
+    if (plannedParticipants[plannedParticipants.length - 1].needsUserStamp) usersToStamp += 1;
+    if (sample.length < 20)
+      sample.push({
+        email: r.email,
+        outcome: `create ${userId ? "linked" : "external"}`,
+        status: r.status,
+      });
   }
 
   // 4. Plan pending-invite rows
   const plannedPending: Array<{
-    email: string
-    userId: string | null
-    fallbackName: string
-    invitedAt: Date
-    needsUserStamp: boolean
-  }> = []
+    email: string;
+    userId: string | null;
+    fallbackName: string;
+    invitedAt: Date;
+    needsUserStamp: boolean;
+  }> = [];
   for (const p of inviteOnly) {
-    const user = userByEmail.get(p.email)
-    const userId = user?.id ?? null
+    const user = userByEmail.get(p.email);
+    const userId = user?.id ?? null;
     if (userId && existingByUserId.has(userId)) {
-      skippedExisting += 1
-      if (sample.length < 20) sample.push({ email: p.email, outcome: "skip (linked exists)", status: "pending" })
-      continue
+      skippedExisting += 1;
+      if (sample.length < 20)
+        sample.push({ email: p.email, outcome: "skip (linked exists)", status: "pending" });
+      continue;
     }
     if (existingByExternalEmail.has(p.email)) {
-      skippedExisting += 1
-      if (sample.length < 20) sample.push({ email: p.email, outcome: "skip (external exists)", status: "pending" })
-      continue
+      skippedExisting += 1;
+      if (sample.length < 20)
+        sample.push({ email: p.email, outcome: "skip (external exists)", status: "pending" });
+      continue;
     }
     plannedPending.push({
       email: p.email,
@@ -189,10 +200,15 @@ export async function POST(request: NextRequest) {
       fallbackName: p.email.split("@")[0],
       invitedAt: p.created_at,
       needsUserStamp: !!userId && !user?.attendRegisteredAt,
-    })
-    toCreatePending += 1
-    if (plannedPending[plannedPending.length - 1].needsUserStamp) usersToStamp += 1
-    if (sample.length < 20) sample.push({ email: p.email, outcome: `create ${userId ? "linked" : "external"}`, status: "pending" })
+    });
+    toCreatePending += 1;
+    if (plannedPending[plannedPending.length - 1].needsUserStamp) usersToStamp += 1;
+    if (sample.length < 20)
+      sample.push({
+        email: p.email,
+        outcome: `create ${userId ? "linked" : "external"}`,
+        status: "pending",
+      });
   }
 
   if (dryRun) {
@@ -206,12 +222,12 @@ export async function POST(request: NextRequest) {
       skippedExisting,
       usersToStamp,
       sample,
-    })
+    });
   }
 
   // 5. Apply writes
-  const now = new Date()
-  let created = 0
+  const now = new Date();
+  let created = 0;
   for (const p of plannedParticipants) {
     await prisma.attendanceCandidate.create({
       data: {
@@ -236,14 +252,14 @@ export async function POST(request: NextRequest) {
         homeCity: p.attendCity,
         attendCachedAt: now,
       },
-    })
+    });
     if (p.needsUserStamp && p.userId) {
       await prisma.user.update({
         where: { id: p.userId },
         data: { attendRegisteredAt: now },
-      })
+      });
     }
-    created += 1
+    created += 1;
   }
   for (const p of plannedPending) {
     await prisma.attendanceCandidate.create({
@@ -260,14 +276,14 @@ export async function POST(request: NextRequest) {
         attendFlightBooked: false,
         attendCachedAt: now,
       },
-    })
+    });
     if (p.needsUserStamp && p.userId) {
       await prisma.user.update({
         where: { id: p.userId },
         data: { attendRegisteredAt: now },
-      })
+      });
     }
-    created += 1
+    created += 1;
   }
 
   return NextResponse.json({
@@ -279,5 +295,5 @@ export async function POST(request: NextRequest) {
     skippedExisting,
     usersStamped: usersToStamp,
     sample,
-  })
+  });
 }

@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from "react";
 
 export interface EventStatus {
   closed: boolean;
@@ -15,7 +15,7 @@ export function useSubmissionsClosed(projectId?: string): EventStatus {
   useEffect(() => {
     const url = projectId
       ? `/api/event-status?projectId=${encodeURIComponent(projectId)}`
-      : '/api/event-status';
+      : "/api/event-status";
     fetch(url)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {

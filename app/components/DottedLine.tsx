@@ -1,14 +1,14 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from "react";
 
-type Orientation = 'horizontal' | 'vertical';
+type Orientation = "horizontal" | "vertical";
 
 type Props = Readonly<{
   orientation?: Orientation;
 }>;
 
-export function DottedLine({ orientation = 'horizontal' }: Props) {
+export function DottedLine({ orientation = "horizontal" }: Props) {
   const [offset, setOffset] = useState(0);
 
   useEffect(() => {
@@ -18,13 +18,13 @@ export function DottedLine({ orientation = 'horizontal' }: Props) {
   return (
     <div
       aria-hidden="true"
-      className={`absolute -z-2 z-50 ${orientation} ${orientation === 'vertical' ? 'w-px h-full' : 'h-px w-full'}`}
+      className={`absolute -z-2 z-50 ${orientation} ${orientation === "vertical" ? "w-px h-full" : "h-px w-full"}`}
       style={{
-        backgroundRepeat: 'repeat',
-        imageRendering: 'pixelated',
-        filter: 'brightness(98%) saturate(95%)',
-        backgroundImage: `url('/dotted-line${orientation === 'vertical' ? '-vertical' : ''}.svg')`,
-        backgroundPosition: orientation === 'horizontal' ? `${offset}px 0` : undefined,
+        backgroundRepeat: "repeat",
+        imageRendering: "pixelated",
+        filter: "brightness(98%) saturate(95%)",
+        backgroundImage: `url('/dotted-line${orientation === "vertical" ? "-vertical" : ""}.svg')`,
+        backgroundPosition: orientation === "horizontal" ? `${offset}px 0` : undefined,
       }}
     />
   );

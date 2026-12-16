@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 interface ToolCardProps {
   tool: {
@@ -38,8 +38,8 @@ export function ToolCard({ tool, onRent, canRent = true }: ToolCardProps) {
       <span
         className={`inline-block self-start px-2 py-0.5 text-xs uppercase tracking-wider border mb-2 ${
           tool.availableCount > 0
-            ? 'bg-green-100 border-green-600 text-green-800'
-            : 'bg-cream-200 border-cream-400 text-brown-800/50'
+            ? "bg-green-100 border-green-600 text-green-800"
+            : "bg-cream-200 border-cream-400 text-brown-800/50"
         }`}
       >
         {tool.availableCount} / {tool.totalCount} Available
@@ -64,11 +64,11 @@ export function ToolCard({ tool, onRent, canRent = true }: ToolCardProps) {
           disabled={disabled}
           className={`w-full py-2 text-sm uppercase tracking-wider border-2 transition-colors cursor-pointer disabled:cursor-not-allowed ${
             hasSelected && disabled
-              ? 'border-orange-500 bg-orange-500 text-cream-50'
-              : 'border-brown-800 text-brown-800 hover:bg-brown-800 hover:text-cream-50 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-brown-800'
+              ? "border-orange-500 bg-orange-500 text-cream-50"
+              : "border-brown-800 text-brown-800 hover:bg-brown-800 hover:text-cream-50 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-brown-800"
           }`}
         >
-          {hasSelected && disabled ? 'In Cart' : hasSelected ? 'Add Another' : 'Rent'}
+          {hasSelected && disabled ? "In Cart" : hasSelected ? "Add Another" : "Rent"}
         </button>
       </div>
     </div>

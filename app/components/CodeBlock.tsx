@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { useEffect, useRef } from 'react';
-import hljs from 'highlight.js';
+import { useEffect, useRef } from "react";
+import { loadHljs } from "@/lib/highlight-client";
 
 interface CodeBlockProps {
   children: string;
@@ -10,13 +10,21 @@ interface CodeBlockProps {
 
 export function CodeBlock({ children, className }: Readonly<CodeBlockProps>) {
   const codeRef = useRef<HTMLElement>(null);
-  const language = className?.replace('language-', '') || '';
+  const language = className?.replace("language-", "") || "";
 
   useEffect(() => {
-    if (codeRef.current) {
-      hljs.highlightElement(codeRef.current);
-    }
-  }, [children]);
+    let cancelled = false;
+    (async () => {
+      const el = codeRef.current;
+      if (!el || !language) return;
+      const hljs = await loadHljs();
+      if (cancelled || !hljs.getLanguage(language)) return;
+      hljs.highlightElement(el);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [children, language]);
 
   return (
     <pre className="!bg-[#0d1117] overflow-x-auto mb-4 p-4">

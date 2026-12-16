@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
+import { useState } from "react";
 
 interface InviteResult {
   slackId: string;
@@ -23,7 +23,9 @@ export default function AdminSlackPage() {
   const [error, setError] = useState<string | null>(null);
 
   const handleInviteGirls = async () => {
-    if (!confirm('This will invite all users with she/her pronouns to the girls channel. Continue?')) {
+    if (
+      !confirm("This will invite all users with she/her pronouns to the girls channel. Continue?")
+    ) {
       return;
     }
 
@@ -32,11 +34,11 @@ export default function AdminSlackPage() {
     setResult(null);
 
     try {
-      const res = await fetch('/api/admin/slack/invite-girls', { method: 'POST' });
+      const res = await fetch("/api/admin/slack/invite-girls", { method: "POST" });
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error || 'Failed to invite users');
+        setError(data.error || "Failed to invite users");
         return;
       }
 
@@ -56,8 +58,9 @@ export default function AdminSlackPage() {
         <div>
           <h3 className="text-lg text-cream-50 uppercase tracking-wide">Invite Girls to Channel</h3>
           <p className="text-cream-50/70 text-sm mt-1">
-            Finds all users with she/her pronouns and invites them to{' '}
-            <code className="bg-brown-900 px-1">#stasis-secret-spot</code> channel. Users already in the channel will be skipped.
+            Finds all users with she/her pronouns and invites them to{" "}
+            <code className="bg-brown-900 px-1">#stasis-secret-spot</code> channel. Users already in
+            the channel will be skipped.
           </p>
         </div>
 
@@ -66,7 +69,7 @@ export default function AdminSlackPage() {
           disabled={loading}
           className="px-4 py-2 bg-orange-500 text-white uppercase tracking-wider text-sm hover:bg-orange-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
         >
-          {loading ? 'Inviting...' : 'Run Now'}
+          {loading ? "Inviting..." : "Run Now"}
         </button>
 
         {error && (
@@ -98,7 +101,9 @@ export default function AdminSlackPage() {
 
             {result.results.filter((r) => !r.ok).length > 0 && (
               <div className="text-sm">
-                <h4 className="text-cream-50 uppercase tracking-wide text-xs mb-2">Failed Invites</h4>
+                <h4 className="text-cream-50 uppercase tracking-wide text-xs mb-2">
+                  Failed Invites
+                </h4>
                 <div className="space-y-1">
                   {result.results
                     .filter((r) => !r.ok)

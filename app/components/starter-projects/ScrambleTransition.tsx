@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { useEffect, useRef, useState } from 'react';
-import { gsap } from 'gsap';
+import { useEffect, useRef, useState } from "react";
+import { gsap } from "gsap";
 
 interface Props {
   text: string;
@@ -20,18 +20,18 @@ interface CharData {
 export function ScrambleTransition({
   text,
   duration = 0.6,
-  charset = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789@#$%&*!?.,;:',
+  charset = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789@#$%&*!?.,;:",
   scrambleSpeed = 30,
-  className = ''
+  className = "",
 }: Readonly<Props>) {
   const [characters, setCharacters] = useState<CharData[]>([]);
   const isAnimatingRef = useRef(false);
   const animationStartTimeRef = useRef(0);
   const tickerCallbackRef = useRef<(() => void) | null>(null);
-  const previousTextRef = useRef('');
-  const targetTextRef = useRef('');
+  const previousTextRef = useRef("");
+  const targetTextRef = useRef("");
 
-  const displayText = characters.map(c => c.current).join('');
+  const displayText = characters.map((c) => c.current).join("");
 
   const getRandomChar = (): string => {
     return charset[Math.floor(Math.random() * charset.length)];
@@ -43,20 +43,20 @@ export function ScrambleTransition({
 
   const initializeTransition = (from: string, to: string) => {
     const maxLength = Math.max(from.length, to.length);
-    
+
     const newChars = Array.from({ length: maxLength }, (_, i) => {
       const delay = (i / maxLength) * 0.4;
       const lockTime = delay + duration * 0.3;
-      
-      const fromChar = i < from.length ? from[i] : '';
-      
+
+      const fromChar = i < from.length ? from[i] : "";
+
       return {
-        current: fromChar === ' ' ? getRandomChar() : fromChar,
+        current: fromChar === " " ? getRandomChar() : fromChar,
         locked: false,
-        lockTime: lockTime * 1000
+        lockTime: lockTime * 1000,
       };
     });
-    
+
     setCharacters(newChars);
   };
 
@@ -66,24 +66,25 @@ export function ScrambleTransition({
     const elapsed = Date.now() - animationStartTimeRef.current; // eslint-disable-line react-hooks/purity -- called from gsap ticker, not during render
     const progress = Math.min(elapsed / (duration * 1000), 1);
     const easedProgress = easeOutCubic(progress);
-    
+
     const currentLength = Math.round(
-      previousTextRef.current.length + (targetTextRef.current.length - previousTextRef.current.length) * easedProgress
+      previousTextRef.current.length +
+        (targetTextRef.current.length - previousTextRef.current.length) * easedProgress,
     );
 
-    setCharacters(prev => {
+    setCharacters((prev) => {
       let allLocked = true;
       const newChars = prev.map((char, i) => {
         if (i >= currentLength) {
-          return { ...char, current: '', locked: false };
+          return { ...char, current: "", locked: false };
         }
 
         if (!char.locked) {
           if (elapsed >= char.lockTime) {
-            return { 
-              ...char, 
-              locked: true, 
-              current: i < targetTextRef.current.length ? targetTextRef.current[i] : '' 
+            return {
+              ...char,
+              locked: true,
+              current: i < targetTextRef.current.length ? targetTextRef.current[i] : "",
             };
           } else {
             allLocked = false;
@@ -95,10 +96,10 @@ export function ScrambleTransition({
 
       if (allLocked && progress >= 1) {
         stopAnimation();
-        return targetTextRef.current.split('').map(c => ({
+        return targetTextRef.current.split("").map((c) => ({
           current: c,
           locked: true,
-          lockTime: 0
+          lockTime: 0,
         }));
       }
 
@@ -108,16 +109,16 @@ export function ScrambleTransition({
 
   const startAnimation = (from: string, to: string) => {
     if (from === to) return;
-    
+
     stopAnimation();
-    
+
     previousTextRef.current = from;
     targetTextRef.current = to;
     isAnimatingRef.current = true;
     animationStartTimeRef.current = Date.now(); // eslint-disable-line react-hooks/purity -- called from event handler, not during render
-    
+
     initializeTransition(from, to);
-    
+
     tickerCallbackRef.current = scrambleChars;
     gsap.ticker.add(tickerCallbackRef.current);
   };
@@ -132,7 +133,7 @@ export function ScrambleTransition({
 
   useEffect(() => {
     if (text !== displayText && !isAnimatingRef.current) {
-      startAnimation(displayText || '', text);
+      startAnimation(displayText || "", text);
     }
   }, [text]);
 
@@ -143,7 +144,9 @@ export function ScrambleTransition({
   }, []);
 
   return (
-    <span className={`inline break-words overflow-wrap-break-word whitespace-normal max-w-full ${className}`}>
+    <span
+      className={`inline break-words overflow-wrap-break-word whitespace-normal max-w-full ${className}`}
+    >
       {displayText || text}
     </span>
   );

@@ -5,9 +5,7 @@ function deriveKey(): Buffer {
   if (!secret) {
     throw new Error("PII_ENCRYPTION_KEY environment variable is not set");
   }
-  return Buffer.from(
-    hkdfSync("sha256", secret, "", "stasis-pii-encryption", 32)
-  );
+  return Buffer.from(hkdfSync("sha256", secret, "", "stasis-pii-encryption", 32));
 }
 
 /**
@@ -18,20 +16,17 @@ export function encryptPII(plaintext: string): string {
   const key = deriveKey();
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", key, iv);
-  const encrypted = Buffer.concat([
-    cipher.update(plaintext, "utf8"),
-    cipher.final(),
-  ]);
+  const encrypted = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
   const authTag = cipher.getAuthTag();
   return `${iv.toString("base64")}:${authTag.toString("base64")}:${encrypted.toString("base64")}`;
 }
 
 export interface DecryptedAddress {
-  street: string | null
-  city: string | null
-  state: string | null
-  zip: string | null
-  country: string | null
+  street: string | null;
+  city: string | null;
+  state: string | null;
+  zip: string | null;
+  country: string | null;
 }
 
 /** Decrypts the User.encryptedAddress* fields as a single address object.
@@ -39,11 +34,11 @@ export interface DecryptedAddress {
  * decryption failures (corruption, key rotation) are swallowed so a single
  * bad column doesn't take out the whole record. */
 export function decryptUserAddress(user: {
-  encryptedAddressStreet: string | null
-  encryptedAddressCity: string | null
-  encryptedAddressState: string | null
-  encryptedAddressZip: string | null
-  encryptedAddressCountry: string | null
+  encryptedAddressStreet: string | null;
+  encryptedAddressCity: string | null;
+  encryptedAddressState: string | null;
+  encryptedAddressZip: string | null;
+  encryptedAddressCountry: string | null;
 }): DecryptedAddress | null {
   if (
     !user.encryptedAddressStreet &&
@@ -51,18 +46,23 @@ export function decryptUserAddress(user: {
     !user.encryptedAddressState &&
     !user.encryptedAddressZip &&
     !user.encryptedAddressCountry
-  ) return null
+  )
+    return null;
   const safe = (s: string | null): string | null => {
-    if (!s) return null
-    try { return decryptPII(s) } catch { return null }
-  }
+    if (!s) return null;
+    try {
+      return decryptPII(s);
+    } catch {
+      return null;
+    }
+  };
   return {
     street: safe(user.encryptedAddressStreet),
     city: safe(user.encryptedAddressCity),
     state: safe(user.encryptedAddressState),
     zip: safe(user.encryptedAddressZip),
     country: safe(user.encryptedAddressCountry),
-  }
+  };
 }
 
 /**

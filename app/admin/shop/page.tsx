@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef } from "react";
 
 interface ShopItem {
   id: string;
@@ -25,15 +25,15 @@ export default function AdminShopPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Form state
-  const [formName, setFormName] = useState('');
-  const [formDescription, setFormDescription] = useState('');
-  const [formLongDescription, setFormLongDescription] = useState('');
-  const [formPrice, setFormPrice] = useState('');
-  const [formDiscountPrice, setFormDiscountPrice] = useState('');
-  const [formSortOrder, setFormSortOrder] = useState('0');
+  const [formName, setFormName] = useState("");
+  const [formDescription, setFormDescription] = useState("");
+  const [formLongDescription, setFormLongDescription] = useState("");
+  const [formPrice, setFormPrice] = useState("");
+  const [formDiscountPrice, setFormDiscountPrice] = useState("");
+  const [formSortOrder, setFormSortOrder] = useState("0");
   const [formOnePerUser, setFormOnePerUser] = useState(false);
   const [formImageFile, setFormImageFile] = useState<File | null>(null);
-  const [formImageUrl, setFormImageUrl] = useState('');
+  const [formImageUrl, setFormImageUrl] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -44,15 +44,15 @@ export default function AdminShopPage() {
     setLoading(true);
     setFetchError(null);
     try {
-      const res = await fetch('/api/admin/shop');
+      const res = await fetch("/api/admin/shop");
       if (res.ok) {
         const data = await res.json();
         setItems(data.items);
       } else {
-        setFetchError('Failed to load shop items.');
+        setFetchError("Failed to load shop items.");
       }
     } catch {
-      setFetchError('Network error — could not load shop items.');
+      setFetchError("Network error — could not load shop items.");
     } finally {
       setLoading(false);
     }
@@ -63,16 +63,16 @@ export default function AdminShopPage() {
   }, [fetchItems]);
 
   const resetForm = () => {
-    setFormName('');
-    setFormDescription('');
-    setFormLongDescription('');
-    setFormPrice('');
-    setFormDiscountPrice('');
-    setFormSortOrder('0');
+    setFormName("");
+    setFormDescription("");
+    setFormLongDescription("");
+    setFormPrice("");
+    setFormDiscountPrice("");
+    setFormSortOrder("0");
     setFormOnePerUser(false);
     setFormImageFile(null);
-    setFormImageUrl('');
-    if (fileInputRef.current) fileInputRef.current.value = '';
+    setFormImageUrl("");
+    if (fileInputRef.current) fileInputRef.current.value = "";
     setEditingId(null);
     setFormError(null);
   };
@@ -81,21 +81,21 @@ export default function AdminShopPage() {
     setEditingId(item.id);
     setFormName(item.name);
     setFormDescription(item.description);
-    setFormLongDescription(item.longDescription ?? '');
+    setFormLongDescription(item.longDescription ?? "");
     setFormPrice(String(item.price));
-    setFormDiscountPrice(item.discountPrice !== null ? String(item.discountPrice) : '');
+    setFormDiscountPrice(item.discountPrice !== null ? String(item.discountPrice) : "");
     setFormSortOrder(String(item.sortOrder));
     setFormOnePerUser(item.maxPerUser === 1);
-    setFormImageUrl(item.imageUrl ?? '');
+    setFormImageUrl(item.imageUrl ?? "");
     setFormImageFile(null);
     setFormError(null);
   };
 
   const uploadImage = async (file: File): Promise<string> => {
     const formData = new FormData();
-    formData.append('file', file);
-    const res = await fetch('/api/upload', { method: 'POST', body: formData });
-    if (!res.ok) throw new Error('Image upload failed');
+    formData.append("file", file);
+    const res = await fetch("/api/upload", { method: "POST", body: formData });
+    if (!res.ok) throw new Error("Image upload failed");
     const { url } = await res.json();
     return url;
   };
@@ -106,15 +106,15 @@ export default function AdminShopPage() {
 
     const price = parseInt(formPrice, 10);
     if (!formName.trim()) {
-      setFormError('Name is required.');
+      setFormError("Name is required.");
       return;
     }
     if (!formDescription.trim()) {
-      setFormError('Description is required.');
+      setFormError("Description is required.");
       return;
     }
     if (isNaN(price) || price <= 0) {
-      setFormError('Price must be a positive integer.');
+      setFormError("Price must be a positive integer.");
       return;
     }
 
@@ -127,12 +127,12 @@ export default function AdminShopPage() {
 
       const discountPrice = formDiscountPrice.trim() ? parseInt(formDiscountPrice, 10) : null;
       if (discountPrice !== null && (isNaN(discountPrice) || discountPrice <= 0)) {
-        setFormError('Discount price must be a positive integer or empty.');
+        setFormError("Discount price must be a positive integer or empty.");
         setSubmitting(false);
         return;
       }
       if (discountPrice !== null && discountPrice >= price) {
-        setFormError('Discount price must be less than the original price.');
+        setFormError("Discount price must be less than the original price.");
         setSubmitting(false);
         return;
       }
@@ -148,12 +148,12 @@ export default function AdminShopPage() {
         imageUrl,
       };
 
-      const url = editingId ? `/api/admin/shop/${editingId}` : '/api/admin/shop';
-      const method = editingId ? 'PATCH' : 'POST';
+      const url = editingId ? `/api/admin/shop/${editingId}` : "/api/admin/shop";
+      const method = editingId ? "PATCH" : "POST";
 
       const res = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
 
@@ -162,46 +162,46 @@ export default function AdminShopPage() {
         fetchItems();
       } else {
         const data = await res.json().catch(() => ({}));
-        const msg = typeof data.error === 'string' ? data.error.slice(0, 200) : null;
-        setFormError(msg ?? 'Failed to save item.');
+        const msg = typeof data.error === "string" ? data.error.slice(0, 200) : null;
+        setFormError(msg ?? "Failed to save item.");
       }
     } catch {
-      setFormError('Failed to save item.');
+      setFormError("Failed to save item.");
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Delete this shop item? This cannot be undone.')) return;
+    if (!confirm("Delete this shop item? This cannot be undone.")) return;
 
     try {
-      const res = await fetch(`/api/admin/shop/${id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/admin/shop/${id}`, { method: "DELETE" });
       if (res.ok) {
         fetchItems();
         if (editingId === id) resetForm();
       } else {
-        alert('Failed to delete item.');
+        alert("Failed to delete item.");
       }
     } catch {
-      alert('Failed to delete item.');
+      alert("Failed to delete item.");
     }
   };
 
   const handleToggleActive = async (item: ShopItem) => {
     try {
       const res = await fetch(`/api/admin/shop/${item.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ active: !item.active }),
       });
       if (res.ok) {
         fetchItems();
       } else {
-        alert('Failed to update item.');
+        alert("Failed to update item.");
       }
     } catch {
-      alert('Failed to update item.');
+      alert("Failed to update item.");
     }
   };
 
@@ -210,14 +210,15 @@ export default function AdminShopPage() {
       <div>
         <h1 className="text-orange-500 text-2xl uppercase tracking-wide">Shop Items</h1>
         <p className="text-cream-50 text-sm mt-1">
-          Manage items available in the &ldquo;Other Items&rdquo; section of the shop. {items.length} item{items.length !== 1 ? 's' : ''} total.
+          Manage items available in the &ldquo;Other Items&rdquo; section of the shop.{" "}
+          {items.length} item{items.length !== 1 ? "s" : ""} total.
         </p>
       </div>
 
       {/* Create / Edit form */}
       <div className="bg-brown-800 border-2 border-cream-500/20 p-6">
         <h2 className="text-cream-50 text-lg uppercase tracking-wide mb-4">
-          {editingId ? 'Edit Item' : 'Add Item'}
+          {editingId ? "Edit Item" : "Add Item"}
         </h2>
         <form onSubmit={handleSubmit} className="space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -244,7 +245,9 @@ export default function AdminShopPage() {
                 />
               </div>
               <div>
-                <label className="text-cream-50 text-xs uppercase block mb-1">Sale Price <span className="normal-case text-cream-200">(empty = no sale)</span></label>
+                <label className="text-cream-50 text-xs uppercase block mb-1">
+                  Sale Price <span className="normal-case text-cream-200">(empty = no sale)</span>
+                </label>
                 <input
                   type="number"
                   value={formDiscountPrice}
@@ -255,7 +258,9 @@ export default function AdminShopPage() {
                 />
               </div>
               <div>
-                <label className="text-cream-50 text-xs uppercase block mb-1">Sort Order <span className="normal-case text-cream-200">(price breaks ties)</span></label>
+                <label className="text-cream-50 text-xs uppercase block mb-1">
+                  Sort Order <span className="normal-case text-cream-200">(price breaks ties)</span>
+                </label>
                 <input
                   type="number"
                   value={formSortOrder}
@@ -267,7 +272,9 @@ export default function AdminShopPage() {
             </div>
           </div>
           <div>
-            <label className="text-cream-50 text-xs uppercase block mb-1">Short Description <span className="normal-case text-cream-200">(shown on card)</span></label>
+            <label className="text-cream-50 text-xs uppercase block mb-1">
+              Short Description <span className="normal-case text-cream-200">(shown on card)</span>
+            </label>
             <textarea
               value={formDescription}
               onChange={(e) => setFormDescription(e.target.value)}
@@ -277,7 +284,10 @@ export default function AdminShopPage() {
             />
           </div>
           <div>
-            <label className="text-cream-50 text-xs uppercase block mb-1">Long Description <span className="normal-case text-cream-200">(shown in detail modal, optional)</span></label>
+            <label className="text-cream-50 text-xs uppercase block mb-1">
+              Long Description{" "}
+              <span className="normal-case text-cream-200">(shown in detail modal, optional)</span>
+            </label>
             <textarea
               value={formLongDescription}
               onChange={(e) => setFormLongDescription(e.target.value)}
@@ -303,7 +313,11 @@ export default function AdminShopPage() {
                 {(formImageUrl || formImageFile) && (
                   <button
                     type="button"
-                    onClick={() => { setFormImageFile(null); setFormImageUrl(''); if (fileInputRef.current) fileInputRef.current.value = ''; }}
+                    onClick={() => {
+                      setFormImageFile(null);
+                      setFormImageUrl("");
+                      if (fileInputRef.current) fileInputRef.current.value = "";
+                    }}
                     className="text-red-600 text-xs uppercase hover:text-red-500 cursor-pointer"
                   >
                     Remove
@@ -312,7 +326,11 @@ export default function AdminShopPage() {
               </div>
               {formImageUrl && !formImageFile && (
                 <div className="mt-2">
-                  <img src={formImageUrl} alt="" className="h-20 border border-cream-500/20 object-contain" />
+                  <img
+                    src={formImageUrl}
+                    alt=""
+                    className="h-20 border border-cream-500/20 object-contain"
+                  />
                 </div>
               )}
             </div>
@@ -333,7 +351,7 @@ export default function AdminShopPage() {
               disabled={submitting}
               className="bg-orange-500 hover:bg-orange-400 text-white px-6 py-2 text-sm uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-50"
             >
-              {submitting ? 'Saving...' : editingId ? 'Save Changes' : 'Add Item'}
+              {submitting ? "Saving..." : editingId ? "Save Changes" : "Add Item"}
             </button>
             {editingId && (
               <button
@@ -352,7 +370,9 @@ export default function AdminShopPage() {
       <div className="bg-brown-800 border-2 border-cream-500/20 overflow-x-auto">
         {loading ? (
           <div className="p-8 text-center">
-            <div className="flex items-center justify-center"><div className="loader" /></div>
+            <div className="flex items-center justify-center">
+              <div className="loader" />
+            </div>
           </div>
         ) : fetchError ? (
           <div className="p-8 text-center">
@@ -376,10 +396,17 @@ export default function AdminShopPage() {
             </thead>
             <tbody>
               {items.map((item) => (
-                <tr key={item.id} className="border-b border-cream-500/10 last:border-b-0 hover:bg-cream-500/5">
+                <tr
+                  key={item.id}
+                  className="border-b border-cream-500/10 last:border-b-0 hover:bg-cream-500/5"
+                >
                   <td className="px-4 py-3">
                     {item.imageUrl ? (
-                      <img src={item.imageUrl} alt="" className="w-12 h-12 object-contain border border-cream-500/20" />
+                      <img
+                        src={item.imageUrl}
+                        alt=""
+                        className="w-12 h-12 object-contain border border-cream-500/20"
+                      />
                     ) : (
                       <div className="w-12 h-12 bg-brown-900 border border-cream-500/20 flex items-center justify-center">
                         <span className="text-cream-200 text-[10px] uppercase">None</span>
@@ -393,8 +420,12 @@ export default function AdminShopPage() {
                   <td className="text-right px-4 py-3 text-cream-50 font-mono">
                     {item.discountPrice !== null && item.discountPrice < item.price ? (
                       <>
-                        <span className="text-orange-500">{item.discountPrice.toLocaleString()}</span>
-                        <span className="ml-1 text-cream-200 line-through text-xs">{item.price.toLocaleString()}</span>
+                        <span className="text-orange-500">
+                          {item.discountPrice.toLocaleString()}
+                        </span>
+                        <span className="ml-1 text-cream-200 line-through text-xs">
+                          {item.price.toLocaleString()}
+                        </span>
                       </>
                     ) : (
                       item.price.toLocaleString()
@@ -411,11 +442,11 @@ export default function AdminShopPage() {
                       onClick={() => handleToggleActive(item)}
                       className={`px-2 py-0.5 text-xs uppercase border cursor-pointer ${
                         item.active
-                          ? 'bg-green-100 border-green-600 text-green-700'
-                          : 'bg-red-100 border-red-600 text-red-700'
+                          ? "bg-green-100 border-green-600 text-green-700"
+                          : "bg-red-100 border-red-600 text-red-700"
                       }`}
                     >
-                      {item.active ? 'Active' : 'Hidden'}
+                      {item.active ? "Active" : "Hidden"}
                     </button>
                   </td>
                   <td className="text-right px-4 py-3">

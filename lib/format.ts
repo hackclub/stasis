@@ -5,7 +5,7 @@
 export function formatPrice(value: number): string {
   if (value < 0.01 && value > 0) {
     // Use toFixed with enough decimals to show significant digits, then trim trailing zeros
-    const s = value.toFixed(10).replace(/0+$/, '').replace(/\.$/, '');
+    const s = value.toFixed(10).replace(/0+$/, "").replace(/\.$/, "");
     return s;
   }
   return value.toFixed(2);
@@ -29,6 +29,6 @@ export function totalBomCost(
 ): number {
   const itemsTotal = bomItems
     .filter((b) => b.status === "approved" || b.status === "pending")
-    .reduce((sum, b) => sum + b.totalCost, 0)
-  return itemsTotal + (bomTax ?? 0) + (bomShipping ?? 0)
+    .reduce((sum, b) => sum + b.totalCost, 0);
+  return itemsTotal + (bomTax ?? 0) + (bomShipping ?? 0);
 }

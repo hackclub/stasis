@@ -1,13 +1,13 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
+import { useState } from "react";
 
 const ATTENDANCE_OPTIONS = [
-  'Yes! (If I can)',
-  'Maybe, I\'m still thinking about it',
-  'I\'m not coming',
-  'I\'m trying to go to Open Sauce instead',
-  'I\'m just working towards prizes',
+  "Yes! (If I can)",
+  "Maybe, I'm still thinking about it",
+  "I'm not coming",
+  "I'm trying to go to Open Sauce instead",
+  "I'm just working towards prizes",
 ] as const;
 
 interface Props {
@@ -16,12 +16,12 @@ interface Props {
 
 export function AttendanceSurveyModal({ onComplete }: Readonly<Props>) {
   const [selected, setSelected] = useState<string | null>(null);
-  const [helpText, setHelpText] = useState('');
-  const [reasonText, setReasonText] = useState('');
+  const [helpText, setHelpText] = useState("");
+  const [reasonText, setReasonText] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const needsHelpText = selected === 'Maybe, I\'m still thinking about it';
-  const needsReasonText = selected === 'I\'m not coming';
+  const needsHelpText = selected === "Maybe, I'm still thinking about it";
+  const needsReasonText = selected === "I'm not coming";
   const followUpFilled = needsHelpText
     ? helpText.trim().length > 0
     : needsReasonText
@@ -34,9 +34,9 @@ export function AttendanceSurveyModal({ onComplete }: Readonly<Props>) {
     if (!canSubmit) return;
     setSaving(true);
     try {
-      const res = await fetch('/api/user/attendance-survey', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const res = await fetch("/api/user/attendance-survey", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           attendance: selected,
           helpText: needsHelpText ? helpText : undefined,
@@ -84,7 +84,7 @@ export function AttendanceSurveyModal({ onComplete }: Readonly<Props>) {
         <div
           className="overflow-hidden transition-all duration-300 ease-in-out"
           style={{
-            maxHeight: needsHelpText ? '200px' : '0px',
+            maxHeight: needsHelpText ? "200px" : "0px",
             opacity: needsHelpText ? 1 : 0,
           }}
         >
@@ -105,14 +105,12 @@ export function AttendanceSurveyModal({ onComplete }: Readonly<Props>) {
         <div
           className="overflow-hidden transition-all duration-300 ease-in-out"
           style={{
-            maxHeight: needsReasonText ? '200px' : '0px',
+            maxHeight: needsReasonText ? "200px" : "0px",
             opacity: needsReasonText ? 1 : 0,
           }}
         >
           <div className="mb-4">
-            <label className="block text-brown-800 text-sm mb-1.5">
-              Reason for not coming
-            </label>
+            <label className="block text-brown-800 text-sm mb-1.5">Reason for not coming</label>
             <textarea
               value={reasonText}
               onChange={(e) => setReasonText(e.target.value)}
@@ -128,7 +126,7 @@ export function AttendanceSurveyModal({ onComplete }: Readonly<Props>) {
           disabled={!canSubmit}
           className="bg-orange-500 hover:bg-orange-400 disabled:opacity-40 disabled:cursor-not-allowed text-white px-4 py-2 text-sm uppercase tracking-wider transition-colors cursor-pointer"
         >
-          {saving ? 'Saving...' : 'Continue'}
+          {saving ? "Saving..." : "Continue"}
         </button>
       </div>
     </div>

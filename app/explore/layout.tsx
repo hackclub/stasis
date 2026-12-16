@@ -1,8 +1,9 @@
-import type { Metadata } from 'next';
-import { PlatformNoiseOverlay } from '../components/PlatformNoiseOverlay';
-import { ExploreHeader } from './ExploreHeader';
+import type { Metadata } from "next";
+import { PlatformNoiseOverlay } from "../components/PlatformNoiseOverlay";
+import { ExploreHeader } from "./ExploreHeader";
 
-const description = "Hardware projects designed and built by teenagers for Stasis, a Hack Club hackathon. Browse every project's build journal.";
+const description =
+  "Hardware projects designed and built by teenagers for Stasis, a Hack Club hackathon. Browse every project's build journal.";
 
 export const metadata: Metadata = {
   title: "Explore Projects | Stasis",
@@ -28,9 +29,7 @@ export default function ExploreLayout({ children }: Readonly<{ children: React.R
     <>
       <div className="min-h-screen bg-[linear-gradient(#DAD2BF99,#DAD2BF99),url(/noise-smooth.png)] font-mono relative overflow-hidden">
         <ExploreHeader />
-        <div className="max-w-7xl mx-auto px-4 py-8">
-          {children}
-        </div>
+        <div className="max-w-7xl mx-auto px-4 py-8">{children}</div>
       </div>
       <PlatformNoiseOverlay />
     </>

@@ -1,51 +1,49 @@
-import { NextResponse } from "next/server"
-import prisma from "@/lib/prisma"
-import { requireAdmin } from "@/lib/admin-auth"
-import { logAdminAction, AuditAction } from "@/lib/audit"
-import {
-  sanitizeName,
-  sanitizeDescription,
-  validateImageUrl,
-} from "@/lib/inventory/validation"
+import { NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import { requireAdmin } from "@/lib/admin-auth";
+import { logAdminAction, AuditAction } from "@/lib/audit";
+import { sanitizeName, sanitizeDescription, validateImageUrl } from "@/lib/inventory/validation";
 
 export async function POST(request: Request) {
-  const result = await requireAdmin()
-  if ("error" in result) return result.error
+  const result = await requireAdmin();
+  if ("error" in result) return result.error;
 
-  const { session } = result
+  const { session } = result;
 
-  const body = await request.json()
-  const { items } = body
+  const body = await request.json();
+  const { items } = body;
 
   if (!Array.isArray(items) || items.length === 0) {
     return NextResponse.json(
       { error: "Request body must contain a non-empty items array" },
-      { status: 400 }
-    )
+      { status: 400 },
+    );
   }
 
   if (items.length > 500) {
     return NextResponse.json(
       { error: "Cannot import more than 500 items at once" },
-      { status: 400 }
-    )
+      { status: 400 },
+    );
   }
 
-  let data
+  let data;
   try {
     data = items.map((item: Record<string, unknown>) => {
-      const stock = Math.max(0, Math.floor(Number(item.stock) || 0))
-      const maxPerTeam = Math.max(0, Math.floor(Number(item.maxPerTeam ?? item.max_per_team) || 0))
+      const stock = Math.max(0, Math.floor(Number(item.stock) || 0));
+      const maxPerTeam = Math.max(0, Math.floor(Number(item.maxPerTeam ?? item.max_per_team) || 0));
       if (!Number.isFinite(stock) || !Number.isFinite(maxPerTeam)) {
-        throw new Error("Invalid numeric values in import data")
+        throw new Error("Invalid numeric values in import data");
       }
       if (maxPerTeam <= 0) {
-        throw new Error(`maxPerTeam must be a positive integer for item "${sanitizeName(String(item.name ?? ""))}"`)
+        throw new Error(
+          `maxPerTeam must be a positive integer for item "${sanitizeName(String(item.name ?? ""))}"`,
+        );
       }
-      const name = sanitizeName(String(item.name ?? ""))
-      const category = sanitizeName(String(item.category ?? ""))
+      const name = sanitizeName(String(item.name ?? ""));
+      const category = sanitizeName(String(item.category ?? ""));
       if (!name || !category) {
-        throw new Error("Name and category are required for all items")
+        throw new Error("Name and category are required for all items");
       }
       return {
         name,
@@ -54,13 +52,13 @@ export async function POST(request: Request) {
         stock,
         category,
         maxPerTeam,
-      }
-    })
+      };
+    });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Invalid import data" },
-      { status: 400 }
-    )
+      { status: 400 },
+    );
   }
 
   await prisma.$transaction(
@@ -75,9 +73,9 @@ export async function POST(request: Request) {
           maxPerTeam: item.maxPerTeam,
         },
         create: item,
-      })
-    )
-  )
+      }),
+    ),
+  );
 
   await logAdminAction(
     AuditAction.INVENTORY_IMPORT,
@@ -85,8 +83,8 @@ export async function POST(request: Request) {
     session.user.email,
     "Item",
     undefined,
-    { count: data.length }
-  )
+    { count: data.length },
+  );
 
-  return NextResponse.json({ imported: data.length }, { status: 201 })
+  return NextResponse.json({ imported: data.length }, { status: 201 });
 }

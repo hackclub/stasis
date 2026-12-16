@@ -1,13 +1,13 @@
-'use client';
+"use client";
 
-import type { ReactNode } from 'react';
-import { OrderStatusBar, type StatusStep } from './OrderStatusBar';
+import type { ReactNode } from "react";
+import { OrderStatusBar, type StatusStep } from "./OrderStatusBar";
 
 export interface InventoryStatusAction {
   label: string;
   onClick: () => void;
   disabled?: boolean;
-  variant?: 'primary' | 'muted' | 'danger';
+  variant?: "primary" | "muted" | "danger";
 }
 
 interface InventoryStatusModalProps {
@@ -70,17 +70,13 @@ export function InventoryStatusModal({
               {subtitle && <p className="mt-1 text-sm text-brown-800/60">{subtitle}</p>}
             </div>
             <span className="inline-block border border-orange-500 bg-orange-500 px-2 py-1 text-xs uppercase tracking-wider text-cream-50">
-              {statusLabel ?? status.replace(/_/g, ' ')}
+              {statusLabel ?? status.replace(/_/g, " ")}
             </span>
           </div>
         </div>
 
         <div className="space-y-5 p-5">
-          <OrderStatusBar
-            status={status}
-            steps={steps}
-            progressBetween={progressBetween}
-          />
+          <OrderStatusBar status={status} steps={steps} progressBetween={progressBetween} />
           {details && (
             <div className="border border-cream-400 bg-cream-50 p-4 text-sm text-brown-800">
               {details}
@@ -95,11 +91,11 @@ export function InventoryStatusModal({
                   onClick={action.onClick}
                   disabled={action.disabled}
                   className={`px-4 py-2 text-sm uppercase tracking-wider transition-colors disabled:opacity-50 ${
-                    action.variant === 'danger'
-                      ? 'border-2 border-red-600 bg-red-600 text-cream-50 hover:bg-red-700'
-                      : action.variant === 'muted'
-                        ? 'border-2 border-brown-800 text-brown-800 hover:bg-cream-200'
-                        : 'bg-orange-500 text-cream-50 hover:bg-orange-600'
+                    action.variant === "danger"
+                      ? "border-2 border-red-600 bg-red-600 text-cream-50 hover:bg-red-700"
+                      : action.variant === "muted"
+                        ? "border-2 border-brown-800 text-brown-800 hover:bg-cream-200"
+                        : "bg-orange-500 text-cream-50 hover:bg-orange-600"
                   }`}
                 >
                   {action.label}

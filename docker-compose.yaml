@@ -26,4 +26,3 @@ services:
       - S3_PUBLIC_URL
     ports:
       - "3847:3000"
-

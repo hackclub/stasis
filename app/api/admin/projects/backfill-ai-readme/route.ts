@@ -29,7 +29,7 @@ export async function POST(request: Request) {
   const authCheck = await requirePermission(Permission.REVIEW_PROJECTS);
   if ("error" in authCheck) return authCheck.error;
 
-  const body = await request.json().catch(() => ({} as Record<string, unknown>));
+  const body = await request.json().catch(() => ({}) as Record<string, unknown>);
   const commit = body.commit === true;
   const limit =
     typeof body.limit === "number" && body.limit > 0 && body.limit <= 200

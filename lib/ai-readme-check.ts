@@ -67,9 +67,7 @@ function inferProjectTypes(filePaths: string[]): ProjectTypes {
   const hasCad =
     filePaths.some((p) => THREE_D_EXTENSIONS.some((ext) => p.endsWith(ext))) ||
     filePaths.some((p) => THREE_D_SOURCE_EXTENSIONS.some((ext) => p.endsWith(ext)));
-  const hasFirmware = filePaths.some((p) =>
-    FIRMWARE_EXTENSIONS.some((ext) => p.endsWith(ext))
-  );
+  const hasFirmware = filePaths.some((p) => FIRMWARE_EXTENSIONS.some((ext) => p.endsWith(ext)));
   // Any firmware project plausibly has external wiring worth diagramming —
   // breadboard/perfboard, or PCB with sensors/buttons/displays hooked up. The
   // AI can still mark it null when everything is genuinely self-contained.
@@ -83,10 +81,7 @@ function inferProjectTypes(filePaths: string[]): ProjectTypes {
  */
 function prepareReadme(content: string): { text: string; truncated: boolean } {
   // Drop inline base64 image payloads — they bloat the prompt and tell us nothing.
-  let cleaned = content.replace(
-    /(!\[[^\]]*\]\()data:[^)]+(\))/g,
-    "$1<embedded-image>$2"
-  );
+  let cleaned = content.replace(/(!\[[^\]]*\]\()data:[^)]+(\))/g, "$1<embedded-image>$2");
   cleaned = cleaned.replace(/data:image\/[^;]+;base64,[A-Za-z0-9+/=]+/g, "<embedded-image>");
 
   const truncated = cleaned.length > README_MAX_CHARS;
@@ -146,7 +141,8 @@ const VERDICT_TOOL = {
             },
             notes: {
               type: "string",
-              description: "<=20 words. Brief evidence from the README. Empty string if pass without comment.",
+              description:
+                "<=20 words. Brief evidence from the README. Empty string if pass without comment.",
             },
           },
           required: ["key", "present", "notes"],
@@ -178,25 +174,29 @@ function buildPrompt(args: {
   // DESIGN-stage submissions don't have a physical build yet, so photos are N/A.
   if (stage === "BUILD") {
     requiredSections.push(
-      "- project_photos: real PHOTOS of the assembled / in-progress physical project (not just CAD renders)"
+      "- project_photos: real PHOTOS of the assembled / in-progress physical project (not just CAD renders)",
     );
   }
   if (projectTypes.pcb && !projectTypes.cad) {
     requiredSections.push(
-      "- render_3d: a 3D render of the project — for this PCB-only project, a PCB 3D render or PCB layout screenshot is acceptable (no CAD model is required)"
+      "- render_3d: a 3D render of the project — for this PCB-only project, a PCB 3D render or PCB layout screenshot is acceptable (no CAD model is required)",
     );
   } else if (projectTypes.cad || projectTypes.pcb) {
     requiredSections.push("- render_3d: a screenshot of the full 3D CAD model with all components");
   }
   if (projectTypes.pcb) {
-    requiredSections.push("- pcb_screenshot: a screenshot of the PCB layout (required, this is a PCB project)");
+    requiredSections.push(
+      "- pcb_screenshot: a screenshot of the PCB layout (required, this is a PCB project)",
+    );
   }
   if (projectTypes.hasWiring) {
     requiredSections.push(
-      "- wiring_diagram: a wiring diagram for any external connections (sensors, buttons, displays, etc.). Mark as not applicable ONLY if every electrical connection is fully on-PCB with nothing hooked up externally."
+      "- wiring_diagram: a wiring diagram for any external connections (sensors, buttons, displays, etc.). Mark as not applicable ONLY if every electrical connection is fully on-PCB with nothing hooked up externally.",
     );
   }
-  requiredSections.push("- bom_table: a BOM rendered as a Markdown TABLE near the end of the README");
+  requiredSections.push(
+    "- bom_table: a BOM rendered as a Markdown TABLE near the end of the README",
+  );
 
   const notApplicable: string[] = [];
   if (stage !== "BUILD") notApplicable.push("project_photos");
@@ -208,14 +208,16 @@ function buildPrompt(args: {
 
 PROJECT
 Title: ${projectTitle}
-Type signals from the repo tree: ${[
-    projectTypes.pcb && "PCB",
-    projectTypes.cad && "CAD",
-    projectTypes.firmware && "firmware",
-    projectTypes.hasWiring && "non-PCB wiring suspected",
-  ]
-    .filter(Boolean)
-    .join(", ") || "unclear"}
+Type signals from the repo tree: ${
+    [
+      projectTypes.pcb && "PCB",
+      projectTypes.cad && "CAD",
+      projectTypes.firmware && "firmware",
+      projectTypes.hasWiring && "non-PCB wiring suspected",
+    ]
+      .filter(Boolean)
+      .join(", ") || "unclear"
+  }
 
 REQUIRED README SECTIONS (from submission guidelines):
 ${requiredSections.join("\n")}
@@ -281,9 +283,7 @@ async function callAnthropic(prompt: string): Promise<{
   }
 
   const data = (await res.json()) as AnthropicMessageResponse;
-  const toolBlock = data.content?.find(
-    (b): b is AnthropicToolUseBlock => b.type === "tool_use"
-  );
+  const toolBlock = data.content?.find((b): b is AnthropicToolUseBlock => b.type === "tool_use");
   if (!toolBlock || typeof toolBlock.input !== "object" || toolBlock.input === null) {
     throw new Error("Anthropic response missing tool_use block");
   }
@@ -303,16 +303,14 @@ async function callAnthropic(prompt: string): Promise<{
     .filter((s): s is Record<string, unknown> => typeof s === "object" && s !== null)
     .map((s) => ({
       key: s.key as AiReadmeSectionFinding["key"],
-      present:
-        s.present === true || s.present === false ? (s.present as boolean) : null,
+      present: s.present === true || s.present === false ? (s.present as boolean) : null,
       notes: typeof s.notes === "string" ? s.notes : "",
     }));
 
   return {
     verdict: {
       authenticity,
-      authenticityNotes:
-        typeof input.authenticityNotes === "string" ? input.authenticityNotes : "",
+      authenticityNotes: typeof input.authenticityNotes === "string" ? input.authenticityNotes : "",
       sections: normalizedSections,
       rationale: typeof input.rationale === "string" ? input.rationale : "",
     },
@@ -327,10 +325,7 @@ export async function computeAiReadmeVerdict(args: {
   githubRepo: string | null;
   projectTitle: string;
   stage: "DESIGN" | "BUILD";
-}): Promise<
-  | { ok: true; verdict: AiReadmeVerdict }
-  | { ok: false; reason: string }
-> {
+}): Promise<{ ok: true; verdict: AiReadmeVerdict } | { ok: false; reason: string }> {
   const parsed = args.githubRepo ? parseGitHubRepo(args.githubRepo) : null;
   if (!parsed) return { ok: false, reason: "No valid GitHub repo" };
 

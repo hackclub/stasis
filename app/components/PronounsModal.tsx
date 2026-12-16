@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
+import { useState } from "react";
 
-const PRONOUN_OPTIONS = ['he/him', 'she/her', 'they/them'] as const;
+const PRONOUN_OPTIONS = ["he/him", "she/her", "they/them"] as const;
 
 interface Props {
   onComplete: () => void;
@@ -16,9 +16,9 @@ export function PronounsModal({ onComplete }: Readonly<Props>) {
     if (!selected) return;
     setSaving(true);
     try {
-      const res = await fetch('/api/user/pronouns', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const res = await fetch("/api/user/pronouns", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ pronouns: selected }),
       });
       if (res.ok) {
@@ -35,9 +35,7 @@ export function PronounsModal({ onComplete }: Readonly<Props>) {
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/75" />
       <div className="relative bg-cream-100 border-2 border-orange-500 p-6 max-w-110 w-full mx-4 shadow-2xl">
-        <p className="text-brown-800 text-sm leading-relaxed mb-5">
-          What pronouns do you use?
-        </p>
+        <p className="text-brown-800 text-sm leading-relaxed mb-5">What pronouns do you use?</p>
 
         <div className="flex flex-col gap-3 mb-5">
           {PRONOUN_OPTIONS.map((pronoun) => (
@@ -63,7 +61,7 @@ export function PronounsModal({ onComplete }: Readonly<Props>) {
           disabled={!selected || saving}
           className="bg-orange-500 hover:bg-orange-400 disabled:opacity-40 disabled:cursor-not-allowed text-white px-4 py-2 text-sm uppercase tracking-wider transition-colors cursor-pointer"
         >
-          {saving ? 'Saving...' : 'Continue'}
+          {saving ? "Saving..." : "Continue"}
         </button>
       </div>
     </div>

@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import Link from 'next/link';
-import Image from 'next/image';
+import { useState, useEffect } from "react";
+import Link from "next/link";
+import Image from "next/image";
 
 interface RecentSession {
   id: string;
@@ -24,10 +24,10 @@ interface RecentSession {
 
 function stripMarkdown(text: string): string {
   return text
-    .replace(/!\[.*?\]\(.*?\)/g, '') // Remove images
-    .replace(/\[.*?\]\(.*?\)/g, '') // Remove links
-    .replace(/[#*_~`]/g, '') // Remove formatting chars
-    .replace(/\s+/g, ' ') // Collapse whitespace
+    .replace(/!\[.*?\]\(.*?\)/g, "") // Remove images
+    .replace(/\[.*?\]\(.*?\)/g, "") // Remove links
+    .replace(/[#*_~`]/g, "") // Remove formatting chars
+    .replace(/\s+/g, " ") // Collapse whitespace
     .trim();
 }
 
@@ -39,7 +39,7 @@ function formatRelativeTime(dateStr: string): string {
   const diffHours = Math.floor(diffMs / 3600000);
   const diffDays = Math.floor(diffMs / 86400000);
 
-  if (diffMins < 1) return 'just now';
+  if (diffMins < 1) return "just now";
   if (diffMins < 60) return `${diffMins}m ago`;
   if (diffHours < 24) return `${diffHours}h ago`;
   if (diffDays < 7) return `${diffDays}d ago`;
@@ -53,13 +53,13 @@ export function RecentJournalEntries() {
   useEffect(() => {
     async function fetchSessions() {
       try {
-        const res = await fetch('/api/sessions/recent');
+        const res = await fetch("/api/sessions/recent");
         if (res.ok) {
           const data = await res.json();
           setSessions(data);
         }
       } catch (error) {
-        console.error('Failed to fetch recent sessions:', error);
+        console.error("Failed to fetch recent sessions:", error);
       } finally {
         setLoading(false);
       }
@@ -70,8 +70,12 @@ export function RecentJournalEntries() {
   if (loading) {
     return (
       <div className="bg-cream-100 border-2 border-cream-400 p-4">
-        <h2 className="text-orange-500 text-lg uppercase tracking-wide mb-4">Recent Journal Entries</h2>
-        <div className="flex items-center justify-center py-4"><div className="loader" /></div>
+        <h2 className="text-orange-500 text-lg uppercase tracking-wide mb-4">
+          Recent Journal Entries
+        </h2>
+        <div className="flex items-center justify-center py-4">
+          <div className="loader" />
+        </div>
       </div>
     );
   }
@@ -79,7 +83,9 @@ export function RecentJournalEntries() {
   if (sessions.length === 0) {
     return (
       <div className="bg-cream-100 border-2 border-cream-400 p-4">
-        <h2 className="text-orange-500 text-lg uppercase tracking-wide mb-4">Recent Journal Entries</h2>
+        <h2 className="text-orange-500 text-lg uppercase tracking-wide mb-4">
+          Recent Journal Entries
+        </h2>
         <p className="text-cream-600 text-sm">No journal entries yet. Log one!</p>
       </div>
     );
@@ -87,7 +93,9 @@ export function RecentJournalEntries() {
 
   return (
     <div className="bg-cream-100 border-2 border-cream-400 p-4 max-h-[400px] flex flex-col">
-      <h2 className="text-orange-500 text-lg uppercase tracking-wide mb-4 flex-shrink-0">Recent Journal Entries</h2>
+      <h2 className="text-orange-500 text-lg uppercase tracking-wide mb-4 flex-shrink-0">
+        Recent Journal Entries
+      </h2>
       <div className="space-y-3 overflow-y-auto overflow-x-hidden flex-1 min-h-0">
         {sessions.map((session) => (
           <Link
@@ -121,14 +129,18 @@ export function RecentJournalEntries() {
                     ? (() => {
                         const cleaned = stripMarkdown(session.content);
                         return cleaned.length > 0
-                          ? cleaned.slice(0, 80) + (cleaned.length > 80 ? '...' : '')
+                          ? cleaned.slice(0, 80) + (cleaned.length > 80 ? "..." : "")
                           : `${Math.round(session.hoursClaimed * 100) / 100}h logged`;
                       })()
                     : `${Math.round(session.hoursClaimed * 100) / 100}h logged`}
                 </p>
                 <div className="flex items-center gap-2 mt-1">
-                  <span className={`text-xs ${session.hoursApproved !== null ? 'text-orange-500' : 'text-cream-500'}`}>
-                    {session.hoursApproved !== null ? `${Math.round(session.hoursApproved * 100) / 100}h approved` : `${Math.round(session.hoursClaimed * 100) / 100}h pending`}
+                  <span
+                    className={`text-xs ${session.hoursApproved !== null ? "text-orange-500" : "text-cream-500"}`}
+                  >
+                    {session.hoursApproved !== null
+                      ? `${Math.round(session.hoursApproved * 100) / 100}h approved`
+                      : `${Math.round(session.hoursClaimed * 100) / 100}h pending`}
                   </span>
                 </div>
               </div>

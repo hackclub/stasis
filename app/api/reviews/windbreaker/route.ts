@@ -1,19 +1,19 @@
-import { NextResponse } from "next/server"
-import prisma from "@/lib/prisma"
-import { requirePermission } from "@/lib/admin-auth"
-import { Permission } from "@/lib/permissions"
+import { NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import { requirePermission } from "@/lib/admin-auth";
+import { Permission } from "@/lib/permissions";
 
 // Windbreaker event window: reviews from 2026-05-07 00:00 ET through
 // 2026-05-15 23:59:59.999 ET inclusive. Anchor in Eastern Time so boundaries
 // match the calendar day HC participants see, regardless of server TZ.
-const WINDOW_START = new Date("2026-05-07T00:00:00-04:00")
-const WINDOW_END = new Date("2026-05-16T00:00:00-04:00") // exclusive upper bound
+const WINDOW_START = new Date("2026-05-07T00:00:00-04:00");
+const WINDOW_END = new Date("2026-05-16T00:00:00-04:00"); // exclusive upper bound
 
-const WINDBREAKER_THRESHOLD = 100
+const WINDBREAKER_THRESHOLD = 100;
 
 export async function GET() {
-  const authCheck = await requirePermission(Permission.REVIEW_PROJECTS)
-  if (authCheck.error) return authCheck.error
+  const authCheck = await requirePermission(Permission.REVIEW_PROJECTS);
+  if (authCheck.error) return authCheck.error;
 
   // Load all first-pass SubmissionReviews in window (non-admin reviews).
   const firstPassInWindow = await prisma.submissionReview.findMany({
@@ -28,7 +28,7 @@ export async function GET() {
       createdAt: true,
       submission: { select: { projectId: true, stage: true } },
     },
-  })
+  });
 
   // Load all ProjectReviewActions in window (finalized decisions).
   const prasInWindow = await prisma.projectReviewAction.findMany({
@@ -43,90 +43,92 @@ export async function GET() {
       stage: true,
       createdAt: true,
     },
-  })
+  });
 
   // To attribute PRAs to the original (first-pass) reviewer, look up any first-pass
   // SubmissionReview (regardless of window) on the same project+stage that preceded
   // the PRA. Load every submission for these projects along with their first-pass
   // reviews so we can resolve in memory.
-  const projectIds = Array.from(new Set(prasInWindow.map((p) => p.projectId)))
-  const submissions = projectIds.length > 0
-    ? await prisma.projectSubmission.findMany({
-        where: { projectId: { in: projectIds } },
-        select: {
-          id: true,
-          projectId: true,
-          stage: true,
-          createdAt: true,
-          reviews: {
-            where: { isAdminReview: false, invalidated: false },
-            select: { reviewerId: true, createdAt: true },
+  const projectIds = Array.from(new Set(prasInWindow.map((p) => p.projectId)));
+  const submissions =
+    projectIds.length > 0
+      ? await prisma.projectSubmission.findMany({
+          where: { projectId: { in: projectIds } },
+          select: {
+            id: true,
+            projectId: true,
+            stage: true,
+            createdAt: true,
+            reviews: {
+              where: { isAdminReview: false, invalidated: false },
+              select: { reviewerId: true, createdAt: true },
+            },
           },
-        },
-      })
-    : []
+        })
+      : [];
 
-  const submissionsByProjectStage = new Map<string, typeof submissions>()
+  const submissionsByProjectStage = new Map<string, typeof submissions>();
   for (const s of submissions) {
-    const key = `${s.projectId}:${s.stage}`
-    const arr = submissionsByProjectStage.get(key) ?? []
-    arr.push(s)
-    submissionsByProjectStage.set(key, arr)
+    const key = `${s.projectId}:${s.stage}`;
+    const arr = submissionsByProjectStage.get(key) ?? [];
+    arr.push(s);
+    submissionsByProjectStage.set(key, arr);
   }
   for (const arr of submissionsByProjectStage.values()) {
-    arr.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+    arr.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   }
 
   function firstPassReviewerFor(pra: (typeof prasInWindow)[number]): string | null {
-    const key = `${pra.projectId}:${pra.stage}`
-    const subs = submissionsByProjectStage.get(key) ?? []
-    const sub = subs.find((s) => s.createdAt.getTime() <= pra.createdAt.getTime())
-    if (!sub) return null
+    const key = `${pra.projectId}:${pra.stage}`;
+    const subs = submissionsByProjectStage.get(key) ?? [];
+    const sub = subs.find((s) => s.createdAt.getTime() <= pra.createdAt.getTime());
+    if (!sub) return null;
     const fp = sub.reviews
       .filter((r) => r.createdAt.getTime() <= pra.createdAt.getTime())
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0]
-    return fp?.reviewerId ?? null
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
+    return fp?.reviewerId ?? null;
   }
 
-  const counts = new Map<string, number>()
+  const counts = new Map<string, number>();
 
-  const prasByProjectStage = new Map<string, Array<{ createdAt: Date }>>()
+  const prasByProjectStage = new Map<string, Array<{ createdAt: Date }>>();
   for (const pra of prasInWindow) {
-    const key = `${pra.projectId}:${pra.stage}`
-    const arr = prasByProjectStage.get(key) ?? []
-    arr.push({ createdAt: pra.createdAt })
-    prasByProjectStage.set(key, arr)
+    const key = `${pra.projectId}:${pra.stage}`;
+    const arr = prasByProjectStage.get(key) ?? [];
+    arr.push({ createdAt: pra.createdAt });
+    prasByProjectStage.set(key, arr);
   }
 
   for (const pra of prasInWindow) {
-    const fpReviewerId = firstPassReviewerFor(pra)
-    const attributedId = fpReviewerId ?? pra.reviewerId
-    if (!attributedId) continue
-    counts.set(attributedId, (counts.get(attributedId) ?? 0) + 1)
+    const fpReviewerId = firstPassReviewerFor(pra);
+    const attributedId = fpReviewerId ?? pra.reviewerId;
+    if (!attributedId) continue;
+    counts.set(attributedId, (counts.get(attributedId) ?? 0) + 1);
   }
 
   for (const sr of firstPassInWindow) {
-    const key = `${sr.submission.projectId}:${sr.submission.stage}`
-    const pras = prasByProjectStage.get(key) ?? []
-    const finalized = pras.some((p) => p.createdAt.getTime() >= sr.createdAt.getTime())
-    if (finalized) continue
-    counts.set(sr.reviewerId, (counts.get(sr.reviewerId) ?? 0) + 1)
+    const key = `${sr.submission.projectId}:${sr.submission.stage}`;
+    const pras = prasByProjectStage.get(key) ?? [];
+    const finalized = pras.some((p) => p.createdAt.getTime() >= sr.createdAt.getTime());
+    if (finalized) continue;
+    counts.set(sr.reviewerId, (counts.get(sr.reviewerId) ?? 0) + 1);
   }
 
-  const reviewerIds = Array.from(counts.keys())
-  const users = reviewerIds.length > 0
-    ? await prisma.user.findMany({
-        where: { id: { in: reviewerIds } },
-        select: { id: true, name: true, slackDisplayName: true, image: true },
-      })
-    : []
-  const userMap = new Map(users.map((u) => [u.id, u]))
+  const reviewerIds = Array.from(counts.keys());
+  const users =
+    reviewerIds.length > 0
+      ? await prisma.user.findMany({
+          where: { id: { in: reviewerIds } },
+          select: { id: true, name: true, slackDisplayName: true, image: true },
+        })
+      : [];
+  const userMap = new Map(users.map((u) => [u.id, u]));
 
   const entries = reviewerIds
     .map((id) => {
-      const count = counts.get(id) ?? 0
-      const user = userMap.get(id)
-      const tier: "windbreaker" | "none" = count >= WINDBREAKER_THRESHOLD ? "windbreaker" : "none"
+      const count = counts.get(id) ?? 0;
+      const user = userMap.get(id);
+      const tier: "windbreaker" | "none" = count >= WINDBREAKER_THRESHOLD ? "windbreaker" : "none";
       return {
         reviewer: {
           id,
@@ -135,14 +137,16 @@ export async function GET() {
         },
         count,
         tier,
-      }
+      };
     })
-    .sort((a, b) => b.count - a.count || (a.reviewer.name || "").localeCompare(b.reviewer.name || ""))
+    .sort(
+      (a, b) => b.count - a.count || (a.reviewer.name || "").localeCompare(b.reviewer.name || ""),
+    );
 
   return NextResponse.json({
     start: WINDOW_START.toISOString(),
     end: new Date(WINDOW_END.getTime() - 1).toISOString(),
     windbreakerThreshold: WINDBREAKER_THRESHOLD,
     entries,
-  })
+  });
 }

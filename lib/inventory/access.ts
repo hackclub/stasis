@@ -1,13 +1,9 @@
-import prisma from "@/lib/prisma"
-import { auth } from "@/lib/auth"
-import { headers } from "next/headers"
-import { NextResponse } from "next/server"
-import { getUserRoles, hasRole, Role } from "@/lib/permissions"
-import {
-  VENUE_FLOORS,
-  MAX_CONCURRENT_RENTALS,
-  MAX_TEAM_SIZE,
-} from "./config"
+import prisma from "@/lib/prisma";
+import { auth } from "@/lib/auth";
+import { headers } from "next/headers";
+import { NextResponse } from "next/server";
+import { getUserRoles, hasRole, Role } from "@/lib/permissions";
+import { VENUE_FLOORS, MAX_CONCURRENT_RENTALS, MAX_TEAM_SIZE } from "./config";
 
 export async function checkInventoryAccess(userId: string) {
   const [settings, balanceResult, user, roles] = await Promise.all([
@@ -24,14 +20,19 @@ export async function checkInventoryAccess(userId: string) {
       },
     }),
     getUserRoles(userId),
-  ])
+  ]);
 
-  const isAdmin = hasRole(roles, Role.ADMIN)
-  const enabled = settings?.enabled ?? false
-  const balance = balanceResult._sum.amount ?? 0
-  const allowMultipleOrders = process.env.INVENTORY_ALLOW_MULTIPLE_ORDERS === "true"
-  const maxTeamSize = settings?.maxTeamSize ?? MAX_TEAM_SIZE
-  const config = { venueFloors: VENUE_FLOORS, maxConcurrentRentals: MAX_CONCURRENT_RENTALS, maxTeamSize, allowMultipleOrders }
+  const isAdmin = hasRole(roles, Role.ADMIN);
+  const enabled = settings?.enabled ?? false;
+  const balance = balanceResult._sum.amount ?? 0;
+  const allowMultipleOrders = process.env.INVENTORY_ALLOW_MULTIPLE_ORDERS === "true";
+  const maxTeamSize = settings?.maxTeamSize ?? MAX_TEAM_SIZE;
+  const config = {
+    venueFloors: VENUE_FLOORS,
+    maxConcurrentRentals: MAX_CONCURRENT_RENTALS,
+    maxTeamSize,
+    allowMultipleOrders,
+  };
 
   if (isAdmin) {
     return {
@@ -43,7 +44,7 @@ export async function checkInventoryAccess(userId: string) {
       balance,
       enabled,
       ...config,
-    }
+    };
   }
 
   if (!enabled) {
@@ -56,7 +57,7 @@ export async function checkInventoryAccess(userId: string) {
       balance,
       enabled,
       ...config,
-    }
+    };
   }
 
   return {
@@ -68,24 +69,21 @@ export async function checkInventoryAccess(userId: string) {
     balance,
     enabled,
     ...config,
-  }
+  };
 }
 
 export async function requireInventoryAccess() {
-  const session = await auth.api.getSession({ headers: await headers() })
+  const session = await auth.api.getSession({ headers: await headers() });
   if (!session) {
-    return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) }
+    return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
   }
 
-  const access = await checkInventoryAccess(session.user.id)
+  const access = await checkInventoryAccess(session.user.id);
   if (!access.allowed) {
     return {
-      error: NextResponse.json(
-        { error: access.reason ?? "Access denied" },
-        { status: 403 }
-      ),
-    }
+      error: NextResponse.json({ error: access.reason ?? "Access denied" }, { status: 403 }),
+    };
   }
 
-  return { session, access }
+  return { session, access };
 }

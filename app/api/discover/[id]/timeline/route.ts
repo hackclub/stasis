@@ -47,10 +47,7 @@ export type PublicTimelineItem =
       reviewerImage: string | null;
     };
 
-export async function GET(
-  _request: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const project = await prisma.project.findUnique({
     where: { id },
@@ -101,7 +98,7 @@ export async function GET(
     reviewers.map((r) => [
       r.id,
       { name: r.slackDisplayName || "Reviewer", image: null as string | null },
-    ])
+    ]),
   );
 
   const displayName = project.user.slackDisplayName || project.user.name;

@@ -1,17 +1,17 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
-import dynamic from 'next/dynamic';
-import { getTierById, TIERS } from '@/lib/tiers';
-import { bomItemTotal } from '@/lib/format';
-import { fixMarkdownImages } from '@/lib/markdown';
-import { useHotkeys, type HotkeyBinding } from '@/lib/hotkeys';
-import HotkeyOverlay from '@/app/components/HotkeyOverlay';
-import { ConfirmModal } from '@/app/components/ConfirmModal';
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
+import dynamic from "next/dynamic";
+import { getTierById, TIERS } from "@/lib/tiers";
+import { bomItemTotal } from "@/lib/format";
+import { fixMarkdownImages } from "@/lib/markdown";
+import { useHotkeys, type HotkeyBinding } from "@/lib/hotkeys";
+import HotkeyOverlay from "@/app/components/HotkeyOverlay";
+import { ConfirmModal } from "@/app/components/ConfirmModal";
 
-const KiCanvasEmbed = dynamic(() => import('@/app/components/KiCanvasEmbed'), { ssr: false });
+const KiCanvasEmbed = dynamic(() => import("@/app/components/KiCanvasEmbed"), { ssr: false });
 
 interface KiCadProject {
   name: string;
@@ -29,25 +29,25 @@ interface KiCadFilesResponse {
 }
 
 const MDPreview = dynamic(
-  () => import('@uiw/react-md-editor').then((mod) => mod.default.Markdown),
-  { ssr: false }
+  () => import("@uiw/react-md-editor").then((mod) => mod.default.Markdown),
+  { ssr: false },
 );
 
 // ─── Types ───────────────────────────────────────────────────────────
 
-type AiReadmeStatusValue = 'pending' | 'done' | 'failed' | 'skipped';
+type AiReadmeStatusValue = "pending" | "done" | "failed" | "skipped";
 
 type AiReadmeSectionKey =
-  | 'description'
-  | 'motivation'
-  | 'project_photos'
-  | 'render_3d'
-  | 'pcb_screenshot'
-  | 'wiring_diagram'
-  | 'bom_table';
+  | "description"
+  | "motivation"
+  | "project_photos"
+  | "render_3d"
+  | "pcb_screenshot"
+  | "wiring_diagram"
+  | "bom_table";
 
 interface AiReadmeVerdictPayload {
-  authenticity: 'likely_human' | 'unclear' | 'likely_ai';
+  authenticity: "likely_human" | "unclear" | "likely_ai";
   authenticityNotes: string;
   sections: Array<{
     key: AiReadmeSectionKey;
@@ -63,23 +63,23 @@ interface AiReadmeVerdictPayload {
 }
 
 const SECTION_LABELS: Record<AiReadmeSectionKey, string> = {
-  description: 'Description',
-  motivation: 'Motivation',
-  project_photos: 'Project photos',
-  render_3d: '3D model screenshot',
-  pcb_screenshot: 'PCB screenshot',
-  wiring_diagram: 'Wiring diagram',
-  bom_table: 'BOM table at end',
+  description: "Description",
+  motivation: "Motivation",
+  project_photos: "Project photos",
+  render_3d: "3D model screenshot",
+  pcb_screenshot: "PCB screenshot",
+  wiring_diagram: "Wiring diagram",
+  bom_table: "BOM table at end",
 };
 
 const SECTION_ORDER: AiReadmeSectionKey[] = [
-  'description',
-  'motivation',
-  'project_photos',
-  'render_3d',
-  'pcb_screenshot',
-  'wiring_diagram',
-  'bom_table',
+  "description",
+  "motivation",
+  "project_photos",
+  "render_3d",
+  "pcb_screenshot",
+  "wiring_diagram",
+  "bom_table",
 ];
 
 interface ReviewData {
@@ -103,7 +103,7 @@ interface ReviewData {
       tier: number | null;
       tags: string[];
       noBomNeeded: boolean;
-       starterProjectId: string | null;
+      starterProjectId: string | null;
       cartScreenshots: string[];
       totalWorkUnits: number;
       entryCount: number;
@@ -116,7 +116,15 @@ interface ReviewData {
       bomShipping: number | null;
       costPerHour: number | null;
       bitsPerHour: number | null;
-      user: { id: string; name: string | null; email: string; image: string | null; slackId: string | null; fraudConvicted: boolean; verificationStatus: string | null };
+      user: {
+        id: string;
+        name: string | null;
+        email: string;
+        image: string | null;
+        slackId: string | null;
+        fraudConvicted: boolean;
+        verificationStatus: string | null;
+      };
       workSessions: Array<{
         id: string;
         title: string;
@@ -184,36 +192,90 @@ interface ReviewData {
 // ─── Shortcut Data ──────────────────────────────────────────────────
 
 const HOURS_BY_GUIDE: Record<string, number> = {
-  'squeak': 5,
-  'blinky': 5,
+  squeak: 5,
+  blinky: 5,
 };
 
 const DEDUCTION_BY_GUIDE: Record<string, number> = {
-  'blinky': 10,
+  blinky: 10,
 };
 
 const JUSTIFICATION_SHORTCUTS = [
-  { label: 'High quality devboard', text: 'This project follows our devboard guide which typically takes 15-20 hours to complete. This project however, is signifigantly higher quality so I am going to deflate only a bit and keep it above that range.' },
-  { label: 'Normal devboard', text: 'This project follows our devboard guide which typically takes 15-20 hours to complete. This project is a normal devboard within this range so I am deflating it only a bit.' },
-  { label: 'Low hour devboard', text: 'This project follows our devboard guide which typically takes 15-20 hours to complete. This project reported below this range so I am deflating less.' },
-  { label: 'High quality keyboard', text: 'This project is a typical full-sized keyboard with a PCB and case which takes around 15-20 hours to complete. This project however, is signifigantly higher quality so I am going to deflate only a bit and keep it above that range.' },
-  { label: 'Normal keyboard', text: 'This project is a typical full-sized keyboard with a PCB and case which takes around 15-20 hours to complete. This project is a normal keyboard within this range so I am deflating it only a bit.' },
-  { label: 'Low hour keyboard', text: 'This project is a typical full-sized keyboard with a PCB and case which takes around 15-20 hours to complete. This project reported below this range so I am deflating less.' },
-  { label: 'Generic low', text: 'This project has a very high quality journal and all of the hours are logged. I am deflating this just to be safe.' },
-  { label: 'Generic high', text: 'This project has a very high quality and is shipped. However, some of the journal entries are long and don\'t make sense so I am deflating it more' },
-  { label: 'Small', text: 'This is a relatively small project and not that crazy. It seems to be one of the users first and is definitely shipped. Because of that, I am approving regardless.' },
-  { label: 'Magic', text: 'This project has a incredubly high quality project and all of the hours are logged. I would say this project would qualify as magic. I am deflating this just to be safe.' },
-  { label: 'Trusted', text: 'This is a very trusted user and I have talked with this person multiple times about this project and seen them working on it throughout Slack.' },
-  { label: 'Spotify', text: 'This project follows the Spotify display guide which is projected to take 5-10 hours by the guide\'s author, Ducc. This is either right in that range or was deflated to be within it.' },
-  { label: 'Blinky', text: 'This is a Blinky Board guide which takes around 5 hours by historical data from running this guide at events. This is either right in that range or was deflated to be within it.' },
+  {
+    label: "High quality devboard",
+    text: "This project follows our devboard guide which typically takes 15-20 hours to complete. This project however, is signifigantly higher quality so I am going to deflate only a bit and keep it above that range.",
+  },
+  {
+    label: "Normal devboard",
+    text: "This project follows our devboard guide which typically takes 15-20 hours to complete. This project is a normal devboard within this range so I am deflating it only a bit.",
+  },
+  {
+    label: "Low hour devboard",
+    text: "This project follows our devboard guide which typically takes 15-20 hours to complete. This project reported below this range so I am deflating less.",
+  },
+  {
+    label: "High quality keyboard",
+    text: "This project is a typical full-sized keyboard with a PCB and case which takes around 15-20 hours to complete. This project however, is signifigantly higher quality so I am going to deflate only a bit and keep it above that range.",
+  },
+  {
+    label: "Normal keyboard",
+    text: "This project is a typical full-sized keyboard with a PCB and case which takes around 15-20 hours to complete. This project is a normal keyboard within this range so I am deflating it only a bit.",
+  },
+  {
+    label: "Low hour keyboard",
+    text: "This project is a typical full-sized keyboard with a PCB and case which takes around 15-20 hours to complete. This project reported below this range so I am deflating less.",
+  },
+  {
+    label: "Generic low",
+    text: "This project has a very high quality journal and all of the hours are logged. I am deflating this just to be safe.",
+  },
+  {
+    label: "Generic high",
+    text: "This project has a very high quality and is shipped. However, some of the journal entries are long and don't make sense so I am deflating it more",
+  },
+  {
+    label: "Small",
+    text: "This is a relatively small project and not that crazy. It seems to be one of the users first and is definitely shipped. Because of that, I am approving regardless.",
+  },
+  {
+    label: "Magic",
+    text: "This project has a incredubly high quality project and all of the hours are logged. I would say this project would qualify as magic. I am deflating this just to be safe.",
+  },
+  {
+    label: "Trusted",
+    text: "This is a very trusted user and I have talked with this person multiple times about this project and seen them working on it throughout Slack.",
+  },
+  {
+    label: "Spotify",
+    text: "This project follows the Spotify display guide which is projected to take 5-10 hours by the guide's author, Ducc. This is either right in that range or was deflated to be within it.",
+  },
+  {
+    label: "Blinky",
+    text: "This is a Blinky Board guide which takes around 5 hours by historical data from running this guide at events. This is either right in that range or was deflated to be within it.",
+  },
 ];
 
 const FEEDBACK_SHORTCUTS = [
-  { label: 'Optimize BOM', text: 'The parts list for this project can be cost optimized. Please look into alternative vendors for your parts. Please read this to help: https://blueprint.hackclub.com/resources/parts-sourcing.' },
-  { label: 'Missing PCB source', text: 'This is a PCB project but you seem to be missing some or all of the required PCB files such as .kicad_pcb, .kicad_pro, .kicad_sch, and gerbers. Please read the submission guidelines at https://blueprint.hackclub.com/about/submission-guidelines.' },
-  { label: 'Missing CAD files', text: 'This project has CAD but seems to be missing some or all of the required CAD files such as .step, .f3d, etc. Please read the submission guidelines before you resubmit. https://blueprint.hackclub.com/about/submission-guidelines.' },
-  { label: 'Missing/Bad ReadME', text: 'Please make a more polished ReadME.md on your GitHub. Your ReadMe should include multiple photos of your project, photos of the full assembly such as PCB+Case, and have a good description of your project. Please read the submission guidelines before you resubmit. https://blueprint.hackclub.com/about/submission-guidelines.' },
-  { label: 'Journal', text: 'Your journal needs to show the step-by-step process you took in making this project. Please break your larger journal entires into multiple smaller ones, show the steps you took, and explain it better.' },
+  {
+    label: "Optimize BOM",
+    text: "The parts list for this project can be cost optimized. Please look into alternative vendors for your parts. Please read this to help: https://blueprint.hackclub.com/resources/parts-sourcing.",
+  },
+  {
+    label: "Missing PCB source",
+    text: "This is a PCB project but you seem to be missing some or all of the required PCB files such as .kicad_pcb, .kicad_pro, .kicad_sch, and gerbers. Please read the submission guidelines at https://blueprint.hackclub.com/about/submission-guidelines.",
+  },
+  {
+    label: "Missing CAD files",
+    text: "This project has CAD but seems to be missing some or all of the required CAD files such as .step, .f3d, etc. Please read the submission guidelines before you resubmit. https://blueprint.hackclub.com/about/submission-guidelines.",
+  },
+  {
+    label: "Missing/Bad ReadME",
+    text: "Please make a more polished ReadME.md on your GitHub. Your ReadMe should include multiple photos of your project, photos of the full assembly such as PCB+Case, and have a good description of your project. Please read the submission guidelines before you resubmit. https://blueprint.hackclub.com/about/submission-guidelines.",
+  },
+  {
+    label: "Journal",
+    text: "Your journal needs to show the step-by-step process you took in making this project. Please break your larger journal entires into multiple smaller ones, show the steps you took, and explain it better.",
+  },
 ];
 
 // ─── Module-level review-data cache ──────────────────────────────────
@@ -232,6 +294,16 @@ const REVIEW_CACHE_TTL_MS = 60_000; // serve stale-up-to-60s, revalidate after
 const KICAD_FILES_CACHE: Map<string, KiCadFilesResponse | null> = new Map();
 const AIRTABLE_CHECK_CACHE: Map<string, boolean> = new Map();
 
+const MAX_REVIEW_CACHE_ENTRIES = 20;
+function setBoundedCache<K, V>(map: Map<K, V>, key: K, value: V) {
+  map.delete(key);
+  map.set(key, value);
+  if (map.size > MAX_REVIEW_CACHE_ENTRIES) {
+    const oldest = map.keys().next().value;
+    if (oldest !== undefined) map.delete(oldest);
+  }
+}
+
 // Dedupe claim POSTs per submission id. When the user mashes j/k, repeat
 // mounts of the same id were firing concurrent claim POSTs that hit the
 // unique-(submissionId) constraint and 500'd. Track which ids we've claimed
@@ -244,9 +316,9 @@ const PENDING_RELEASE: Map<string, ReturnType<typeof setTimeout>> = new Map();
 // Skip-set: track project IDs the reviewer has explicitly skipped this session
 // so the Skip button advances through the queue instead of cycling between the
 // same two in_review projects.
-const SKIP_STORAGE_KEY = 'reviewSkippedIds';
+const SKIP_STORAGE_KEY = "reviewSkippedIds";
 function getSkippedIds(): Set<string> {
-  if (typeof window === 'undefined') return new Set();
+  if (typeof window === "undefined") return new Set();
   try {
     const raw = sessionStorage.getItem(SKIP_STORAGE_KEY);
     return new Set<string>(raw ? JSON.parse(raw) : []);
@@ -255,12 +327,16 @@ function getSkippedIds(): Set<string> {
   }
 }
 function saveSkippedIds(s: Set<string>) {
-  if (typeof window === 'undefined') return;
-  try { sessionStorage.setItem(SKIP_STORAGE_KEY, JSON.stringify([...s])); } catch {}
+  if (typeof window === "undefined") return;
+  try {
+    sessionStorage.setItem(SKIP_STORAGE_KEY, JSON.stringify([...s]));
+  } catch {}
 }
 function clearSkippedIds() {
-  if (typeof window === 'undefined') return;
-  try { sessionStorage.removeItem(SKIP_STORAGE_KEY); } catch {}
+  if (typeof window === "undefined") return;
+  try {
+    sessionStorage.removeItem(SKIP_STORAGE_KEY);
+  } catch {}
 }
 
 // ─── Component ───────────────────────────────────────────────────────
@@ -271,40 +347,45 @@ export default function ReviewDetailPage() {
   const searchParams = useSearchParams();
   const id = params.id as string;
 
-  const filterCategory = searchParams.get('category') || '';
-  const filterGuide = searchParams.get('guide') || '';
-  const filterNameSearch = searchParams.get('nameSearch') || '';
-  const filterSort = searchParams.get('sort') || '';
-  const filterPronouns = searchParams.get('pronouns') || '';
-  const filterAttendees = searchParams.get('prioritizeAttending') === 'true';
-  const filterRegion = searchParams.get('region') || '';
+  const filterCategory = searchParams.get("category") || "";
+  const filterGuide = searchParams.get("guide") || "";
+  const filterNameSearch = searchParams.get("nameSearch") || "";
+  const filterSort = searchParams.get("sort") || "";
+  const filterPronouns = searchParams.get("pronouns") || "";
+  const filterAttendees = searchParams.get("prioritizeAttending") === "true";
+  const filterRegion = searchParams.get("region") || "";
 
   // Build query string for filter-aware navigation
   const filterQS = (() => {
     const qp = new URLSearchParams();
-    if (filterCategory) qp.set('category', filterCategory);
-    if (filterGuide) qp.set('guide', filterGuide);
-    if (filterNameSearch) qp.set('nameSearch', filterNameSearch);
-    if (filterSort) qp.set('sort', filterSort);
-    if (filterPronouns) qp.set('pronouns', filterPronouns);
-    if (filterAttendees) qp.set('prioritizeAttending', 'true');
-    if (filterRegion) qp.set('region', filterRegion);
+    if (filterCategory) qp.set("category", filterCategory);
+    if (filterGuide) qp.set("guide", filterGuide);
+    if (filterNameSearch) qp.set("nameSearch", filterNameSearch);
+    if (filterSort) qp.set("sort", filterSort);
+    if (filterPronouns) qp.set("pronouns", filterPronouns);
+    if (filterAttendees) qp.set("prioritizeAttending", "true");
+    if (filterRegion) qp.set("region", filterRegion);
     const s = qp.toString();
-    return s ? `?${s}` : '';
+    return s ? `?${s}` : "";
   })();
 
   // Initialize data + loading from cache on first render so we never flash a
   // spinner when the prefetch already populated it.
   const initialCacheKey = `${id}${filterQS}`;
   const [data, setData] = useState<ReviewData | null>(
-    () => (REVIEW_DATA_CACHE.get(initialCacheKey)?.data as ReviewData | undefined) ?? null
+    () => (REVIEW_DATA_CACHE.get(initialCacheKey)?.data as ReviewData | undefined) ?? null,
   );
   const [loading, setLoading] = useState(() => !REVIEW_DATA_CACHE.has(initialCacheKey));
   const [renderedId, setRenderedId] = useState(id);
   const [submitting, setSubmitting] = useState(false);
   const [showWorkLog, setShowWorkLog] = useState(false);
   const [moveConfirm, setMoveConfirm] = useState(false);
-  const [ghChecks, setGhChecks] = useState<Array<{ key: string; label: string; passed: boolean; detail?: string }> | null>(null);
+  const [ghChecks, setGhChecks] = useState<Array<{
+    key: string;
+    label: string;
+    passed: boolean;
+    detail?: string;
+  }> | null>(null);
   const [ghChecksLoading, setGhChecksLoading] = useState(false);
   const [ghChecksError, setGhChecksError] = useState<string | null>(null);
   const [ghChecksAt, setGhChecksAt] = useState<string | null>(null);
@@ -318,14 +399,14 @@ export default function ReviewDetailPage() {
   const [expandedKicad, setExpandedKicad] = useState<Set<number>>(new Set());
 
   // Form state
-  const [feedback, setFeedback] = useState('');
-  const [reason, setReason] = useState('');
-  const [workUnitsOverride, setWorkUnitsOverride] = useState('');
-  const [tierOverride, setTierOverride] = useState('');
-  const [grantOverride, setGrantOverride] = useState('');
-  const [additionalBitsDeduction, setAdditionalBitsDeduction] = useState('');
-  const [categoryOverride, setCategoryOverride] = useState('');
-  const [internalNote, setInternalNote] = useState('');
+  const [feedback, setFeedback] = useState("");
+  const [reason, setReason] = useState("");
+  const [workUnitsOverride, setWorkUnitsOverride] = useState("");
+  const [tierOverride, setTierOverride] = useState("");
+  const [grantOverride, setGrantOverride] = useState("");
+  const [additionalBitsDeduction, setAdditionalBitsDeduction] = useState("");
+  const [categoryOverride, setCategoryOverride] = useState("");
+  const [internalNote, setInternalNote] = useState("");
   const noteTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [showFraudWarning, setShowFraudWarning] = useState(true);
   const [flaggingFraud, setFlaggingFraud] = useState(false);
@@ -355,7 +436,7 @@ export default function ReviewDetailPage() {
     const cachedData = (cached?.data as ReviewData | undefined) ?? null;
     setData(cachedData);
     setLoading(!cached);
-    setInternalNote(cachedData?.reviewerNote ?? '');
+    setInternalNote(cachedData?.reviewerNote ?? "");
     setKicadFiles(KICAD_FILES_CACHE.get(id) ?? null);
     setAirtableDuplicate(AIRTABLE_CHECK_CACHE.get(id) ?? false);
     if (cachedData?.submission?.githubChecks) {
@@ -382,7 +463,7 @@ export default function ReviewDetailPage() {
     // If we have a cached payload, paint it immediately — no spinner, no wait.
     if (cached) {
       setData(cached.data);
-      setInternalNote(cached.data.reviewerNote || '');
+      setInternalNote(cached.data.reviewerNote || "");
       setLoading(false);
     } else {
       setLoading(true);
@@ -395,20 +476,22 @@ export default function ReviewDetailPage() {
       const res = await fetch(`/api/reviews/${id}${filterQS}`);
       if (res.ok) {
         const d = await res.json();
-        REVIEW_DATA_CACHE.set(cacheKey, { data: d, at: Date.now() });
+        setBoundedCache(REVIEW_DATA_CACHE, cacheKey, { data: d, at: Date.now() });
         setData(d);
-        setInternalNote(d.reviewerNote || '');
+        setInternalNote(d.reviewerNote || "");
       } else if (res.status === 404 || res.status === 400) {
-        router.push('/admin/review');
+        router.push("/admin/review");
       }
     } catch (err) {
-      console.error('Failed to fetch review data:', err);
+      console.error("Failed to fetch review data:", err);
     } finally {
       setLoading(false);
     }
   }, [id, router, filterQS]);
 
-  useEffect(() => { fetchData(); }, [fetchData]);
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
 
   // Check if project already exists in Airtable Unified DB. Cached because
   // it's idempotent and Airtable API calls are slow (200-500ms typical).
@@ -419,10 +502,10 @@ export default function ReviewDetailPage() {
       return;
     }
     fetch(`/api/reviews/${id}/airtable-check`)
-      .then((res) => res.ok ? res.json() : null)
+      .then((res) => (res.ok ? res.json() : null))
       .then((d) => {
         const found = !!d?.found;
-        AIRTABLE_CHECK_CACHE.set(id, found);
+        setBoundedCache(AIRTABLE_CHECK_CACHE, id, found);
         if (found) setAirtableDuplicate(true);
       })
       .catch(() => {});
@@ -435,7 +518,7 @@ export default function ReviewDetailPage() {
     if (guideId && HOURS_BY_GUIDE[guideId] && !workUnitsOverride) {
       setWorkUnitsOverride(String(HOURS_BY_GUIDE[guideId]));
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data?.submission.project.starterProjectId]);
 
   // Auto-populate additional bits deduction for kit-based guides (e.g. Blinky)
@@ -445,30 +528,32 @@ export default function ReviewDetailPage() {
     if (guideId && DEDUCTION_BY_GUIDE[guideId] && !additionalBitsDeduction) {
       setAdditionalBitsDeduction(String(DEDUCTION_BY_GUIDE[guideId]));
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data?.submission.project.starterProjectId]);
-
 
   // Fetch GitHub checks. On mount we seed from the cached values in the
   // initial payload; the Refresh button calls this with refresh=true.
-  const loadGhChecks = useCallback((opts?: { refresh?: boolean }) => {
-    setGhChecksLoading(true);
-    setGhChecksError(null);
-    const url = `/api/reviews/${id}/checks${opts?.refresh ? '?refresh=1' : ''}`;
-    fetch(url)
-      .then(async (res) => {
-        const d = await res.json();
-        if (res.ok && d.checks) {
-          setGhChecks(d.checks);
-          setGhChecksAt(d.checkedAt ?? null);
-          setGhChecksCached(Boolean(d.cached));
-        } else {
-          setGhChecksError(d.error || d.detail || `HTTP ${res.status}`);
-        }
-      })
-      .catch((err) => setGhChecksError(String(err)))
-      .finally(() => setGhChecksLoading(false));
-  }, [id]);
+  const loadGhChecks = useCallback(
+    (opts?: { refresh?: boolean }) => {
+      setGhChecksLoading(true);
+      setGhChecksError(null);
+      const url = `/api/reviews/${id}/checks${opts?.refresh ? "?refresh=1" : ""}`;
+      fetch(url)
+        .then(async (res) => {
+          const d = await res.json();
+          if (res.ok && d.checks) {
+            setGhChecks(d.checks);
+            setGhChecksAt(d.checkedAt ?? null);
+            setGhChecksCached(Boolean(d.cached));
+          } else {
+            setGhChecksError(d.error || d.detail || `HTTP ${res.status}`);
+          }
+        })
+        .catch((err) => setGhChecksError(String(err)))
+        .finally(() => setGhChecksLoading(false));
+    },
+    [id],
+  );
 
   // Prefetch the next/prev review payloads into the module-level cache so
   // j/k and post-approve navigation are instant. Browsers don't HTTP-cache
@@ -481,7 +566,7 @@ export default function ReviewDetailPage() {
       try {
         // priority hint isn't yet in lib.dom.d.ts
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        return fetch(url, { priority: 'low' } as any);
+        return fetch(url, { priority: "low" } as any);
       } catch {
         return fetch(url);
       }
@@ -493,19 +578,21 @@ export default function ReviewDetailPage() {
       if (!existing || Date.now() - existing.at >= REVIEW_CACHE_TTL_MS) {
         lowFetch(`/api/reviews/${targetId}${filterQS}`)
           .then((r) => (r.ok ? r.json() : null))
-          .then((d) => { if (d) REVIEW_DATA_CACHE.set(cacheKey, { data: d, at: Date.now() }); })
+          .then((d) => {
+            if (d) setBoundedCache(REVIEW_DATA_CACHE, cacheKey, { data: d, at: Date.now() });
+          })
           .catch(() => {});
       }
       if (!KICAD_FILES_CACHE.has(targetId)) {
         lowFetch(`/api/reviews/${targetId}/kicad-files`)
           .then(async (r) => (r.ok ? (r.json() as Promise<KiCadFilesResponse>) : null))
-          .then((d) => KICAD_FILES_CACHE.set(targetId, d))
+          .then((d) => setBoundedCache(KICAD_FILES_CACHE, targetId, d))
           .catch(() => {});
       }
       if (!AIRTABLE_CHECK_CACHE.has(targetId)) {
         lowFetch(`/api/reviews/${targetId}/airtable-check`)
           .then((r) => (r.ok ? r.json() : null))
-          .then((d) => AIRTABLE_CHECK_CACHE.set(targetId, !!d?.found))
+          .then((d) => setBoundedCache(AIRTABLE_CHECK_CACHE, targetId, !!d?.found))
           .catch(() => {});
       }
       // Warm the RSC layout shell too.
@@ -521,7 +608,6 @@ export default function ReviewDetailPage() {
     }
   }, [data?.navigation, router, filterQS]);
 
-
   // Restore form state if the previous decision failed and routed us back here.
   // Snapshot lives in sessionStorage keyed on submission id.
   useEffect(() => {
@@ -531,9 +617,13 @@ export default function ReviewDetailPage() {
     if (!raw) return;
     try {
       const snap = JSON.parse(raw) as {
-        feedback?: string; reason?: string;
-        workUnitsOverride?: string; tierOverride?: string; grantOverride?: string;
-        additionalBitsDeduction?: string; categoryOverride?: string;
+        feedback?: string;
+        reason?: string;
+        workUnitsOverride?: string;
+        tierOverride?: string;
+        grantOverride?: string;
+        additionalBitsDeduction?: string;
+        categoryOverride?: string;
         error?: string;
       };
       if (snap.feedback != null) setFeedback(snap.feedback);
@@ -541,9 +631,10 @@ export default function ReviewDetailPage() {
       if (snap.workUnitsOverride != null) setWorkUnitsOverride(snap.workUnitsOverride);
       if (snap.tierOverride != null) setTierOverride(snap.tierOverride);
       if (snap.grantOverride != null) setGrantOverride(snap.grantOverride);
-      if (snap.additionalBitsDeduction != null) setAdditionalBitsDeduction(snap.additionalBitsDeduction);
+      if (snap.additionalBitsDeduction != null)
+        setAdditionalBitsDeduction(snap.additionalBitsDeduction);
       if (snap.categoryOverride != null) setCategoryOverride(snap.categoryOverride);
-      setFailedDecisionError(snap.error ?? 'Decision did not save');
+      setFailedDecisionError(snap.error ?? "Decision did not save");
     } catch {
       /* ignore corrupt snapshot */
     }
@@ -562,10 +653,10 @@ export default function ReviewDetailPage() {
     if (!pendingDecision) return;
     function onBeforeUnload(e: BeforeUnloadEvent) {
       e.preventDefault();
-      e.returnValue = '';
+      e.returnValue = "";
     }
-    window.addEventListener('beforeunload', onBeforeUnload);
-    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [pendingDecision]);
 
   // Seed GH checks from the initial payload — no extra fetch on mount.
@@ -591,12 +682,17 @@ export default function ReviewDetailPage() {
     setAiVerdictAt(data.submission.aiReadmeVerdictAt ?? null);
     setAiStatus(data.submission.aiReadmeStatus ?? null);
     setAiError(null);
-  }, [data?.submission.id, data?.submission.aiReadmeVerdict, data?.submission.aiReadmeVerdictAt, data?.submission.aiReadmeStatus]);
+  }, [
+    data?.submission.id,
+    data?.submission.aiReadmeVerdict,
+    data?.submission.aiReadmeVerdictAt,
+    data?.submission.aiReadmeStatus,
+  ]);
 
   // Poll while the AI check is pending — the background job updates the row
   // out-of-band, so the only way the UI learns it landed is by re-checking.
   useEffect(() => {
-    if (aiStatus !== 'pending') return;
+    if (aiStatus !== "pending") return;
     if (!data?.submission.id) return;
     let cancelled = false;
     const submissionId = data.submission.id;
@@ -607,7 +703,7 @@ export default function ReviewDetailPage() {
           if (cancelled) return;
           const d = await res.json().catch(() => null);
           if (!d) return;
-          if (d.status && d.status !== 'pending') {
+          if (d.status && d.status !== "pending") {
             setAiVerdict(d.verdict ?? null);
             setAiVerdictAt(d.verdictAt ?? null);
             setAiStatus(d.status);
@@ -624,32 +720,38 @@ export default function ReviewDetailPage() {
     const t4 = setTimeout(poll, 90000);
     return () => {
       cancelled = true;
-      clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); clearTimeout(t4);
+      clearTimeout(t1);
+      clearTimeout(t2);
+      clearTimeout(t3);
+      clearTimeout(t4);
     };
   }, [aiStatus, data?.submission.id]);
 
-  const loadAiVerdict = useCallback((opts?: { refresh?: boolean }) => {
-    if (!data?.submission.id) return;
-    setAiLoading(true);
-    setAiError(null);
-    const url = `/api/reviews/${data.submission.id}/ai-readme${opts?.refresh ? '?refresh=1' : ''}`;
-    fetch(url)
-      .then(async (res) => {
-        const d = await res.json();
-        if (res.ok) {
-          setAiVerdict(d.verdict ?? null);
-          setAiVerdictAt(d.verdictAt ?? null);
-          setAiStatus(d.status ?? null);
-          if (d.reason && (d.status === 'failed' || d.status === 'skipped')) {
-            setAiError(d.reason);
+  const loadAiVerdict = useCallback(
+    (opts?: { refresh?: boolean }) => {
+      if (!data?.submission.id) return;
+      setAiLoading(true);
+      setAiError(null);
+      const url = `/api/reviews/${data.submission.id}/ai-readme${opts?.refresh ? "?refresh=1" : ""}`;
+      fetch(url)
+        .then(async (res) => {
+          const d = await res.json();
+          if (res.ok) {
+            setAiVerdict(d.verdict ?? null);
+            setAiVerdictAt(d.verdictAt ?? null);
+            setAiStatus(d.status ?? null);
+            if (d.reason && (d.status === "failed" || d.status === "skipped")) {
+              setAiError(d.reason);
+            }
+          } else {
+            setAiError(d.error || d.detail || `HTTP ${res.status}`);
           }
-        } else {
-          setAiError(d.error || d.detail || `HTTP ${res.status}`);
-        }
-      })
-      .catch((err) => setAiError(String(err)))
-      .finally(() => setAiLoading(false));
-  }, [data?.submission.id]);
+        })
+        .catch((err) => setAiError(String(err)))
+        .finally(() => setAiLoading(false));
+    },
+    [data?.submission.id],
+  );
 
   // Fire KiCad-file lookup and claim POST as soon as we have the URL id —
   // do NOT wait for fetchData() to round-trip first. Each request races
@@ -666,7 +768,7 @@ export default function ReviewDetailPage() {
       fetch(`/api/reviews/${id}/kicad-files`)
         .then(async (res) => (res.ok ? (res.json() as Promise<KiCadFilesResponse>) : null))
         .then((d) => {
-          KICAD_FILES_CACHE.set(id, d);
+          setBoundedCache(KICAD_FILES_CACHE, id, d);
           if (!cancelled && d) setKicadFiles(d);
         })
         .catch(() => {});
@@ -682,14 +784,16 @@ export default function ReviewDetailPage() {
 
     if (!CLAIMED_IDS.has(id)) {
       CLAIMED_IDS.add(id);
-      fetch(`/api/reviews/${id}/claim`, { method: 'POST' })
+      fetch(`/api/reviews/${id}/claim`, { method: "POST" })
         .then((res) => {
           // 409 = claimed by another reviewer; fetchData will surface it on
           // the next natural refresh. 401/403/5xx = ignore; the lock is
           // best-effort and the page works without it.
           if (!res.ok) CLAIMED_IDS.delete(id);
         })
-        .catch(() => { CLAIMED_IDS.delete(id); });
+        .catch(() => {
+          CLAIMED_IDS.delete(id);
+        });
     }
 
     return () => {
@@ -700,7 +804,7 @@ export default function ReviewDetailPage() {
         PENDING_RELEASE.delete(idToRelease);
         if (CLAIMED_IDS.has(idToRelease)) {
           CLAIMED_IDS.delete(idToRelease);
-          fetch(`/api/reviews/${idToRelease}/claim`, { method: 'DELETE' }).catch(() => {});
+          fetch(`/api/reviews/${idToRelease}/claim`, { method: "DELETE" }).catch(() => {});
         }
       }, 200);
       PENDING_RELEASE.set(idToRelease, handle);
@@ -711,31 +815,33 @@ export default function ReviewDetailPage() {
   async function saveNote(content: string) {
     try {
       await fetch(`/api/reviews/${id}/notes`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content }),
       });
     } catch (err) {
-      console.error('Failed to save note:', err);
+      console.error("Failed to save note:", err);
     }
   }
 
   function toggleJustification(idx: number) {
-    setCheckedJustifications(prev => {
+    setCheckedJustifications((prev) => {
       const next = new Set(prev);
-      if (next.has(idx)) next.delete(idx); else next.add(idx);
-      const texts = JUSTIFICATION_SHORTCUTS.filter((_, i) => next.has(i)).map(s => s.text);
-      setReason(texts.join('\n\n'));
+      if (next.has(idx)) next.delete(idx);
+      else next.add(idx);
+      const texts = JUSTIFICATION_SHORTCUTS.filter((_, i) => next.has(i)).map((s) => s.text);
+      setReason(texts.join("\n\n"));
       return next;
     });
   }
 
   function toggleFeedback(idx: number) {
-    setCheckedFeedback(prev => {
+    setCheckedFeedback((prev) => {
       const next = new Set(prev);
-      if (next.has(idx)) next.delete(idx); else next.add(idx);
-      const texts = FEEDBACK_SHORTCUTS.filter((_, i) => next.has(i)).map(s => s.text);
-      setFeedback(texts.join('\n\n'));
+      if (next.has(idx)) next.delete(idx);
+      else next.add(idx);
+      const texts = FEEDBACK_SHORTCUTS.filter((_, i) => next.has(i)).map((s) => s.text);
+      setFeedback(texts.join("\n\n"));
       return next;
     });
   }
@@ -746,22 +852,29 @@ export default function ReviewDetailPage() {
     noteTimeout.current = setTimeout(() => saveNote(value), 1000);
   }
 
-  async function submitReview(result: string, overrides?: {
-    feedback?: string;
-    reason?: string;
-    workUnitsOverride?: number;
-    tierOverride?: number;
-    grantOverride?: number;
-    skipConfirm?: boolean;
-  }) {
+  async function submitReview(
+    result: string,
+    overrides?: {
+      feedback?: string;
+      reason?: string;
+      workUnitsOverride?: number;
+      tierOverride?: number;
+      grantOverride?: number;
+      skipConfirm?: boolean;
+    },
+  ) {
     const rawFeedback = (overrides?.feedback ?? feedback).trim();
-    const effectiveFeedback = rawFeedback || 'Awesome project!';
+    const effectiveFeedback = rawFeedback || "Awesome project!";
 
-    if (result === 'REJECTED' && !overrides?.skipConfirm && !confirm('Are you sure you want to permanently reject this submission?')) {
+    if (
+      result === "REJECTED" &&
+      !overrides?.skipConfirm &&
+      !confirm("Are you sure you want to permanently reject this submission?")
+    ) {
       return;
     }
 
-    if (!rawFeedback && result !== 'REJECTED' && !overrides?.skipConfirm) {
+    if (!rawFeedback && result !== "REJECTED" && !overrides?.skipConfirm) {
       setBlankFeedbackPending({ result });
       return;
     }
@@ -802,13 +915,13 @@ export default function ReviewDetailPage() {
     if (data.navigation.nextId) {
       router.push(`/admin/review/${data.navigation.nextId}/old${filterQS}`);
     } else {
-      router.push('/admin/review');
+      router.push("/admin/review");
     }
 
     try {
       const res = await fetch(`/api/reviews/${id}/submit`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
 
@@ -819,7 +932,7 @@ export default function ReviewDetailPage() {
         // Successful — show a brief toast on the new page.
         setRecentDecision({ result, at: Date.now() });
       } else {
-        let errorMsg = 'Failed to submit review';
+        let errorMsg = "Failed to submit review";
         try {
           const err = await res.json();
           errorMsg = err.error || errorMsg;
@@ -831,15 +944,15 @@ export default function ReviewDetailPage() {
         // values + shows the error banner.
         sessionStorage.setItem(
           `failedDecision:${originalId}`,
-          JSON.stringify({ ...snapshot, error: errorMsg, at: Date.now() })
+          JSON.stringify({ ...snapshot, error: errorMsg, at: Date.now() }),
         );
         router.push(`/admin/review/${originalId}/old${filterQS}`);
       }
     } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : 'Network error';
+      const errorMsg = err instanceof Error ? err.message : "Network error";
       sessionStorage.setItem(
         `failedDecision:${originalId}`,
-        JSON.stringify({ ...snapshot, error: errorMsg, at: Date.now() })
+        JSON.stringify({ ...snapshot, error: errorMsg, at: Date.now() }),
       );
       router.push(`/admin/review/${originalId}/old${filterQS}`);
     } finally {
@@ -850,11 +963,11 @@ export default function ReviewDetailPage() {
 
   async function handleMoveQueue() {
     if (!data) return;
-    const targetStage = data.submission.stage === 'DESIGN' ? 'BUILD' : 'DESIGN';
+    const targetStage = data.submission.stage === "DESIGN" ? "BUILD" : "DESIGN";
     try {
       const res = await fetch(`/api/reviews/${id}/move`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ targetStage }),
       });
       if (res.ok) {
@@ -862,15 +975,15 @@ export default function ReviewDetailPage() {
         await fetchData();
       } else {
         const err = await res.json();
-        alert(err.error || 'Failed to move queue');
+        alert(err.error || "Failed to move queue");
       }
     } catch {
-      alert('Failed to move queue');
+      alert("Failed to move queue");
     }
   }
 
   async function skipToNext() {
-    fetch(`/api/reviews/${id}/claim`, { method: 'DELETE' }).catch(() => {});
+    fetch(`/api/reviews/${id}/claim`, { method: "DELETE" }).catch(() => {});
     // Track skipped IDs so repeated Skip clicks actually advance instead of
     // ping-ponging between the same handful of in_review projects.
     const skipped = getSkippedIds();
@@ -878,12 +991,12 @@ export default function ReviewDetailPage() {
     saveSkippedIds(skipped);
     try {
       const params = new URLSearchParams();
-      if (filterCategory) params.set('category', filterCategory);
-      if (filterGuide) params.set('guide', filterGuide);
-      if (filterPronouns) params.set('pronouns', filterPronouns);
-      if (filterAttendees) params.set('prioritizeAttending', 'true');
-      if (filterRegion) params.set('region', filterRegion);
-      params.set('limit', '50');
+      if (filterCategory) params.set("category", filterCategory);
+      if (filterGuide) params.set("guide", filterGuide);
+      if (filterPronouns) params.set("pronouns", filterPronouns);
+      if (filterAttendees) params.set("prioritizeAttending", "true");
+      if (filterRegion) params.set("region", filterRegion);
+      params.set("limit", "50");
       const res = await fetch(`/api/reviews?${params}`);
       if (res.ok) {
         const { items } = await res.json();
@@ -901,24 +1014,27 @@ export default function ReviewDetailPage() {
         }
       }
     } catch {}
-    router.push('/admin/review');
+    router.push("/admin/review");
   }
 
   async function markAsFraud() {
     if (!data) return;
-    if (!confirm('Are you sure you want to mark this user as fraud? This will suspend their account.')) return;
+    if (
+      !confirm("Are you sure you want to mark this user as fraud? This will suspend their account.")
+    )
+      return;
     setFlaggingFraud(true);
     try {
       const res = await fetch(`/api/admin/users/${data.submission.project.user.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ fraudConvicted: true }),
       });
       if (res.ok) {
         await fetchData();
       } else {
         const err = await res.json();
-        alert(err.error || 'Failed to flag user as fraud');
+        alert(err.error || "Failed to flag user as fraud");
       }
     } finally {
       setFlaggingFraud(false);
@@ -928,31 +1044,97 @@ export default function ReviewDetailPage() {
   // Detail-page hotkeys. Re-built each render — cheap relative to typing-driven
   // re-renders, and avoids stale closure pitfalls with submitReview/data.
   const detailHotkeys: HotkeyBinding[] = [
-    { key: 'Shift+?', description: 'Show keyboard shortcuts', group: 'General', handler: () => setHotkeyOverlayOpen((v) => !v) },
-    { key: '$mod+Enter', description: 'Approve', group: 'Decision', runInInputs: true, handler: () => { if (!submitting && data && !data.submission.claimedByOther) submitReview('APPROVED'); } },
-    { key: '$mod+Shift+Enter', description: 'Approve and advance', group: 'Decision', runInInputs: true, handler: () => { if (!submitting && data && !data.submission.claimedByOther) submitReview('APPROVED'); } },
-    { key: 'Shift+R', description: 'Return / request changes', group: 'Decision', handler: () => { if (!submitting && data && !data.submission.claimedByOther) submitReview('RETURNED'); } },
     {
-      key: 'Shift+X',
-      description: 'Reject (press twice within 5s)',
-      group: 'Decision',
+      key: "Shift+?",
+      description: "Show keyboard shortcuts",
+      group: "General",
+      handler: () => setHotkeyOverlayOpen((v) => !v),
+    },
+    {
+      key: "$mod+Enter",
+      description: "Approve",
+      group: "Decision",
+      runInInputs: true,
+      handler: () => {
+        if (!submitting && data && !data.submission.claimedByOther) submitReview("APPROVED");
+      },
+    },
+    {
+      key: "$mod+Shift+Enter",
+      description: "Approve and advance",
+      group: "Decision",
+      runInInputs: true,
+      handler: () => {
+        if (!submitting && data && !data.submission.claimedByOther) submitReview("APPROVED");
+      },
+    },
+    {
+      key: "Shift+R",
+      description: "Return / request changes",
+      group: "Decision",
+      handler: () => {
+        if (!submitting && data && !data.submission.claimedByOther) submitReview("RETURNED");
+      },
+    },
+    {
+      key: "Shift+X",
+      description: "Reject (press twice within 5s)",
+      group: "Decision",
       handler: () => {
         if (submitting || !data || data.submission.claimedByOther) return;
         if (rejectArmed) {
           setRejectArmed(false);
-          submitReview('REJECTED', { skipConfirm: true });
+          submitReview("REJECTED", { skipConfirm: true });
         } else {
           setRejectArmed(true);
           setTimeout(() => setRejectArmed(false), 5000);
         }
       },
     },
-    { key: 'j', description: 'Next submission', group: 'Navigation', handler: () => { if (data?.navigation.nextId) router.push(`/admin/review/${data.navigation.nextId}/old${filterQS}`); } },
-    { key: 'k', description: 'Previous submission', group: 'Navigation', handler: () => { if (data?.navigation.prevId) router.push(`/admin/review/${data.navigation.prevId}/old${filterQS}`); } },
-    { key: 's', description: 'Skip to next', group: 'Navigation', handler: () => { skipToNext(); } },
-    { key: 'f', description: 'Focus feedback textarea', group: 'Form', handler: () => feedbackRef.current?.focus() },
-    { key: 'r', description: 'Focus reason textarea', group: 'Form', handler: () => reasonRef.current?.focus() },
-    { key: 'n', description: 'Focus internal note', group: 'Form', handler: () => internalNoteRef.current?.focus() },
+    {
+      key: "j",
+      description: "Next submission",
+      group: "Navigation",
+      handler: () => {
+        if (data?.navigation.nextId)
+          router.push(`/admin/review/${data.navigation.nextId}/old${filterQS}`);
+      },
+    },
+    {
+      key: "k",
+      description: "Previous submission",
+      group: "Navigation",
+      handler: () => {
+        if (data?.navigation.prevId)
+          router.push(`/admin/review/${data.navigation.prevId}/old${filterQS}`);
+      },
+    },
+    {
+      key: "s",
+      description: "Skip to next",
+      group: "Navigation",
+      handler: () => {
+        skipToNext();
+      },
+    },
+    {
+      key: "f",
+      description: "Focus feedback textarea",
+      group: "Form",
+      handler: () => feedbackRef.current?.focus(),
+    },
+    {
+      key: "r",
+      description: "Focus reason textarea",
+      group: "Form",
+      handler: () => reasonRef.current?.focus(),
+    },
+    {
+      key: "n",
+      description: "Focus internal note",
+      group: "Form",
+      handler: () => internalNoteRef.current?.focus(),
+    },
   ];
 
   useHotkeys(detailHotkeys, hotkeyOverlayOpen);
@@ -961,7 +1143,11 @@ export default function ReviewDetailPage() {
     return (
       <div className="text-center py-12">
         <p className="text-cream-50">Loading submission...</p>
-        <HotkeyOverlay open={hotkeyOverlayOpen} bindings={detailHotkeys} onClose={() => setHotkeyOverlayOpen(false)} />
+        <HotkeyOverlay
+          open={hotkeyOverlayOpen}
+          bindings={detailHotkeys}
+          onClose={() => setHotkeyOverlayOpen(false)}
+        />
       </div>
     );
   }
@@ -974,11 +1160,17 @@ export default function ReviewDetailPage() {
 
   return (
     <div className="space-y-6">
-      <HotkeyOverlay open={hotkeyOverlayOpen} bindings={detailHotkeys} onClose={() => setHotkeyOverlayOpen(false)} />
+      <HotkeyOverlay
+        open={hotkeyOverlayOpen}
+        bindings={detailHotkeys}
+        onClose={() => setHotkeyOverlayOpen(false)}
+      />
       <ConfirmModal
         isOpen={blankFeedbackPending !== null}
         title="No Feedback to Submitter"
-        message={"The 'Feedback to Submitter' field is empty. The submitter will see a generic 'Awesome project!' message."}
+        message={
+          "The 'Feedback to Submitter' field is empty. The submitter will see a generic 'Awesome project!' message."
+        }
         confirmLabel="Submit anyway"
         cancelLabel="Go back"
         onConfirm={() => {
@@ -993,7 +1185,9 @@ export default function ReviewDetailPage() {
       />
       {rejectArmed && (
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-red-500 border-2 border-red-300 px-5 py-3 shadow-lg">
-          <p className="text-white text-xs uppercase tracking-wider font-bold">⚠ Press Shift+X again within 5 seconds to confirm rejection</p>
+          <p className="text-white text-xs uppercase tracking-wider font-bold">
+            ⚠ Press Shift+X again within 5 seconds to confirm rejection
+          </p>
         </div>
       )}
       {/* ── Failed-decision banner (decision did not save) ── */}
@@ -1025,7 +1219,9 @@ export default function ReviewDetailPage() {
       {claimedByOther && (
         <div className="bg-red-500/10 border-2 border-red-500/40 p-4 flex items-center justify-between">
           <div>
-            <p className="text-red-400 font-medium text-sm uppercase">Claimed by another reviewer</p>
+            <p className="text-red-400 font-medium text-sm uppercase">
+              Claimed by another reviewer
+            </p>
             {claimExpiry && (
               <p className="text-red-400/80 text-xs mt-1">
                 Expires: {claimExpiry.toLocaleTimeString()}
@@ -1046,10 +1242,14 @@ export default function ReviewDetailPage() {
         <div className="bg-red-500/15 border-2 border-red-500 p-6">
           <div className="flex items-center gap-3 mb-2">
             <span className="text-3xl">⚠️</span>
-            <h2 className="text-red-400 text-lg uppercase tracking-wider font-bold">Already in Unified DB</h2>
+            <h2 className="text-red-400 text-lg uppercase tracking-wider font-bold">
+              Already in Unified DB
+            </h2>
           </div>
           <p className="text-red-400/80 text-sm">
-            This project&apos;s GitHub URL already exists as a record in the Airtable Unified DB. It may have already been submitted and approved through another YSWS program. Verify before approving.
+            This project&apos;s GitHub URL already exists as a record in the Airtable Unified DB. It
+            may have already been submitted and approved through another YSWS program. Verify before
+            approving.
           </p>
         </div>
       )}
@@ -1068,19 +1268,25 @@ export default function ReviewDetailPage() {
             <h2 className="text-red-400 text-lg uppercase tracking-wider font-bold">Fraud Alert</h2>
           </div>
           <p className="text-red-400/80 text-sm">
-            This user has been flagged for fraud. Their account is suspended. Exercise extreme caution when reviewing this submission.
+            This user has been flagged for fraud. Their account is suspended. Exercise extreme
+            caution when reviewing this submission.
           </p>
         </div>
       )}
 
-      {hackatimeTrustLevel === 'red' && !project.user.fraudConvicted && (
+      {hackatimeTrustLevel === "red" && !project.user.fraudConvicted && (
         <div className="bg-red-500/10 border-2 border-red-500/40 p-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="text-xl">🔴</span>
               <div>
-                <p className="text-red-400 font-medium text-sm uppercase">Hackatime Trust: Convicted</p>
-                <p className="text-red-400/80 text-xs mt-1">This user has been convicted on Hackatime for fraud. They should be marked as fraud on this platform too.</p>
+                <p className="text-red-400 font-medium text-sm uppercase">
+                  Hackatime Trust: Convicted
+                </p>
+                <p className="text-red-400/80 text-xs mt-1">
+                  This user has been convicted on Hackatime for fraud. They should be marked as
+                  fraud on this platform too.
+                </p>
               </div>
             </div>
             <button
@@ -1088,7 +1294,7 @@ export default function ReviewDetailPage() {
               disabled={flaggingFraud}
               className="px-3 py-1.5 text-xs uppercase bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
             >
-              {flaggingFraud ? 'Flagging...' : 'Mark as Fraud'}
+              {flaggingFraud ? "Flagging..." : "Mark as Fraud"}
             </button>
           </div>
         </div>
@@ -1111,7 +1317,15 @@ export default function ReviewDetailPage() {
           </button>
           {(filterCategory || filterGuide || filterNameSearch || filterSort) && (
             <span className="px-2 py-0.5 text-xs uppercase tracking-wider bg-orange-500/10 border border-orange-500 text-orange-500">
-              Filtering: {[filterCategory, filterGuide, filterNameSearch && `name:${filterNameSearch}`, filterSort].filter(Boolean).join(' + ') || 'All'}
+              Filtering:{" "}
+              {[
+                filterCategory,
+                filterGuide,
+                filterNameSearch && `name:${filterNameSearch}`,
+                filterSort,
+              ]
+                .filter(Boolean)
+                .join(" + ") || "All"}
             </span>
           )}
         </div>
@@ -1122,11 +1336,14 @@ export default function ReviewDetailPage() {
                 onClick={() => setMoveConfirm(!moveConfirm)}
                 className="px-3 py-1.5 text-xs uppercase tracking-wider border border-orange-500 text-orange-500 hover:bg-orange-500/10 cursor-pointer"
               >
-                Move to {submission.stage === 'DESIGN' ? 'Build' : 'Design'} Queue
+                Move to {submission.stage === "DESIGN" ? "Build" : "Design"} Queue
               </button>
               {moveConfirm && (
                 <div className="absolute right-0 top-full mt-1 bg-brown-800 border-2 border-orange-500 p-3 z-10 w-64">
-                  <p className="text-cream-50 text-xs mb-2">Move this submission to the {submission.stage === 'DESIGN' ? 'Build' : 'Design'} queue?</p>
+                  <p className="text-cream-50 text-xs mb-2">
+                    Move this submission to the {submission.stage === "DESIGN" ? "Build" : "Design"}{" "}
+                    queue?
+                  </p>
                   <div className="flex gap-2">
                     <button
                       onClick={handleMoveQueue}
@@ -1162,15 +1379,27 @@ export default function ReviewDetailPage() {
               <h1 className="text-cream-50 text-2xl uppercase tracking-wide">{project.title}</h1>
             </div>
             <div className="flex gap-2 flex-shrink-0">
-              <span className={`text-xs uppercase px-2 py-0.5 ${
-                submission.stage === 'DESIGN' ? 'bg-blue-500/20 text-blue-400' : 'bg-green-500/20 text-green-400'
-              }`}>
+              <span
+                className={`text-xs uppercase px-2 py-0.5 ${
+                  submission.stage === "DESIGN"
+                    ? "bg-blue-500/20 text-blue-400"
+                    : "bg-green-500/20 text-green-400"
+                }`}
+              >
                 {submission.stage}
               </span>
               {tierInfo && (
-                <span className={`text-xs px-2 py-0.5 ${
-                  { 1: 'bg-cream-500/20 text-cream-300', 2: 'bg-green-500/20 text-green-400', 3: 'bg-blue-500/20 text-blue-400', 4: 'bg-purple-500/20 text-purple-400', 5: 'bg-orange-500/20 text-orange-400' }[project.tier!] || ''
-                }`}>
+                <span
+                  className={`text-xs px-2 py-0.5 ${
+                    {
+                      1: "bg-cream-500/20 text-cream-300",
+                      2: "bg-green-500/20 text-green-400",
+                      3: "bg-blue-500/20 text-blue-400",
+                      4: "bg-purple-500/20 text-purple-400",
+                      5: "bg-orange-500/20 text-orange-400",
+                    }[project.tier!] || ""
+                  }`}
+                >
                   {tierInfo.name} ({tierInfo.bits} bits)
                 </span>
               )}
@@ -1183,20 +1412,36 @@ export default function ReviewDetailPage() {
             )}
             <div>
               <div className="flex items-center gap-2">
-                <Link href={`/admin/users?search=${encodeURIComponent(project.user.email)}`} className="text-cream-50 text-sm hover:text-orange-400 transition-colors underline decoration-cream-500/30 hover:decoration-orange-400">{project.user.name || project.user.email}</Link>
+                <Link
+                  href={`/admin/users?search=${encodeURIComponent(project.user.email)}`}
+                  className="text-cream-50 text-sm hover:text-orange-400 transition-colors underline decoration-cream-500/30 hover:decoration-orange-400"
+                >
+                  {project.user.name || project.user.email}
+                </Link>
                 {project.user.fraudConvicted ? (
                   <span className="text-xs px-2 py-0.5 bg-red-600 text-white uppercase">Fraud</span>
-                ) : hackatimeTrustLevel === 'red' ? (
-                  <span className="text-xs px-2 py-0.5 bg-red-500/20 text-red-400 border border-red-500/40 uppercase">Convicted</span>
-                ) : hackatimeTrustLevel === 'green' ? (
-                  <span className="text-xs px-2 py-0.5 bg-green-500/20 text-green-400 border border-green-500/40 uppercase">Trusted</span>
+                ) : hackatimeTrustLevel === "red" ? (
+                  <span className="text-xs px-2 py-0.5 bg-red-500/20 text-red-400 border border-red-500/40 uppercase">
+                    Convicted
+                  </span>
+                ) : hackatimeTrustLevel === "green" ? (
+                  <span className="text-xs px-2 py-0.5 bg-green-500/20 text-green-400 border border-green-500/40 uppercase">
+                    Trusted
+                  </span>
                 ) : (
-                  <span className="text-xs px-2 py-0.5 bg-brown-900 text-cream-50 border border-cream-500/20 uppercase">Unscored</span>
+                  <span className="text-xs px-2 py-0.5 bg-brown-900 text-cream-50 border border-cream-500/20 uppercase">
+                    Unscored
+                  </span>
                 )}
               </div>
               <div className="flex items-center gap-2 mt-0.5">
                 <p className="text-cream-200 text-xs">
-                  Submitted {new Date(submission.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                  Submitted{" "}
+                  {new Date(submission.createdAt).toLocaleDateString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                  })}
                 </p>
                 {project.user.slackId && (
                   <>
@@ -1216,17 +1461,24 @@ export default function ReviewDetailPage() {
             </div>
           </div>
 
-          {submission.stage === 'BUILD' && project.designHours > 0 && (
+          {submission.stage === "BUILD" && project.designHours > 0 && (
             <div className="mb-3 px-3 py-2 bg-green-500/10 border border-green-500/30 text-sm">
               <span className="text-green-400">Build review:</span>
-              <span className="text-cream-50 ml-2">Showing {project.journalHours}h logged after design approval</span>
-              <span className="text-cream-500 ml-1">({project.designHours}h design + {project.journalHours}h build = {project.allJournalHours}h total)</span>
+              <span className="text-cream-50 ml-2">
+                Showing {project.journalHours}h logged after design approval
+              </span>
+              <span className="text-cream-500 ml-1">
+                ({project.designHours}h design + {project.journalHours}h build ={" "}
+                {project.allJournalHours}h total)
+              </span>
             </div>
           )}
 
           <div className="grid grid-cols-3 sm:grid-cols-6 gap-4 mb-4 text-sm">
             <div>
-              <p className="text-cream-200 text-xs uppercase">{submission.stage === 'BUILD' ? 'Build Hours' : 'Work Units'}</p>
+              <p className="text-cream-200 text-xs uppercase">
+                {submission.stage === "BUILD" ? "Build Hours" : "Work Units"}
+              </p>
               <p className="text-cream-50">{Math.round(project.totalWorkUnits * 100) / 100}h</p>
             </div>
             <div>
@@ -1239,15 +1491,19 @@ export default function ReviewDetailPage() {
             </div>
             <div>
               <p className="text-cream-200 text-xs uppercase">BOM $/h</p>
-              <p className="text-cream-50">{project.costPerHour !== null ? `$${project.costPerHour.toFixed(2)}` : '—'}</p>
+              <p className="text-cream-50">
+                {project.costPerHour !== null ? `$${project.costPerHour.toFixed(2)}` : "—"}
+              </p>
             </div>
             <div>
               <p className="text-cream-200 text-xs uppercase">Bits/h</p>
-              <p className="text-orange-500">{project.bitsPerHour !== null ? project.bitsPerHour : '—'}</p>
+              <p className="text-orange-500">
+                {project.bitsPerHour !== null ? project.bitsPerHour : "—"}
+              </p>
             </div>
             <div>
               <p className="text-cream-200 text-xs uppercase">Funding</p>
-              <p className="text-cream-50">{tierInfo ? `${tierInfo.bits} bits` : 'No tier'}</p>
+              <p className="text-cream-50">{tierInfo ? `${tierInfo.bits} bits` : "No tier"}</p>
             </div>
           </div>
 
@@ -1266,7 +1522,15 @@ export default function ReviewDetailPage() {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 text-sm text-orange-500 hover:text-orange-400 underline"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                >
+                  <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z" />
+                </svg>
                 {project.githubRepo}
               </a>
             </div>
@@ -1275,7 +1539,9 @@ export default function ReviewDetailPage() {
           {project.tags.length > 0 && (
             <div className="flex gap-1 flex-wrap">
               {project.tags.map((tag) => (
-                <span key={tag} className="text-xs bg-brown-900 text-cream-50 px-2 py-0.5">{tag}</span>
+                <span key={tag} className="text-xs bg-brown-900 text-cream-50 px-2 py-0.5">
+                  {tag}
+                </span>
               ))}
             </div>
           )}
@@ -1285,7 +1551,9 @@ export default function ReviewDetailPage() {
       {/* ── Repo & README Audit Card ── */}
       <div className="bg-brown-800 border border-cream-500/20 rounded p-6">
         <div className="flex items-center justify-between mb-4 gap-4">
-          <h2 className="text-cream-50 text-sm uppercase tracking-wider">Repo &amp; README Audit</h2>
+          <h2 className="text-cream-50 text-sm uppercase tracking-wider">
+            Repo &amp; README Audit
+          </h2>
         </div>
 
         {/* ── Files (file-tree scan) ── */}
@@ -1294,7 +1562,7 @@ export default function ReviewDetailPage() {
           <div className="flex items-center gap-3 text-xs text-cream-200">
             {ghChecksAt && (
               <span>
-                {ghChecksCached ? 'cached' : 'fresh'} · {new Date(ghChecksAt).toLocaleString()}
+                {ghChecksCached ? "cached" : "fresh"} · {new Date(ghChecksAt).toLocaleString()}
               </span>
             )}
             <button
@@ -1302,7 +1570,7 @@ export default function ReviewDetailPage() {
               disabled={ghChecksLoading}
               className="underline hover:text-cream-50 disabled:opacity-50"
             >
-              {ghChecksLoading ? 'Refreshing…' : 'Refresh'}
+              {ghChecksLoading ? "Refreshing…" : "Refresh"}
             </button>
           </div>
         </div>
@@ -1312,13 +1580,11 @@ export default function ReviewDetailPage() {
           <div className="space-y-2">
             {ghChecks.map((check) => (
               <div key={check.key} className="flex items-center gap-2 text-sm">
-                <span className={check.passed ? 'text-green-400' : 'text-red-400'}>
-                  {check.passed ? '\u2713' : '\u2717'}
+                <span className={check.passed ? "text-green-400" : "text-red-400"}>
+                  {check.passed ? "\u2713" : "\u2717"}
                 </span>
                 <span className="text-cream-50">{check.label}</span>
-                {check.detail && (
-                  <span className="text-cream-200 text-xs">({check.detail})</span>
-                )}
+                {check.detail && <span className="text-cream-200 text-xs">({check.detail})</span>}
               </div>
             ))}
           </div>
@@ -1354,9 +1620,9 @@ export default function ReviewDetailPage() {
       {kicadFiles && kicadFiles.projects.length > 0 && (
         <div className="bg-brown-800 border border-cream-500/20 rounded p-6">
           <h2 className="text-cream-50 text-sm uppercase tracking-wider mb-4">
-            KiCad Files{' '}
+            KiCad Files{" "}
             <span className="text-cream-200 normal-case text-xs">
-              (rendered via{' '}
+              (rendered via{" "}
               <a
                 href="https://kicanvas.org/"
                 target="_blank"
@@ -1393,13 +1659,14 @@ export default function ReviewDetailPage() {
                     className="w-full flex items-center justify-between px-3 py-2 text-sm text-left hover:bg-brown-900/40 cursor-pointer"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-orange-500 text-xs">{isOpen ? '▼' : '▶'}</span>
+                      <span className="text-orange-500 text-xs">{isOpen ? "▼" : "▶"}</span>
                       <span className="text-cream-50 truncate">
-                        {proj.dir ? `${proj.dir}/` : ''}{proj.name}
+                        {proj.dir ? `${proj.dir}/` : ""}
+                        {proj.name}
                       </span>
                       <span className="text-cream-200 text-xs">
                         ({proj.schematics.length} sch, {proj.boards.length} pcb
-                        {proj.projectFile ? ', project' : ''})
+                        {proj.projectFile ? ", project" : ""})
                       </span>
                     </div>
                     <div className="flex gap-2 text-xs text-cream-200">
@@ -1421,7 +1688,7 @@ export default function ReviewDetailPage() {
                     <div className="p-2 border-t border-cream-500/10">
                       <KiCanvasEmbed sources={sources} controls="full" height={560} />
                       <p className="text-cream-200 text-[10px] mt-1">
-                        {fileCount} file{fileCount === 1 ? '' : 's'} · branch{' '}
+                        {fileCount} file{fileCount === 1 ? "" : "s"} · branch{" "}
                         <span className="text-cream-50">{kicadFiles.branch}</span>
                       </p>
                     </div>
@@ -1474,7 +1741,9 @@ export default function ReviewDetailPage() {
       {/* ── Note from Submitter Card ── */}
       {submission.notes && (
         <div className="bg-brown-800 border border-cream-500/20 rounded p-6">
-          <h2 className="text-cream-50 text-sm uppercase tracking-wider mb-2">Note from Submitter</h2>
+          <h2 className="text-cream-50 text-sm uppercase tracking-wider mb-2">
+            Note from Submitter
+          </h2>
           <p className="text-cream-50 text-sm whitespace-pre-wrap">{submission.notes}</p>
         </div>
       )}
@@ -1518,15 +1787,20 @@ export default function ReviewDetailPage() {
                   <span className="text-cream-50">
                     {(hp.totalSeconds / 3600).toFixed(1)}h
                     {hp.hoursApproved !== null && (
-                      <span className="text-green-400 ml-2">({Math.round(hp.hoursApproved * 100) / 100}h approved)</span>
+                      <span className="text-green-400 ml-2">
+                        ({Math.round(hp.hoursApproved * 100) / 100}h approved)
+                      </span>
                     )}
                   </span>
                 </div>
               ))}
             </div>
             <p className="text-cream-50 text-sm mt-2">
-              Firmware total: <span className="font-medium">{Math.round(project.firmwareHours * 100) / 100}h</span>
-              <span className="text-cream-200 ml-2">(included in {Math.round(project.totalWorkUnits * 100) / 100}h total)</span>
+              Firmware total:{" "}
+              <span className="font-medium">{Math.round(project.firmwareHours * 100) / 100}h</span>
+              <span className="text-cream-200 ml-2">
+                (included in {Math.round(project.totalWorkUnits * 100) / 100}h total)
+              </span>
             </p>
           </div>
         )}
@@ -1563,7 +1837,7 @@ export default function ReviewDetailPage() {
           onClick={() => setShowWorkLog(!showWorkLog)}
           className="text-orange-500 text-xs uppercase tracking-wider hover:text-orange-400 cursor-pointer"
         >
-          {showWorkLog ? 'Hide Full Log' : 'Show Full Log'}
+          {showWorkLog ? "Hide Full Log" : "Show Full Log"}
         </button>
 
         {showWorkLog && (
@@ -1574,20 +1848,27 @@ export default function ReviewDetailPage() {
                   <div>
                     <p className="text-cream-50 text-sm font-medium">{session.title}</p>
                     <p className="text-cream-200 text-xs">
-                      {new Date(session.createdAt).toLocaleDateString()} | {Math.round(session.hoursClaimed * 100) / 100}h claimed
-                      {session.hoursApproved !== null && ` | ${Math.round(session.hoursApproved * 100) / 100}h approved`}
+                      {new Date(session.createdAt).toLocaleDateString()} |{" "}
+                      {Math.round(session.hoursClaimed * 100) / 100}h claimed
+                      {session.hoursApproved !== null &&
+                        ` | ${Math.round(session.hoursApproved * 100) / 100}h approved`}
                     </p>
                     {session.categories.length > 0 && (
                       <div className="flex gap-1 mt-1">
                         {session.categories.map((c) => (
-                          <span key={c} className="text-xs bg-brown-900 text-cream-50 px-1">{c}</span>
+                          <span key={c} className="text-xs bg-brown-900 text-cream-50 px-1">
+                            {c}
+                          </span>
                         ))}
                       </div>
                     )}
                   </div>
                 </div>
                 {session.content && (
-                  <div className="mt-2 wmde-markdown-var [&_.wmde-markdown]:!bg-transparent [&_.wmde-markdown]:!text-cream-50 [&_.wmde-markdown]:!text-xs [&_.wmde-markdown]:!font-[inherit] [&_.wmde-markdown_img]:max-h-64 [&_.wmde-markdown_img]:border [&_.wmde-markdown_img]:border-cream-500/20 [&_.wmde-markdown_img]:my-2 [&_.wmde-markdown_p]:my-1 [&_.wmde-markdown_pre]:!bg-brown-950 [&_.wmde-markdown_pre]:!border-cream-500/10 [&_.wmde-markdown_code]:!bg-brown-950 [&_.wmde-markdown_code]:!text-cream-200" data-color-mode="dark">
+                  <div
+                    className="mt-2 wmde-markdown-var [&_.wmde-markdown]:!bg-transparent [&_.wmde-markdown]:!text-cream-50 [&_.wmde-markdown]:!text-xs [&_.wmde-markdown]:!font-[inherit] [&_.wmde-markdown_img]:max-h-64 [&_.wmde-markdown_img]:border [&_.wmde-markdown_img]:border-cream-500/20 [&_.wmde-markdown_img]:my-2 [&_.wmde-markdown_p]:my-1 [&_.wmde-markdown_pre]:!bg-brown-950 [&_.wmde-markdown_pre]:!border-cream-500/10 [&_.wmde-markdown_code]:!bg-brown-950 [&_.wmde-markdown_code]:!text-cream-200"
+                    data-color-mode="dark"
+                  >
                     <MDPreview source={fixMarkdownImages(session.content)} />
                   </div>
                 )}
@@ -1595,8 +1876,12 @@ export default function ReviewDetailPage() {
                   <div className="flex gap-2 mt-2 flex-wrap">
                     {session.media.map((m) => (
                       <a key={m.id} href={m.url} target="_blank" rel="noopener noreferrer">
-                        {m.type === 'IMAGE' ? (
-                          <img src={m.url} alt="" className="w-20 h-20 object-cover border border-cream-500/10" />
+                        {m.type === "IMAGE" ? (
+                          <img
+                            src={m.url}
+                            alt=""
+                            className="w-20 h-20 object-cover border border-cream-500/10"
+                          />
                         ) : (
                           <span className="text-xs text-orange-500 underline">Video</span>
                         )}
@@ -1619,24 +1904,36 @@ export default function ReviewDetailPage() {
             {((project.bomTax ?? 0) > 0 || (project.bomShipping ?? 0) > 0) && (
               <span className="text-cream-200 text-xs ml-1">
                 ({(project.bomTax ?? 0) > 0 && `$${(project.bomTax ?? 0).toFixed(2)} tax`}
-                {(project.bomTax ?? 0) > 0 && (project.bomShipping ?? 0) > 0 && ' + '}
-                {(project.bomShipping ?? 0) > 0 && `$${(project.bomShipping ?? 0).toFixed(2)} shipping`})
+                {(project.bomTax ?? 0) > 0 && (project.bomShipping ?? 0) > 0 && " + "}
+                {(project.bomShipping ?? 0) > 0 &&
+                  `$${(project.bomShipping ?? 0).toFixed(2)} shipping`}
+                )
               </span>
             )}
           </p>
           <p className="text-cream-50">
-            User Requested: <span className="font-medium text-orange-500">
-              {project.requestedAmount !== null ? `$${project.requestedAmount.toFixed(2)}` : '—'}
+            User Requested:{" "}
+            <span className="font-medium text-orange-500">
+              {project.requestedAmount !== null ? `$${project.requestedAmount.toFixed(2)}` : "—"}
             </span>
-            {project.requestedAmount !== null && Math.ceil(project.requestedAmount) !== Math.ceil(project.bomCost) && (
-              <span className="text-cream-200 text-xs ml-1">(≠ BOM total — use this as the default grant)</span>
-            )}
+            {project.requestedAmount !== null &&
+              Math.ceil(project.requestedAmount) !== Math.ceil(project.bomCost) && (
+                <span className="text-cream-200 text-xs ml-1">
+                  (≠ BOM total — use this as the default grant)
+                </span>
+              )}
           </p>
           <p className="text-cream-50">
-            $/h: <span className="font-medium">{project.costPerHour !== null ? `$${project.costPerHour.toFixed(2)}` : '—'}</span>
+            $/h:{" "}
+            <span className="font-medium">
+              {project.costPerHour !== null ? `$${project.costPerHour.toFixed(2)}` : "—"}
+            </span>
           </p>
           <p className="text-cream-50">
-            Bits/h: <span className="font-medium text-orange-500">{project.bitsPerHour !== null ? project.bitsPerHour : '—'}</span>
+            Bits/h:{" "}
+            <span className="font-medium text-orange-500">
+              {project.bitsPerHour !== null ? project.bitsPerHour : "—"}
+            </span>
           </p>
         </div>
 
@@ -1646,18 +1943,29 @@ export default function ReviewDetailPage() {
             <p className="text-cream-200 text-xs uppercase mb-2">Bill of Materials</p>
             <div className="space-y-1">
               {project.bomItems.map((item) => (
-                <div key={item.id} className="flex items-center justify-between text-sm border-b border-cream-500/10 py-1">
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between text-sm border-b border-cream-500/10 py-1"
+                >
                   <div>
                     <span className="text-cream-50">{item.name}</span>
-                    {item.purpose && <span className="text-cream-200 text-xs ml-2">({item.purpose})</span>}
+                    {item.purpose && (
+                      <span className="text-cream-200 text-xs ml-2">({item.purpose})</span>
+                    )}
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-cream-50">${bomItemTotal(item).toFixed(2)}</span>
-                    <span className={`text-xs px-1 ${
-                      item.status === 'approved' ? 'bg-green-500/20 text-green-400' :
-                      item.status === 'rejected' ? 'bg-red-500/20 text-red-400' :
-                      'bg-yellow-500/20 text-yellow-400'
-                    }`}>{item.status}</span>
+                    <span
+                      className={`text-xs px-1 ${
+                        item.status === "approved"
+                          ? "bg-green-500/20 text-green-400"
+                          : item.status === "rejected"
+                            ? "bg-red-500/20 text-red-400"
+                            : "bg-yellow-500/20 text-yellow-400"
+                      }`}
+                    >
+                      {item.status}
+                    </span>
                   </div>
                 </div>
               ))}
@@ -1682,7 +1990,11 @@ export default function ReviewDetailPage() {
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {project.cartScreenshots.map((url, i) => (
               <a key={i} href={url} target="_blank" rel="noopener noreferrer">
-                <img src={url} alt={`Cart screenshot ${i + 1}`} className="w-full h-32 object-cover border border-cream-500/10" />
+                <img
+                  src={url}
+                  alt={`Cart screenshot ${i + 1}`}
+                  className="w-full h-32 object-cover border border-cream-500/10"
+                />
               </a>
             ))}
           </div>
@@ -1696,11 +2008,17 @@ export default function ReviewDetailPage() {
             <p className="text-cream-200 text-xs uppercase mb-2">Session Media</p>
             <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
               {project.workSessions.flatMap((s) =>
-                s.media.filter((m) => m.type === 'IMAGE').map((m) => (
-                  <a key={m.id} href={m.url} target="_blank" rel="noopener noreferrer">
-                    <img src={m.url} alt="" className="w-full h-24 object-cover border border-cream-500/10" />
-                  </a>
-                ))
+                s.media
+                  .filter((m) => m.type === "IMAGE")
+                  .map((m) => (
+                    <a key={m.id} href={m.url} target="_blank" rel="noopener noreferrer">
+                      <img
+                        src={m.url}
+                        alt=""
+                        className="w-full h-24 object-cover border border-cream-500/10"
+                      />
+                    </a>
+                  )),
               )}
             </div>
           </div>
@@ -1711,7 +2029,10 @@ export default function ReviewDetailPage() {
       <div className="bg-brown-800 border border-cream-500/20 rounded p-6">
         <div className="flex items-baseline justify-between gap-3 mb-2">
           <h2 className="text-cream-50 text-sm uppercase tracking-wider">
-            Internal Notes <span className="text-cream-200 normal-case">(about this author, shared across reviewers)</span>
+            Internal Notes{" "}
+            <span className="text-cream-200 normal-case">
+              (about this author, shared across reviewers)
+            </span>
           </h2>
         </div>
         <textarea
@@ -1725,16 +2046,22 @@ export default function ReviewDetailPage() {
       </div>
 
       {/* ── Submit Review Card ── */}
-      <div className={`bg-brown-800 border-2 ${claimedByOther ? 'border-cream-500/20 opacity-60' : 'border-orange-500'} p-6`}>
+      <div
+        className={`bg-brown-800 border-2 ${claimedByOther ? "border-cream-500/20 opacity-60" : "border-orange-500"} p-6`}
+      >
         <h2 className="text-cream-50 text-sm uppercase tracking-wider mb-4">Submit Review</h2>
 
         {claimedByOther ? (
-          <p className="text-cream-200 text-sm">This submission is claimed by another reviewer. You cannot submit a review.</p>
+          <p className="text-cream-200 text-sm">
+            This submission is claimed by another reviewer. You cannot submit a review.
+          </p>
         ) : (
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
               <div>
-                <label className="text-cream-200 text-xs uppercase block mb-1">Work Units Override</label>
+                <label className="text-cream-200 text-xs uppercase block mb-1">
+                  Work Units Override
+                </label>
                 <input
                   type="number"
                   step="0.1"
@@ -1751,39 +2078,54 @@ export default function ReviewDetailPage() {
                   onChange={(e) => setTierOverride(e.target.value)}
                   className="w-full px-3 py-1.5 text-sm border border-cream-500/20 bg-brown-900 text-cream-50 focus:outline-none focus:border-orange-500"
                 >
-                  <option value="">Current: {tierInfo?.name || 'None'}</option>
+                  <option value="">Current: {tierInfo?.name || "None"}</option>
                   {TIERS.map((t) => (
-                    <option key={t.id} value={t.id}>{t.name} ({t.bits} bits, {t.minHours}-{t.maxHours === Infinity ? '67+' : t.maxHours}h)</option>
+                    <option key={t.id} value={t.id}>
+                      {t.name} ({t.bits} bits, {t.minHours}-
+                      {t.maxHours === Infinity ? "67+" : t.maxHours}h)
+                    </option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="text-cream-200 text-xs uppercase block mb-1">Grant Override ($USD)</label>
+                <label className="text-cream-200 text-xs uppercase block mb-1">
+                  Grant Override ($USD)
+                </label>
                 <input
                   type="number"
                   value={grantOverride}
                   onChange={(e) => setGrantOverride(e.target.value)}
                   placeholder={(() => {
-                    if (project.noBomNeeded) return 'Default: No grant (user opted out of parts)'
-                    if (project.bomCost <= 0) return 'Default: No BOM cost'
-                    const effectiveTier = tierOverride ? parseInt(tierOverride) : project.tier
-                    const tierMax = effectiveTier ? Math.floor((TIERS.find(t => t.id === effectiveTier)?.bits ?? 0) * 0.5) : Infinity
-                    const base = project.requestedAmount ?? project.bomCost
-                    const capped = Math.min(base, project.bomCost, tierMax)
-                    const defaultBits = Math.ceil(capped)
-                    const source = project.requestedAmount != null
-                      ? (project.requestedAmount > project.bomCost || project.requestedAmount > tierMax ? 'user request, capped' : 'user request')
-                      : 'BOM cost, legacy'
-                    return `Default: ${defaultBits} bits (${source})`
+                    if (project.noBomNeeded) return "Default: No grant (user opted out of parts)";
+                    if (project.bomCost <= 0) return "Default: No BOM cost";
+                    const effectiveTier = tierOverride ? parseInt(tierOverride) : project.tier;
+                    const tierMax = effectiveTier
+                      ? Math.floor((TIERS.find((t) => t.id === effectiveTier)?.bits ?? 0) * 0.5)
+                      : Infinity;
+                    const base = project.requestedAmount ?? project.bomCost;
+                    const capped = Math.min(base, project.bomCost, tierMax);
+                    const defaultBits = Math.ceil(capped);
+                    const source =
+                      project.requestedAmount != null
+                        ? project.requestedAmount > project.bomCost ||
+                          project.requestedAmount > tierMax
+                          ? "user request, capped"
+                          : "user request"
+                        : "BOM cost, legacy";
+                    return `Default: ${defaultBits} bits (${source})`;
                   })()}
                   className="w-full px-3 py-1.5 text-sm border border-cream-500/20 bg-brown-900 text-cream-50 focus:outline-none focus:border-orange-500"
                 />
                 {grantOverride && (
-                  <p className="text-cream-200 text-xs mt-1">{grantOverride} bits = ${grantOverride} value</p>
+                  <p className="text-cream-200 text-xs mt-1">
+                    {grantOverride} bits = ${grantOverride} value
+                  </p>
                 )}
               </div>
               <div>
-                <label className="text-cream-200 text-xs uppercase block mb-1">Additional Bits Deduction</label>
+                <label className="text-cream-200 text-xs uppercase block mb-1">
+                  Additional Bits Deduction
+                </label>
                 <input
                   type="number"
                   min="0"
@@ -1793,17 +2135,22 @@ export default function ReviewDetailPage() {
                   placeholder={
                     project.starterProjectId && DEDUCTION_BY_GUIDE[project.starterProjectId]
                       ? `Default: ${DEDUCTION_BY_GUIDE[project.starterProjectId]} (${project.starterProjectId} kit)`
-                      : 'Default: 0'
+                      : "Default: 0"
                   }
                   className="w-full px-3 py-1.5 text-sm border border-cream-500/20 bg-brown-900 text-cream-50 focus:outline-none focus:border-orange-500"
                 />
                 {additionalBitsDeduction && parseInt(additionalBitsDeduction) > 0 && (
-                  <p className="text-cream-200 text-xs mt-1">−{additionalBitsDeduction} bits will be subtracted from the tier award on build approval</p>
+                  <p className="text-cream-200 text-xs mt-1">
+                    −{additionalBitsDeduction} bits will be subtracted from the tier award on build
+                    approval
+                  </p>
                 )}
               </div>
               {isAdmin && (
                 <div>
-                  <label className="text-cream-200 text-xs uppercase block mb-1">Category Override (Admin)</label>
+                  <label className="text-cream-200 text-xs uppercase block mb-1">
+                    Category Override (Admin)
+                  </label>
                   <select
                     value={categoryOverride}
                     onChange={(e) => setCategoryOverride(e.target.value)}
@@ -1818,7 +2165,10 @@ export default function ReviewDetailPage() {
             </div>
 
             <div className="mb-4">
-              <label className="text-cream-200 text-xs uppercase block mb-1">Internal Justification{!isAdmin && <span className="text-cream-500 normal-case ml-1">(optional)</span>}</label>
+              <label className="text-cream-200 text-xs uppercase block mb-1">
+                Internal Justification
+                {!isAdmin && <span className="text-cream-500 normal-case ml-1">(optional)</span>}
+              </label>
               {isAdmin && (
                 <div className="flex flex-wrap gap-1.5 mb-2">
                   {JUSTIFICATION_SHORTCUTS.map((s, i) => (
@@ -1826,8 +2176,8 @@ export default function ReviewDetailPage() {
                       key={i}
                       className={`flex items-center gap-1.5 px-2.5 py-1 text-xs border cursor-pointer transition-colors select-none ${
                         checkedJustifications.has(i)
-                          ? 'bg-green-500/15 border-green-500 text-green-400'
-                          : 'border-cream-500/20 text-cream-50 hover:border-green-500/60 hover:bg-green-500/15'
+                          ? "bg-green-500/15 border-green-500 text-green-400"
+                          : "border-cream-500/20 text-cream-50 hover:border-green-500/60 hover:bg-green-500/15"
                       }`}
                     >
                       <input
@@ -1844,14 +2194,19 @@ export default function ReviewDetailPage() {
               <textarea
                 ref={reasonRef}
                 value={reason}
-                onChange={(e) => { setReason(e.target.value); setCheckedJustifications(new Set()); }}
+                onChange={(e) => {
+                  setReason(e.target.value);
+                  setCheckedJustifications(new Set());
+                }}
                 className="w-full h-20 px-3 py-2 text-sm border border-cream-500/20 bg-brown-900 text-cream-50 focus:outline-none focus:border-orange-500 resize-y"
                 placeholder="Internal reason for your decision (not shown to submitter)..."
               />
             </div>
 
             <div className="mb-4">
-              <label className="text-cream-200 text-xs uppercase block mb-1">Feedback for Submitter</label>
+              <label className="text-cream-200 text-xs uppercase block mb-1">
+                Feedback for Submitter
+              </label>
               {isAdmin && (
                 <div className="flex flex-wrap gap-1.5 mb-2">
                   {FEEDBACK_SHORTCUTS.map((s, i) => (
@@ -1859,8 +2214,8 @@ export default function ReviewDetailPage() {
                       key={i}
                       className={`flex items-center gap-1.5 px-2.5 py-1 text-xs border cursor-pointer transition-colors select-none ${
                         checkedFeedback.has(i)
-                          ? 'bg-yellow-500/15 border-yellow-500 text-yellow-400'
-                          : 'border-cream-500/20 text-cream-50 hover:border-yellow-500/60 hover:bg-yellow-500/15'
+                          ? "bg-yellow-500/15 border-yellow-500 text-yellow-400"
+                          : "border-cream-500/20 text-cream-50 hover:border-yellow-500/60 hover:bg-yellow-500/15"
                       }`}
                     >
                       <input
@@ -1877,7 +2232,10 @@ export default function ReviewDetailPage() {
               <textarea
                 ref={feedbackRef}
                 value={feedback}
-                onChange={(e) => { setFeedback(e.target.value); setCheckedFeedback(new Set()); }}
+                onChange={(e) => {
+                  setFeedback(e.target.value);
+                  setCheckedFeedback(new Set());
+                }}
                 className="w-full h-24 px-3 py-2 text-sm border border-cream-500/20 bg-brown-900 text-cream-50 focus:outline-none focus:border-orange-500 resize-y"
                 placeholder="Feedback visible to the submitter (defaults to 'Awesome project!' if blank)..."
               />
@@ -1885,155 +2243,227 @@ export default function ReviewDetailPage() {
 
             {project.user.fraudConvicted && (
               <div className="mb-3 bg-red-500/10 border border-red-500/40 p-3">
-                <p className="text-red-400 text-xs uppercase">Fraud-convicted user — only rejection is allowed</p>
+                <p className="text-red-400 text-xs uppercase">
+                  Fraud-convicted user — only rejection is allowed
+                </p>
               </div>
             )}
 
-            {isAdmin && submission.preReviewed && !modifyingPreReview ? (() => {
-              const firstPassReview = submission.reviews.find((r) => !r.isAdminReview && r.result === 'APPROVED' && !r.invalidated);
-              if (!firstPassReview) return null;
-              const fpTierInfo = (firstPassReview.tierOverride ?? project.tier) ? getTierById(firstPassReview.tierOverride ?? project.tier!) : null;
-              const fpGrant = firstPassReview.grantOverride ?? Math.round(project.bomCost * 100) / 100;
-              return (
-                <div>
-                  <div className="mb-4 bg-orange-500/10 border border-orange-500/40 p-4">
-                    <div className="flex items-center justify-between mb-3">
-                      <p className="text-orange-400 text-xs uppercase font-medium">
-                        First-pass review by <Link href={`/admin/users?search=${encodeURIComponent(firstPassReview.reviewerId)}`} className="hover:text-orange-300 underline decoration-orange-400/30 hover:decoration-orange-300">{firstPassReview.reviewerName || 'Reviewer'}</Link>
-                      </p>
-                      <span className="text-cream-200 text-xs">
-                        {new Date(firstPassReview.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                      </span>
+            {isAdmin && submission.preReviewed && !modifyingPreReview ? (
+              (() => {
+                const firstPassReview = submission.reviews.find(
+                  (r) => !r.isAdminReview && r.result === "APPROVED" && !r.invalidated,
+                );
+                if (!firstPassReview) return null;
+                const fpTierInfo =
+                  (firstPassReview.tierOverride ?? project.tier)
+                    ? getTierById(firstPassReview.tierOverride ?? project.tier!)
+                    : null;
+                const fpGrant =
+                  firstPassReview.grantOverride ?? Math.round(project.bomCost * 100) / 100;
+                return (
+                  <div>
+                    <div className="mb-4 bg-orange-500/10 border border-orange-500/40 p-4">
+                      <div className="flex items-center justify-between mb-3">
+                        <p className="text-orange-400 text-xs uppercase font-medium">
+                          First-pass review by{" "}
+                          <Link
+                            href={`/admin/users?search=${encodeURIComponent(firstPassReview.reviewerId)}`}
+                            className="hover:text-orange-300 underline decoration-orange-400/30 hover:decoration-orange-300"
+                          >
+                            {firstPassReview.reviewerName || "Reviewer"}
+                          </Link>
+                        </p>
+                        <span className="text-cream-200 text-xs">
+                          {new Date(firstPassReview.createdAt).toLocaleDateString("en-US", {
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3 bg-brown-900 p-3">
+                        <div>
+                          <p className="text-cream-200 text-xs uppercase">Hours</p>
+                          <p className="text-cream-50 text-sm font-medium">
+                            {firstPassReview.workUnitsOverride !== null ? (
+                              <>
+                                <span className="text-orange-400">
+                                  {Math.round(firstPassReview.workUnitsOverride * 100) / 100}h
+                                </span>{" "}
+                                / {Math.round(project.totalWorkUnits * 100) / 100}h
+                              </>
+                            ) : (
+                              <>{Math.round(project.totalWorkUnits * 100) / 100}h</>
+                            )}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-cream-200 text-xs uppercase">Tier</p>
+                          <p className="text-cream-50 text-sm font-medium">
+                            {fpTierInfo ? `${fpTierInfo.name} (${fpTierInfo.bits} bits)` : "None"}
+                            {firstPassReview.tierOverride !== null && (
+                              <span className="text-orange-400 text-xs ml-1">(override)</span>
+                            )}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-cream-200 text-xs uppercase">Grant</p>
+                          <p className="text-cream-50 text-sm font-medium">
+                            ${fpGrant.toFixed(2)}
+                            {firstPassReview.grantOverride !== null && (
+                              <span className="text-orange-400 text-xs ml-1">(override)</span>
+                            )}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-cream-200 text-xs uppercase">Result</p>
+                          <p className="text-green-400 text-sm font-medium uppercase">
+                            {firstPassReview.result}
+                          </p>
+                        </div>
+                      </div>
+
+                      {firstPassReview.feedback && (
+                        <div className="mb-3">
+                          <p className="text-cream-200 text-xs uppercase">Feedback for submitter</p>
+                          <p className="text-cream-50 text-sm whitespace-pre-wrap">
+                            {firstPassReview.feedback}
+                          </p>
+                        </div>
+                      )}
+
+                      {firstPassReview.reason && (
+                        <div>
+                          <p className="text-cream-200 text-xs uppercase">Internal justification</p>
+                          <p className="text-cream-50 text-sm whitespace-pre-wrap">
+                            {firstPassReview.reason}
+                          </p>
+                        </div>
+                      )}
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3 bg-brown-900 p-3">
-                      <div>
-                        <p className="text-cream-200 text-xs uppercase">Hours</p>
-                        <p className="text-cream-50 text-sm font-medium">
-                          {firstPassReview.workUnitsOverride !== null ? (
-                            <><span className="text-orange-400">{Math.round(firstPassReview.workUnitsOverride * 100) / 100}h</span> / {Math.round(project.totalWorkUnits * 100) / 100}h</>
-                          ) : (
-                            <>{Math.round(project.totalWorkUnits * 100) / 100}h</>
-                          )}
+                    {(workUnitsOverride ||
+                      tierOverride ||
+                      grantOverride ||
+                      categoryOverride ||
+                      (reason.trim() &&
+                        reason.trim() !== (firstPassReview.reason || "").trim())) && (
+                      <div className="mb-3 bg-yellow-500/10 border border-yellow-500/40 p-2">
+                        <p className="text-yellow-400 text-xs">
+                          Overriding first-pass values:{" "}
+                          {[
+                            workUnitsOverride && `hours → ${workUnitsOverride}h`,
+                            tierOverride && `tier → ${tierOverride}`,
+                            grantOverride && `grant → $${grantOverride}`,
+                            categoryOverride && `category → ${categoryOverride}`,
+                            reason.trim() &&
+                              reason.trim() !== (firstPassReview.reason || "").trim() &&
+                              "internal justification",
+                          ]
+                            .filter(Boolean)
+                            .join(", ")}{" "}
+                          (still credited to {firstPassReview.reviewerName || "original reviewer"})
                         </p>
-                      </div>
-                      <div>
-                        <p className="text-cream-200 text-xs uppercase">Tier</p>
-                        <p className="text-cream-50 text-sm font-medium">
-                          {fpTierInfo ? `${fpTierInfo.name} (${fpTierInfo.bits} bits)` : 'None'}
-                          {firstPassReview.tierOverride !== null && <span className="text-orange-400 text-xs ml-1">(override)</span>}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-cream-200 text-xs uppercase">Grant</p>
-                        <p className="text-cream-50 text-sm font-medium">
-                          ${fpGrant.toFixed(2)}
-                          {firstPassReview.grantOverride !== null && <span className="text-orange-400 text-xs ml-1">(override)</span>}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-cream-200 text-xs uppercase">Result</p>
-                        <p className="text-green-400 text-sm font-medium uppercase">{firstPassReview.result}</p>
-                      </div>
-                    </div>
-
-                    {firstPassReview.feedback && (
-                      <div className="mb-3">
-                        <p className="text-cream-200 text-xs uppercase">Feedback for submitter</p>
-                        <p className="text-cream-50 text-sm whitespace-pre-wrap">{firstPassReview.feedback}</p>
                       </div>
                     )}
-
-                    {firstPassReview.reason && (
-                      <div>
-                        <p className="text-cream-200 text-xs uppercase">Internal justification</p>
-                        <p className="text-cream-50 text-sm whitespace-pre-wrap">{firstPassReview.reason}</p>
-                      </div>
-                    )}
-                  </div>
-
-                  {(workUnitsOverride || tierOverride || grantOverride || categoryOverride || (reason.trim() && reason.trim() !== (firstPassReview.reason || '').trim())) && (
-                    <div className="mb-3 bg-yellow-500/10 border border-yellow-500/40 p-2">
-                      <p className="text-yellow-400 text-xs">
-                        Overriding first-pass values:{' '}
-                        {[
-                          workUnitsOverride && `hours → ${workUnitsOverride}h`,
-                          tierOverride && `tier → ${tierOverride}`,
-                          grantOverride && `grant → $${grantOverride}`,
-                          categoryOverride && `category → ${categoryOverride}`,
-                          reason.trim() && reason.trim() !== (firstPassReview.reason || '').trim() && 'internal justification',
-                        ].filter(Boolean).join(', ')}
-                        {' '}(still credited to {firstPassReview.reviewerName || 'original reviewer'})
-                      </p>
+                    <div className="flex gap-3 flex-wrap">
+                      <button
+                        onClick={() =>
+                          submitReview("APPROVED", {
+                            feedback: firstPassReview.feedback || undefined,
+                            reason: reason.trim() || firstPassReview.reason || undefined,
+                            workUnitsOverride: workUnitsOverride
+                              ? parseFloat(workUnitsOverride)
+                              : (firstPassReview.workUnitsOverride ?? undefined),
+                            tierOverride: tierOverride
+                              ? parseInt(tierOverride)
+                              : (firstPassReview.tierOverride ?? undefined),
+                            grantOverride: grantOverride
+                              ? parseInt(grantOverride)
+                              : (firstPassReview.grantOverride ?? undefined),
+                          })
+                        }
+                        disabled={submitting || project.user.fraudConvicted}
+                        title={
+                          project.user.fraudConvicted
+                            ? "Cannot approve fraud-convicted users"
+                            : undefined
+                        }
+                        className="px-4 py-2 text-sm uppercase tracking-wider bg-green-600 text-white hover:bg-green-700 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+                      >
+                        Send Review
+                      </button>
+                      <button
+                        onClick={() => {
+                          setFeedback(firstPassReview.feedback || "");
+                          setReason(firstPassReview.reason || "");
+                          if (firstPassReview.workUnitsOverride !== null)
+                            setWorkUnitsOverride(String(firstPassReview.workUnitsOverride));
+                          if (firstPassReview.tierOverride !== null)
+                            setTierOverride(String(firstPassReview.tierOverride));
+                          if (firstPassReview.grantOverride !== null)
+                            setGrantOverride(String(firstPassReview.grantOverride));
+                          setModifyingPreReview(true);
+                        }}
+                        className="px-4 py-2 text-sm uppercase tracking-wider border border-orange-500 text-orange-500 hover:bg-orange-500/10 cursor-pointer"
+                        title="Replace the first-pass review with your own"
+                      >
+                        Modify (write your own)
+                      </button>
+                      <button
+                        onClick={skipToNext}
+                        disabled={submitting}
+                        className="px-4 py-2 text-sm uppercase tracking-wider border border-cream-500/20 text-cream-50 hover:border-orange-500 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+                      >
+                        Skip
+                      </button>
                     </div>
-                  )}
-                  <div className="flex gap-3 flex-wrap">
-                    <button
-                      onClick={() => submitReview('APPROVED', {
-                        feedback: firstPassReview.feedback || undefined,
-                        reason: reason.trim() || firstPassReview.reason || undefined,
-                        workUnitsOverride: workUnitsOverride ? parseFloat(workUnitsOverride) : (firstPassReview.workUnitsOverride ?? undefined),
-                        tierOverride: tierOverride ? parseInt(tierOverride) : (firstPassReview.tierOverride ?? undefined),
-                        grantOverride: grantOverride ? parseInt(grantOverride) : (firstPassReview.grantOverride ?? undefined),
-                      })}
-                      disabled={submitting || project.user.fraudConvicted}
-                      title={project.user.fraudConvicted ? 'Cannot approve fraud-convicted users' : undefined}
-                      className="px-4 py-2 text-sm uppercase tracking-wider bg-green-600 text-white hover:bg-green-700 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
-                    >
-                      Send Review
-                    </button>
-                    <button
-                      onClick={() => {
-                        setFeedback(firstPassReview.feedback || '');
-                        setReason(firstPassReview.reason || '');
-                        if (firstPassReview.workUnitsOverride !== null) setWorkUnitsOverride(String(firstPassReview.workUnitsOverride));
-                        if (firstPassReview.tierOverride !== null) setTierOverride(String(firstPassReview.tierOverride));
-                        if (firstPassReview.grantOverride !== null) setGrantOverride(String(firstPassReview.grantOverride));
-                        setModifyingPreReview(true);
-                      }}
-                      className="px-4 py-2 text-sm uppercase tracking-wider border border-orange-500 text-orange-500 hover:bg-orange-500/10 cursor-pointer"
-                      title="Replace the first-pass review with your own"
-                    >
-                      Modify (write your own)
-                    </button>
-                    <button
-                      onClick={skipToNext}
-                      disabled={submitting}
-                      className="px-4 py-2 text-sm uppercase tracking-wider border border-cream-500/20 text-cream-50 hover:border-orange-500 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
-                    >
-                      Skip
-                    </button>
                   </div>
-                </div>
-              );
-            })() : (
+                );
+              })()
+            ) : (
               <>
                 {!isAdmin && (
                   <div className="mb-3 bg-blue-500/10 border border-blue-500/40 p-3">
-                    <p className="text-blue-400 text-xs">Your approval will be recorded as a first-pass review. An admin will do the final approval, which triggers Airtable sync and bit grants.</p>
+                    <p className="text-blue-400 text-xs">
+                      Your approval will be recorded as a first-pass review. An admin will do the
+                      final approval, which triggers Airtable sync and bit grants.
+                    </p>
                   </div>
                 )}
 
                 <div className="flex gap-3 flex-wrap items-center">
                   <button
-                    onClick={() => submitReview('APPROVED')}
+                    onClick={() => submitReview("APPROVED")}
                     disabled={submitting || project.user.fraudConvicted}
-                    title={project.user.fraudConvicted ? 'Cannot approve fraud-convicted users' : 'Ctrl+Enter'}
+                    title={
+                      project.user.fraudConvicted
+                        ? "Cannot approve fraud-convicted users"
+                        : "Ctrl+Enter"
+                    }
                     className="px-4 py-2 text-sm uppercase tracking-wider bg-green-600 text-white hover:bg-green-700 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
                   >
-                    {isAdmin ? 'Approve' : 'First-Pass Approve'}
+                    {isAdmin ? "Approve" : "First-Pass Approve"}
                     <span className="ml-2 text-xs opacity-60 hidden sm:inline">Ctrl+Enter</span>
                   </button>
                   <button
-                    onClick={() => submitReview('RETURNED')}
+                    onClick={() => submitReview("RETURNED")}
                     disabled={submitting || project.user.fraudConvicted}
-                    title={project.user.fraudConvicted ? 'Cannot return fraud-convicted users' : undefined}
+                    title={
+                      project.user.fraudConvicted
+                        ? "Cannot return fraud-convicted users"
+                        : undefined
+                    }
                     className="px-4 py-2 text-sm uppercase tracking-wider bg-yellow-500 text-white hover:bg-yellow-600 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
                   >
                     Return
                   </button>
                   <button
-                    onClick={() => submitReview('REJECTED')}
+                    onClick={() => submitReview("REJECTED")}
                     disabled={submitting}
                     className="px-4 py-2 text-sm uppercase tracking-wider bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
                   >
@@ -2058,22 +2488,28 @@ export default function ReviewDetailPage() {
 
 // ─── Sub-components ──────────────────────────────────────────────────
 
-function ReviewCard({ review, defaultExpanded }: {
-  review: ReviewData['submission']['reviews'][0];
+function ReviewCard({
+  review,
+  defaultExpanded,
+}: {
+  review: ReviewData["submission"]["reviews"][0];
   defaultExpanded: boolean;
 }) {
   const [expanded, setExpanded] = useState(defaultExpanded);
 
-  const resultColor = {
-    APPROVED: 'text-green-400 bg-green-500/15 border-green-500/40',
-    RETURNED: 'text-yellow-400 bg-yellow-500/15 border-yellow-500/40',
-    REJECTED: 'text-red-400 bg-red-100 border-red-500/40',
-  }[review.result] || '';
+  const resultColor =
+    {
+      APPROVED: "text-green-400 bg-green-500/15 border-green-500/40",
+      RETURNED: "text-yellow-400 bg-yellow-500/15 border-yellow-500/40",
+      REJECTED: "text-red-400 bg-red-100 border-red-500/40",
+    }[review.result] || "";
 
   const frozenTierInfo = review.frozenTier ? getTierById(review.frozenTier) : null;
 
   return (
-    <div className={`border ${review.invalidated ? 'border-cream-500/10 opacity-60' : 'border-cream-500/20'} p-3`}>
+    <div
+      className={`border ${review.invalidated ? "border-cream-500/10 opacity-60" : "border-cream-500/20"} p-3`}
+    >
       <div
         className="flex items-center justify-between cursor-pointer"
         onClick={() => setExpanded(!expanded)}
@@ -2085,29 +2521,49 @@ function ReviewCard({ review, defaultExpanded }: {
           {review.isAdminReview && (
             <span className="text-xs px-1 bg-purple-500/20 text-purple-400 uppercase">Admin</span>
           )}
-          <span className={`text-xs px-2 py-0.5 border ${resultColor}`}>
-            {review.result}
-          </span>
+          <span className={`text-xs px-2 py-0.5 border ${resultColor}`}>{review.result}</span>
           {review.reviewerName && (
-            <Link href={`/admin/users?search=${encodeURIComponent(review.reviewerId)}`} className="text-cream-50 text-xs font-medium hover:text-orange-400 transition-colors">by {review.reviewerName}</Link>
+            <Link
+              href={`/admin/users?search=${encodeURIComponent(review.reviewerId)}`}
+              className="text-cream-50 text-xs font-medium hover:text-orange-400 transition-colors"
+            >
+              by {review.reviewerName}
+            </Link>
           )}
           <span className="text-cream-200 text-xs">
-            {new Date(review.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+            {new Date(review.createdAt).toLocaleDateString("en-US", {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
           </span>
         </div>
-        <span className="text-cream-200 text-xs">{expanded ? 'collapse' : 'expand'}</span>
+        <span className="text-cream-200 text-xs">{expanded ? "collapse" : "expand"}</span>
       </div>
 
       {expanded && (
         <div className="mt-3 space-y-2 text-sm">
           {/* Overrides */}
-          {(review.workUnitsOverride || review.tierOverride || review.grantOverride || review.categoryOverride) && (
+          {(review.workUnitsOverride ||
+            review.tierOverride ||
+            review.grantOverride ||
+            review.categoryOverride) && (
             <div className="bg-brown-900 p-2">
               <p className="text-cream-200 text-xs uppercase mb-1">Overrides Applied</p>
-              {review.workUnitsOverride !== null && <p className="text-cream-50 text-xs">Work Units: {review.workUnitsOverride}h</p>}
-              {review.tierOverride !== null && <p className="text-cream-50 text-xs">Tier: {review.tierOverride}</p>}
-              {review.grantOverride !== null && <p className="text-cream-50 text-xs">Grant: {review.grantOverride} bits</p>}
-              {review.categoryOverride && <p className="text-cream-50 text-xs">Category: {review.categoryOverride}</p>}
+              {review.workUnitsOverride !== null && (
+                <p className="text-cream-50 text-xs">Work Units: {review.workUnitsOverride}h</p>
+              )}
+              {review.tierOverride !== null && (
+                <p className="text-cream-50 text-xs">Tier: {review.tierOverride}</p>
+              )}
+              {review.grantOverride !== null && (
+                <p className="text-cream-50 text-xs">Grant: {review.grantOverride} bits</p>
+              )}
+              {review.categoryOverride && (
+                <p className="text-cream-50 text-xs">Category: {review.categoryOverride}</p>
+              )}
             </div>
           )}
 
@@ -2132,16 +2588,30 @@ function ReviewCard({ review, defaultExpanded }: {
             <p className="text-cream-200 text-xs uppercase mb-1">Snapshot at Review Time</p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
               {review.frozenWorkUnits !== null && (
-                <div><span className="text-cream-200">Work Units:</span> <span className="text-cream-50">{review.frozenWorkUnits}h</span></div>
+                <div>
+                  <span className="text-cream-200">Work Units:</span>{" "}
+                  <span className="text-cream-50">{review.frozenWorkUnits}h</span>
+                </div>
               )}
               {review.frozenEntryCount !== null && (
-                <div><span className="text-cream-200">Entries:</span> <span className="text-cream-50">{review.frozenEntryCount}</span></div>
+                <div>
+                  <span className="text-cream-200">Entries:</span>{" "}
+                  <span className="text-cream-50">{review.frozenEntryCount}</span>
+                </div>
               )}
               {review.frozenFundingAmount !== null && (
-                <div><span className="text-cream-200">Funding:</span> <span className="text-cream-50">${(review.frozenFundingAmount / 100).toFixed(2)}</span></div>
+                <div>
+                  <span className="text-cream-200">Funding:</span>{" "}
+                  <span className="text-cream-50">
+                    ${(review.frozenFundingAmount / 100).toFixed(2)}
+                  </span>
+                </div>
               )}
               {frozenTierInfo && (
-                <div><span className="text-cream-200">Tier:</span> <span className="text-cream-50">{frozenTierInfo.name}</span></div>
+                <div>
+                  <span className="text-cream-200">Tier:</span>{" "}
+                  <span className="text-cream-50">{frozenTierInfo.name}</span>
+                </div>
               )}
             </div>
             {review.frozenReviewerNote && (
@@ -2179,13 +2649,13 @@ function AiReadmeSection({
   error: string | null;
   onRefresh: () => void;
 }>) {
-  const isDone = status === 'done' && verdict;
+  const isDone = status === "done" && verdict;
   const sections = useMemo(() => {
     if (!verdict?.sections) return [];
     // Preserve the canonical order so the UI is stable regardless of model output.
     const byKey = new Map(verdict.sections.map((s) => [s.key, s]));
     return SECTION_ORDER.map((key) => byKey.get(key)).filter(
-      (s): s is NonNullable<typeof s> => s !== undefined
+      (s): s is NonNullable<typeof s> => s !== undefined,
     );
   }, [verdict]);
 
@@ -2194,37 +2664,37 @@ function AiReadmeSection({
   const totalApplicable = applicableSections.length;
   const completenessOk = totalApplicable > 0 && presentCount === totalApplicable;
 
-  const authenticity = verdict?.authenticity ?? 'unclear';
+  const authenticity = verdict?.authenticity ?? "unclear";
   const authLabel =
-    authenticity === 'likely_human'
-      ? 'LIKELY HUMAN'
-      : authenticity === 'likely_ai'
-        ? 'LIKELY AI-WRITTEN'
-        : 'UNCLEAR';
-  const authBad = authenticity === 'likely_ai';
+    authenticity === "likely_human"
+      ? "LIKELY HUMAN"
+      : authenticity === "likely_ai"
+        ? "LIKELY AI-WRITTEN"
+        : "UNCLEAR";
+  const authBad = authenticity === "likely_ai";
 
   return (
     <div>
       <div className="flex items-center justify-between mb-3 gap-4">
         <div className="flex items-center gap-2">
           <div className="text-cream-200 text-xs uppercase tracking-wider">README Content</div>
-          <span className="text-cream-200/60 text-[10px] uppercase tracking-wider">· AI assist</span>
+          <span className="text-cream-200/60 text-[10px] uppercase tracking-wider">
+            · AI assist
+          </span>
         </div>
         <div className="flex items-center gap-3 text-xs text-cream-200">
           {verdict?.modelVersion && (
             <span className="text-cream-200/60">
-              {verdict.promptVersion} · {verdict.modelVersion.replace(/-\d{8}$/, '')}
+              {verdict.promptVersion} · {verdict.modelVersion.replace(/-\d{8}$/, "")}
             </span>
           )}
-          {verdictAt && (
-            <span>{new Date(verdictAt).toLocaleString()}</span>
-          )}
+          {verdictAt && <span>{new Date(verdictAt).toLocaleString()}</span>}
           <button
             onClick={onRefresh}
             disabled={loading}
             className="underline hover:text-cream-50 disabled:opacity-50"
           >
-            {loading ? 'Re-running…' : 'Re-run'}
+            {loading ? "Re-running…" : "Re-run"}
           </button>
         </div>
       </div>
@@ -2232,29 +2702,29 @@ function AiReadmeSection({
       {/* Status: empty / pending / failed / skipped / done */}
       {status === null && !loading ? (
         <p className="text-cream-200 text-sm">
-          No audit yet for this submission.{' '}
+          No audit yet for this submission.{" "}
           <button onClick={onRefresh} className="underline hover:text-cream-50">
             Run now
           </button>
         </p>
-      ) : status === 'pending' || (loading && !isDone) ? (
+      ) : status === "pending" || (loading && !isDone) ? (
         <p className="text-cream-200 text-sm">AI audit running…</p>
-      ) : status === 'skipped' ? (
+      ) : status === "skipped" ? (
         <div className="text-sm">
           <span className="inline-block px-2 py-0.5 mr-2 text-xs uppercase tracking-wider bg-brown-900 text-cream-200 border border-cream-500/20">
             SKIPPED
           </span>
           <span className="text-cream-200">
-            {verdict?.reason || error || 'AI audit was skipped.'}
+            {verdict?.reason || error || "AI audit was skipped."}
           </span>
         </div>
-      ) : status === 'failed' ? (
+      ) : status === "failed" ? (
         <div className="text-sm">
           <span className="inline-block px-2 py-0.5 mr-2 text-xs uppercase tracking-wider bg-brown-900 text-orange-500 border border-orange-500/40">
             FAILED
           </span>
           <span className="text-cream-200">
-            {verdict?.reason || error || 'AI audit failed.'}{' '}
+            {verdict?.reason || error || "AI audit failed."}{" "}
             <button onClick={onRefresh} className="underline hover:text-cream-50">
               Retry
             </button>
@@ -2266,20 +2736,20 @@ function AiReadmeSection({
           <div className="flex flex-wrap items-center gap-2 mb-3">
             <span
               className={
-                'inline-block px-2 py-0.5 text-xs uppercase tracking-wider border ' +
+                "inline-block px-2 py-0.5 text-xs uppercase tracking-wider border " +
                 (authBad
-                  ? 'bg-orange-500/15 text-orange-400 border-orange-500/40'
-                  : 'bg-brown-900 text-cream-50 border-cream-500/20')
+                  ? "bg-orange-500/15 text-orange-400 border-orange-500/40"
+                  : "bg-brown-900 text-cream-50 border-cream-500/20")
               }
             >
               {authLabel}
             </span>
             <span
               className={
-                'inline-block px-2 py-0.5 text-xs uppercase tracking-wider border ' +
+                "inline-block px-2 py-0.5 text-xs uppercase tracking-wider border " +
                 (completenessOk
-                  ? 'bg-brown-900 text-cream-50 border-cream-500/20'
-                  : 'bg-orange-500/15 text-orange-400 border-orange-500/40')
+                  ? "bg-brown-900 text-cream-50 border-cream-500/20"
+                  : "bg-orange-500/15 text-orange-400 border-orange-500/40")
               }
             >
               {presentCount}/{totalApplicable} SECTIONS
@@ -2295,17 +2765,16 @@ function AiReadmeSection({
           <div className="space-y-2 mb-3">
             {sections.map((s) => {
               const label = SECTION_LABELS[s.key];
-              const symbol =
-                s.present === true ? '✓' : s.present === false ? '✗' : '○';
+              const symbol = s.present === true ? "✓" : s.present === false ? "✗" : "○";
               const symbolColor =
                 s.present === true
-                  ? 'text-green-400'
+                  ? "text-green-400"
                   : s.present === false
-                    ? 'text-red-400'
-                    : 'text-cream-200/50';
+                    ? "text-red-400"
+                    : "text-cream-200/50";
               return (
                 <div key={s.key} className="flex items-start gap-2 text-sm">
-                  <span className={symbolColor + ' leading-5 w-4 text-center'}>{symbol}</span>
+                  <span className={symbolColor + " leading-5 w-4 text-center"}>{symbol}</span>
                   <span className="text-cream-50">{label}</span>
                   {s.present === null ? (
                     <span className="text-cream-200/60 text-xs">(n/a)</span>
@@ -2319,7 +2788,7 @@ function AiReadmeSection({
 
           {/* Authenticity row + rationale */}
           <div className="flex items-start gap-2 text-sm mb-2">
-            <span className="text-cream-200/80 leading-5 w-4 text-center">{'◔'}</span>
+            <span className="text-cream-200/80 leading-5 w-4 text-center">{"◔"}</span>
             <span className="text-cream-50">AI authorship</span>
             {verdict.authenticityNotes && (
               <span className="text-cream-200 text-xs">— {verdict.authenticityNotes}</span>

@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState } from "react";
 
 interface ProjectBreakdown {
   projectId: string;
@@ -30,30 +30,32 @@ function getIntensity(hours: number): number {
 }
 
 const INTENSITY_COLORS = [
-  'bg-cream-200',        // 0: no activity
-  'bg-orange-400/30',    // 1: light
-  'bg-orange-400/55',    // 2: medium
-  'bg-orange-500/80',    // 3: high
-  'bg-orange-600',       // 4: max
+  "bg-cream-200", // 0: no activity
+  "bg-orange-400/30", // 1: light
+  "bg-orange-400/55", // 2: medium
+  "bg-orange-500/80", // 3: high
+  "bg-orange-600", // 4: max
 ];
 
 const INTENSITY_BORDERS = [
-  'border-cream-300',
-  'border-orange-400/40',
-  'border-orange-400/60',
-  'border-orange-500/80',
-  'border-orange-600',
+  "border-cream-300",
+  "border-orange-400/40",
+  "border-orange-400/60",
+  "border-orange-500/80",
+  "border-orange-600",
 ];
 
-const DAY_LABELS = ['', 'Mon', '', 'Wed', '', 'Fri', ''];
+const DAY_LABELS = ["", "Mon", "", "Wed", "", "Fri", ""];
 
 function formatDate(dateStr: string): string {
-  const d = new Date(dateStr + 'T12:00:00');
-  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  const d = new Date(dateStr + "T12:00:00");
+  return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 }
 
 export function ActivityHeatmap({ activity, memberSince }: Props) {
-  const [tooltip, setTooltip] = useState<{ day: ActivityDay | null; x: number; y: number } | null>(null);
+  const [tooltip, setTooltip] = useState<{ day: ActivityDay | null; x: number; y: number } | null>(
+    null,
+  );
 
   const { weeks, monthLabels, stats } = useMemo(() => {
     const activityMap = new Map<string, ActivityDay>();
@@ -102,7 +104,7 @@ export function ActivityHeatmap({ activity, memberSince }: Props) {
       const month = d.getMonth();
       if (month !== lastMonth && d.getDay() === 0) {
         monthLabels.push({
-          label: d.toLocaleDateString('en-US', { month: 'short' }),
+          label: d.toLocaleDateString("en-US", { month: "short" }),
           colIndex: weeks.length,
         });
         lastMonth = month;
@@ -156,16 +158,21 @@ export function ActivityHeatmap({ activity, memberSince }: Props) {
         <div className="flex items-center gap-4 text-xs text-cream-600 uppercase tracking-wide">
           {stats.currentStreak > 0 && (
             <span>
-              <span className="text-orange-500 font-bold text-sm">{stats.currentStreak}</span> day streak
+              <span className="text-orange-500 font-bold text-sm">{stats.currentStreak}</span> day
+              streak
             </span>
           )}
           {stats.longestStreak > 1 && stats.longestStreak !== stats.currentStreak && (
             <span>
-              <span className="text-brown-800 font-bold text-sm">{stats.longestStreak}</span> best streak
+              <span className="text-brown-800 font-bold text-sm">{stats.longestStreak}</span> best
+              streak
             </span>
           )}
           <span>
-            <span className="text-brown-800 font-bold text-sm">{Math.round(stats.totalHours * 10) / 10}</span> hrs
+            <span className="text-brown-800 font-bold text-sm">
+              {Math.round(stats.totalHours * 10) / 10}
+            </span>{" "}
+            hrs
           </span>
         </div>
       </div>
@@ -195,7 +202,10 @@ export function ActivityHeatmap({ activity, memberSince }: Props) {
             {/* Day-of-week labels */}
             <div className="flex flex-col gap-[2px] mr-1 pt-[2px]">
               {DAY_LABELS.map((label, i) => (
-                <div key={i} className="h-[12px] text-[9px] text-cream-600 uppercase tracking-wide leading-[12px] w-7 text-right pr-1">
+                <div
+                  key={i}
+                  className="h-[12px] text-[9px] text-cream-600 uppercase tracking-wide leading-[12px] w-7 text-right pr-1"
+                >
                   {label}
                 </div>
               ))}
@@ -212,7 +222,7 @@ export function ActivityHeatmap({ activity, memberSince }: Props) {
                         key={day.date}
                         className={`w-[12px] h-[12px] border transition-colors duration-150 ${
                           day.future
-                            ? 'bg-cream-100 border-cream-200'
+                            ? "bg-cream-100 border-cream-200"
                             : `${INTENSITY_COLORS[intensity]} ${INTENSITY_BORDERS[intensity]} hover:border-orange-500 cursor-default`
                         }`}
                         onMouseEnter={(e) => {
@@ -234,7 +244,10 @@ export function ActivityHeatmap({ activity, memberSince }: Props) {
           <div className="flex items-center justify-end gap-1 mt-2">
             <span className="text-[9px] text-cream-600 uppercase tracking-wide mr-1">Less</span>
             {INTENSITY_COLORS.map((color, i) => (
-              <div key={i} className={`w-[10px] h-[10px] ${color} border ${INTENSITY_BORDERS[i]}`} />
+              <div
+                key={i}
+                className={`w-[10px] h-[10px] ${color} border ${INTENSITY_BORDERS[i]}`}
+              />
             ))}
             <span className="text-[9px] text-cream-600 uppercase tracking-wide ml-1">More</span>
           </div>
@@ -260,16 +273,20 @@ export function ActivityHeatmap({ activity, memberSince }: Props) {
           {tooltip.day.sessions > 0 ? (
             <>
               <div className="mt-0.5">
-                <span className="font-bold text-orange-400">{Math.round(tooltip.day.hours * 10) / 10}h</span>
-                {' · '}
-                {tooltip.day.sessions} session{tooltip.day.sessions !== 1 ? 's' : ''}
+                <span className="font-bold text-orange-400">
+                  {Math.round(tooltip.day.hours * 10) / 10}h
+                </span>
+                {" · "}
+                {tooltip.day.sessions} session{tooltip.day.sessions !== 1 ? "s" : ""}
               </div>
               {tooltip.day.projects && tooltip.day.projects.length > 0 && (
                 <div className="mt-1.5 pt-1.5 border-t border-brown-600 flex flex-col gap-0.5">
                   {tooltip.day.projects.map((p) => (
                     <div key={p.projectId} className="flex items-baseline justify-between gap-3">
                       <span className="truncate min-w-0">{p.title}</span>
-                      <span className="text-cream-300 whitespace-nowrap">{Math.round(p.hours * 10) / 10}h</span>
+                      <span className="text-cream-300 whitespace-nowrap">
+                        {Math.round(p.hours * 10) / 10}h
+                      </span>
                     </div>
                   ))}
                 </div>

@@ -1,6 +1,6 @@
-import type { EasyEdaDocumentKind } from './easyeda';
+import type { EasyEdaDocumentKind } from "./easyeda";
 
-type TextAnchor = 'start' | 'middle' | 'end';
+type TextAnchor = "start" | "middle" | "end";
 
 interface Point {
   x: number;
@@ -16,22 +16,22 @@ interface BasePrimitive {
 
 export type EasyEdaVisualPrimitive =
   | (BasePrimitive & {
-      kind: 'polyline';
+      kind: "polyline";
       points: Point[];
       closed: boolean;
     })
   | (BasePrimitive & {
-      kind: 'path';
+      kind: "path";
       path: string;
     })
   | (BasePrimitive & {
-      kind: 'circle';
+      kind: "circle";
       cx: number;
       cy: number;
       r: number;
     })
   | (BasePrimitive & {
-      kind: 'rect';
+      kind: "rect";
       x: number;
       y: number;
       width: number;
@@ -41,7 +41,7 @@ export type EasyEdaVisualPrimitive =
       rotation: number;
     })
   | {
-      kind: 'text';
+      kind: "text";
       x: number;
       y: number;
       text: string;
@@ -70,33 +70,33 @@ export interface EasyEdaVisualDocument {
   unknownShapePrefixes: string[];
 }
 
-const BACKGROUND_COLOR = '#131218';
-const DEFAULT_PCB_STROKE = '#8fd0ff';
-const DEFAULT_SCHEMATIC_STROKE = '#8fe2c4';
+const BACKGROUND_COLOR = "#131218";
+const DEFAULT_PCB_STROKE = "#8fd0ff";
+const DEFAULT_SCHEMATIC_STROKE = "#8fe2c4";
 const DEFAULT_FILL_OPACITY = 0.25;
 
 const PCB_LAYER_COLORS: Record<string, string> = {
-  '1': '#ff9f1c',
-  '2': '#2ec4b6',
-  '3': '#f8f9fa',
-  '4': '#ced4da',
-  '5': '#f77f00',
-  '6': '#4cc9f0',
-  '7': '#ff595e',
-  '8': '#8ecae6',
-  '10': '#84f26a',
-  '11': '#ffd166',
-  '12': '#bdb2ff',
-  '13': '#f4a261',
-  '14': '#a8dadc',
-  '15': '#90be6d',
-  '19': '#e9ecef',
+  "1": "#ff9f1c",
+  "2": "#2ec4b6",
+  "3": "#f8f9fa",
+  "4": "#ced4da",
+  "5": "#f77f00",
+  "6": "#4cc9f0",
+  "7": "#ff595e",
+  "8": "#8ecae6",
+  "10": "#84f26a",
+  "11": "#ffd166",
+  "12": "#bdb2ff",
+  "13": "#f4a261",
+  "14": "#a8dadc",
+  "15": "#90be6d",
+  "19": "#e9ecef",
 };
 
 export function buildEasyEdaVisualDocument(
   source: unknown,
   filename: string,
-  kindHint: EasyEdaDocumentKind
+  kindHint: EasyEdaDocumentKind,
 ): EasyEdaVisualDocument | null {
   const root = resolvePrimaryDocument(source);
   if (!root) {
@@ -109,7 +109,7 @@ export function buildEasyEdaVisualDocument(
   }
 
   const shapeLines = rawShapes
-    .filter((entry): entry is string => typeof entry === 'string')
+    .filter((entry): entry is string => typeof entry === "string")
     .flatMap(splitShapeLines);
   if (shapeLines.length === 0) {
     return null;
@@ -165,13 +165,15 @@ function resolvePrimaryDocument(source: unknown): Record<string, unknown> | null
     }
 
     // dataStr: stringified JSON containing the actual schematic data
-    if (typeof nested.dataStr === 'string') {
+    if (typeof nested.dataStr === "string") {
       try {
         const parsed = asRecord(JSON.parse(nested.dataStr));
         if (parsed && Array.isArray(parsed.shape)) {
           return parsed;
         }
-      } catch { /* ignore parse errors */ }
+      } catch {
+        /* ignore parse errors */
+      }
     }
 
     // dataStr: already-parsed object (some EasyEDA versions embed it directly)
@@ -191,13 +193,15 @@ function resolvePrimaryDocument(source: unknown): Record<string, unknown> | null
       return nested;
     }
 
-    if (typeof nested.dataStr === 'string') {
+    if (typeof nested.dataStr === "string") {
       try {
         const parsed = asRecord(JSON.parse(nested.dataStr));
         if (parsed && Array.isArray(parsed.shape)) {
           return parsed;
         }
-      } catch { /* ignore parse errors */ }
+      } catch {
+        /* ignore parse errors */
+      }
     }
 
     const pcbDataStr = asRecord(nested.dataStr);
@@ -211,40 +215,40 @@ function resolvePrimaryDocument(source: unknown): Record<string, unknown> | null
 
 function splitShapeLines(rawShape: string): string[] {
   return rawShape
-    .replace(/#@\$/g, '\n')
-    .replace(/@\$/g, '\n')
+    .replace(/#@\$/g, "\n")
+    .replace(/@\$/g, "\n")
     .split(/\r?\n/)
-    .map((part) => part.trim().replace(/^#+/, '').trim())
+    .map((part) => part.trim().replace(/^#+/, "").trim())
     .filter((part) => part.length > 0);
 }
 
 function parseShapeLine(
   line: string,
   kindHint: EasyEdaDocumentKind,
-  unknownPrefixes: Set<string>
+  unknownPrefixes: Set<string>,
 ): EasyEdaVisualPrimitive[] {
-  const parts = line.split('~');
-  const head = parts[0] ?? '';
-  const tokens = head.split('_');
-  const prefix = (tokens[0] ?? '').trim().toUpperCase();
+  const parts = line.split("~");
+  const head = parts[0] ?? "";
+  const tokens = head.split("_");
+  const prefix = (tokens[0] ?? "").trim().toUpperCase();
   if (!prefix) {
     return [];
   }
 
-  const defaultStroke = kindHint === 'schematic' ? DEFAULT_SCHEMATIC_STROKE : DEFAULT_PCB_STROKE;
+  const defaultStroke = kindHint === "schematic" ? DEFAULT_SCHEMATIC_STROKE : DEFAULT_PCB_STROKE;
 
   switch (prefix) {
-    case 'TRACK': {
+    case "TRACK": {
       // PCB: TRACK~strokeWidth~layerId~net~points~id~locked (tilde-separated)
       // Old: TRACK_strokeWidth_layerId_net_points (underscore-separated)
       const isTilde = tokens.length <= 1 && parts.length > 1;
       const f = isTilde ? parts : tokens;
-      const points = parsePoints(f[4] ?? '');
+      const points = parsePoints(f[4] ?? "");
       if (points.length < 2) return [];
-      const layer = f[2] ?? '';
+      const layer = f[2] ?? "";
       return [
         {
-          kind: 'polyline',
+          kind: "polyline",
           points,
           closed: false,
           stroke: layerColor(layer, defaultStroke),
@@ -254,16 +258,16 @@ function parseShapeLine(
         },
       ];
     }
-    case 'CIRCLE': {
+    case "CIRCLE": {
       // PCB: CIRCLE~cx~cy~r~strokeWidth~layerId~id~locked
       const isTilde = tokens.length <= 1 && parts.length > 1;
       const f = isTilde ? parts : tokens;
       const r = Math.abs(number(f[3], 0));
       if (r <= 0) return [];
-      const layer = f[5] ?? '';
+      const layer = f[5] ?? "";
       return [
         {
-          kind: 'circle',
+          kind: "circle",
           cx: number(f[1], 0),
           cy: number(f[2], 0),
           r,
@@ -274,7 +278,7 @@ function parseShapeLine(
         },
       ];
     }
-    case 'RECT': {
+    case "RECT": {
       // PCB: RECT~x~y~width~height~layerId~id~locked
       const isTilde = tokens.length <= 1 && parts.length > 1;
       const f = isTilde ? parts : tokens;
@@ -282,15 +286,15 @@ function parseShapeLine(
         number(f[1], 0),
         number(f[2], 0),
         number(f[3], 0),
-        number(f[4], 0)
+        number(f[4], 0),
       );
       if (normalized.width <= 0 || normalized.height <= 0) {
         return [];
       }
-      const layer = f[5] ?? '';
+      const layer = f[5] ?? "";
       return [
         {
-          kind: 'rect',
+          kind: "rect",
           x: normalized.x,
           y: normalized.y,
           width: normalized.width,
@@ -305,16 +309,16 @@ function parseShapeLine(
         },
       ];
     }
-    case 'ARC': {
+    case "ARC": {
       // PCB: ARC~strokeWidth~layerId~net~pathString~helperDots~id~locked
       const isTilde = tokens.length <= 1 && parts.length > 1;
       const f = isTilde ? parts : tokens;
-      const layer = f[2] ?? '';
-      const path = isTilde ? (f[4] ?? '').trim() : tokens.slice(4).join('_').trim();
+      const layer = f[2] ?? "";
+      const path = isTilde ? (f[4] ?? "").trim() : tokens.slice(4).join("_").trim();
       if (!path) return [];
       return [
         {
-          kind: 'path',
+          kind: "path",
           path,
           stroke: layerColor(layer, defaultStroke),
           strokeWidth: positiveNumber(f[1], 1),
@@ -323,19 +327,19 @@ function parseShapeLine(
         },
       ];
     }
-    case 'SOLIDREGION':
-    case 'COPPERAREA': {
+    case "SOLIDREGION":
+    case "COPPERAREA": {
       // PCB SOLIDREGION: SOLIDREGION~layerId~net~points~type~id~locked
       // PCB COPPERAREA: COPPERAREA~strokeWidth~layerId~net~points~clearance~fillStyle~id~...
       const isTilde = tokens.length <= 1 && parts.length > 1;
       if (isTilde) {
-        const layer = prefix === 'SOLIDREGION' ? (parts[1] ?? '') : (parts[2] ?? '');
-        const path = prefix === 'SOLIDREGION' ? (parts[3] ?? '') : (parts[4] ?? '');
+        const layer = prefix === "SOLIDREGION" ? (parts[1] ?? "") : (parts[2] ?? "");
+        const path = prefix === "SOLIDREGION" ? (parts[3] ?? "") : (parts[4] ?? "");
         if (!path.trim()) return [];
         const color = layerColor(layer, defaultStroke);
         return [
           {
-            kind: 'path',
+            kind: "path",
             path: path.trim(),
             stroke: color,
             strokeWidth: 0.4,
@@ -344,13 +348,13 @@ function parseShapeLine(
           },
         ];
       }
-      const layer = tokens[1] ?? tokens[2] ?? '';
-      const path = prefix === 'SOLIDREGION' ? tokens.slice(3).join('_') : tokens.slice(4).join('_');
+      const layer = tokens[1] ?? tokens[2] ?? "";
+      const path = prefix === "SOLIDREGION" ? tokens.slice(3).join("_") : tokens.slice(4).join("_");
       if (!path.trim()) return [];
       const color = layerColor(layer, defaultStroke);
       return [
         {
-          kind: 'path',
+          kind: "path",
           path: path.trim(),
           stroke: color,
           strokeWidth: 0.4,
@@ -359,13 +363,13 @@ function parseShapeLine(
         },
       ];
     }
-    case 'SVGNODE': {
+    case "SVGNODE": {
       const payload = parseSvgNodePayload(parts[1]);
       if (!payload?.pathData) return [];
       const color = layerColor(payload.layerId, defaultStroke);
       return [
         {
-          kind: 'path',
+          kind: "path",
           path: payload.pathData,
           stroke: color,
           strokeWidth: 0.5,
@@ -374,21 +378,21 @@ function parseShapeLine(
         },
       ];
     }
-    case 'TEXT': {
+    case "TEXT": {
       // PCB: TEXT~type~x~y~strokeWidth~rotation~mirror~layerId~net~fontSize~string~pathData~display~id
       const isTilde = tokens.length <= 1 && parts.length > 1;
       const f = isTilde ? parts : tokens;
-      const displayToken = (f[1] ?? '').toLowerCase();
-      if (displayToken.includes('none')) return [];
-      const layer = isTilde ? (f[7] ?? '') : (f[6] ?? '');
-      const text = decodeEasyEdaText(isTilde ? (f[10] ?? '') : (f[8] ?? ''));
+      const displayToken = (f[1] ?? "").toLowerCase();
+      if (displayToken.includes("none")) return [];
+      const layer = isTilde ? (f[7] ?? "") : (f[6] ?? "");
+      const text = decodeEasyEdaText(isTilde ? (f[10] ?? "") : (f[8] ?? ""));
       if (!text) return [];
       // PCB TEXT has path data for the rendered text outline
-      const pathData = isTilde ? (f[11] ?? '').trim() : '';
+      const pathData = isTilde ? (f[11] ?? "").trim() : "";
       if (pathData) {
         return [
           {
-            kind: 'path',
+            kind: "path",
             path: pathData,
             stroke: layerColor(layer, defaultStroke),
             strokeWidth: positiveNumber(f[4], 0.8),
@@ -399,7 +403,7 @@ function parseShapeLine(
       }
       return [
         {
-          kind: 'text',
+          kind: "text",
           x: number(f[2], 0),
           y: number(f[3], 0),
           text,
@@ -407,11 +411,11 @@ function parseShapeLine(
           rotation: number(f[5], 0),
           fill: layerColor(layer, defaultStroke),
           opacity: 0.95,
-          anchor: 'start',
+          anchor: "start",
         },
       ];
     }
-    case 'VIA': {
+    case "VIA": {
       // PCB: VIA~cx~cy~diameter~net~holeRadius~id~locked
       const isTilde = tokens.length <= 1 && parts.length > 1;
       const f = isTilde ? parts : tokens;
@@ -422,10 +426,10 @@ function parseShapeLine(
       const drillRadius = Math.abs(number(f[5], 0));
       const outer = diameter / 2;
       const inner = drillRadius > 0 ? Math.min(outer * 0.9, drillRadius) : 0;
-      const layerColorValue = layerColor('1', defaultStroke);
+      const layerColorValue = layerColor("1", defaultStroke);
       const output: EasyEdaVisualPrimitive[] = [
         {
-          kind: 'circle',
+          kind: "circle",
           cx: x,
           cy: y,
           r: outer,
@@ -437,11 +441,11 @@ function parseShapeLine(
       ];
       if (inner > 0) {
         output.push({
-          kind: 'circle',
+          kind: "circle",
           cx: x,
           cy: y,
           r: inner,
-          stroke: '#2f2b3b',
+          stroke: "#2f2b3b",
           strokeWidth: 0.4,
           fill: BACKGROUND_COLOR,
           opacity: 1,
@@ -449,7 +453,7 @@ function parseShapeLine(
       }
       return output;
     }
-    case 'HOLE': {
+    case "HOLE": {
       // PCB: HOLE~cx~cy~diameter~id~locked
       const isTilde = tokens.length <= 1 && parts.length > 1;
       const f = isTilde ? parts : tokens;
@@ -457,30 +461,30 @@ function parseShapeLine(
       if (radius <= 0) return [];
       return [
         {
-          kind: 'circle',
+          kind: "circle",
           cx: number(f[1], 0),
           cy: number(f[2], 0),
           r: radius,
-          stroke: '#cbd5e1',
+          stroke: "#cbd5e1",
           strokeWidth: 0.6,
           fill: BACKGROUND_COLOR,
           opacity: 1,
         },
       ];
     }
-    case 'PAD': {
+    case "PAD": {
       // PCB: PAD~shape~cx~cy~width~height~layerId~net~number~holeRadius~points~rotation~id~...
       const isTilde = tokens.length <= 1 && parts.length > 1;
       const f = isTilde ? parts : tokens;
       return parsePad(f, defaultStroke);
     }
-    case 'W':
-    case 'PL':
-    case 'PG': {
+    case "W":
+    case "PL":
+    case "PG": {
       // Standard schematic: PL~points~color~width~...  (tilde-separated, parts[0] is just the prefix)
       // PCB format: PL_points_color_width  (underscore-separated within parts[0])
       const isStdSch = tokens.length <= 1 && parts.length > 1;
-      const pointsStr = isStdSch ? parts[1] ?? '' : tokens[1] ?? '';
+      const pointsStr = isStdSch ? (parts[1] ?? "") : (tokens[1] ?? "");
       const colorStr = isStdSch ? parts[2] : tokens[2];
       const widthStr = isStdSch ? parts[3] : tokens[3];
       const fillStr = isStdSch ? parts[5] : tokens[5];
@@ -488,28 +492,28 @@ function parseShapeLine(
       if (points.length < 2) return [];
       return [
         {
-          kind: 'polyline',
+          kind: "polyline",
           points,
-          closed: prefix === 'PG',
+          closed: prefix === "PG",
           stroke: normalizeColor(colorStr, defaultStroke) ?? defaultStroke,
           strokeWidth: positiveNumber(widthStr, 1),
-          fill: prefix === 'PG' ? normalizeColor(fillStr, null) : null,
+          fill: prefix === "PG" ? normalizeColor(fillStr, null) : null,
           opacity: 1,
         },
       ];
     }
-    case 'PT':
-    case 'A': {
+    case "PT":
+    case "A": {
       // Standard schematic: PT~pathdata~color~width~...  or  A~pathdata~color~width~...
       const isStdSch = tokens.length <= 1 && parts.length > 1;
-      const path = isStdSch ? parts[1] ?? '' : tokens[1] ?? '';
+      const path = isStdSch ? (parts[1] ?? "") : (tokens[1] ?? "");
       if (!path.trim()) return [];
       const colorStr = isStdSch ? parts[2] : tokens[2];
       const widthStr = isStdSch ? parts[3] : tokens[3];
       const fillStr = isStdSch ? parts[5] : tokens[5];
       return [
         {
-          kind: 'path',
+          kind: "path",
           path,
           stroke: normalizeColor(colorStr, defaultStroke) ?? defaultStroke,
           strokeWidth: positiveNumber(widthStr, 1),
@@ -518,7 +522,7 @@ function parseShapeLine(
         },
       ];
     }
-    case 'R': {
+    case "R": {
       // Standard schematic: R~x~y~rx~ry~width~height~color~strokeWidth~...~fill
       const isStdSch = tokens.length <= 1 && parts.length > 1;
       const f = isStdSch ? parts : tokens;
@@ -526,12 +530,12 @@ function parseShapeLine(
         number(f[1], 0),
         number(f[2], 0),
         number(f[5], 0),
-        number(f[6], 0)
+        number(f[6], 0),
       );
       if (normalized.width <= 0 || normalized.height <= 0) return [];
       return [
         {
-          kind: 'rect',
+          kind: "rect",
           x: normalized.x,
           y: normalized.y,
           width: normalized.width,
@@ -546,7 +550,7 @@ function parseShapeLine(
         },
       ];
     }
-    case 'E': {
+    case "E": {
       const isStdSch = tokens.length <= 1 && parts.length > 1;
       const f = isStdSch ? parts : tokens;
       const cx = number(f[1], 0);
@@ -556,7 +560,7 @@ function parseShapeLine(
       if (rx <= 0 || ry <= 0) return [];
       return [
         {
-          kind: 'rect',
+          kind: "rect",
           x: cx - rx,
           y: cy - ry,
           width: rx * 2,
@@ -571,15 +575,15 @@ function parseShapeLine(
         },
       ];
     }
-    case 'N': {
+    case "N": {
       // Standard schematic netlabel: N~pinDotX~pinDotY~rotation~color~name~id~anchor~posX~posY~fontFamily~fontSize
       const isStdSch = tokens.length <= 1 && parts.length > 1;
       if (isStdSch) {
-        const text = decodeEasyEdaText(parts[5] ?? '');
+        const text = decodeEasyEdaText(parts[5] ?? "");
         if (!text) return [];
         return [
           {
-            kind: 'text',
+            kind: "text",
             x: number(parts[8] || parts[1], 0),
             y: number(parts[9] || parts[2], 0),
             text,
@@ -587,15 +591,15 @@ function parseShapeLine(
             rotation: number(parts[3], 0),
             fill: normalizeColor(parts[4], defaultStroke) ?? defaultStroke,
             opacity: 0.95,
-            anchor: inferTextAnchor(parts[7] ?? 'start'),
+            anchor: inferTextAnchor(parts[7] ?? "start"),
           },
         ];
       }
-      const text = decodeEasyEdaText(tokens[4] ?? '');
+      const text = decodeEasyEdaText(tokens[4] ?? "");
       if (!text) return [];
       return [
         {
-          kind: 'text',
+          kind: "text",
           x: number(tokens[1], 0),
           y: number(tokens[2], 0),
           text,
@@ -603,22 +607,22 @@ function parseShapeLine(
           rotation: number(tokens[3], 0),
           fill: normalizeColor(tokens[5], defaultStroke) ?? defaultStroke,
           opacity: 0.95,
-          anchor: 'middle',
+          anchor: "middle",
         },
       ];
     }
-    case 'T': {
+    case "T": {
       // Standard schematic T: T~displayFlag~x~y~rotation~color~fontFamily~fontSize~~~~anchor~text~visible~alignment~id~...
       // PCB T: parts[0] = T_..._..._... with underscore tokens
       const isStdSch = tokens.length <= 1 && parts.length > 1;
       if (isStdSch) {
-        const displayFlag = (parts[1] ?? '').toUpperCase();
-        if (displayFlag === 'H' || displayFlag === 'HIDE') return [];
-        const text = decodeEasyEdaText(parts[12] ?? '');
+        const displayFlag = (parts[1] ?? "").toUpperCase();
+        if (displayFlag === "H" || displayFlag === "HIDE") return [];
+        const text = decodeEasyEdaText(parts[12] ?? "");
         if (!text) return [];
         return [
           {
-            kind: 'text',
+            kind: "text",
             x: number(parts[2], 0),
             y: number(parts[3], 0),
             text,
@@ -626,15 +630,15 @@ function parseShapeLine(
             rotation: number(parts[4], 0),
             fill: normalizeColor(parts[5], defaultStroke) ?? defaultStroke,
             opacity: 0.95,
-            anchor: inferTextAnchor(parts[13] ?? 'start'),
+            anchor: inferTextAnchor(parts[13] ?? "start"),
           },
         ];
       }
-      const text = decodeEasyEdaText(tokens[8] ?? '');
+      const text = decodeEasyEdaText(tokens[8] ?? "");
       if (!text) return [];
       return [
         {
-          kind: 'text',
+          kind: "text",
           x: number(tokens[2], 0),
           y: number(tokens[3], 0),
           text,
@@ -642,23 +646,23 @@ function parseShapeLine(
           rotation: number(tokens[4], 0),
           fill: normalizeColor(tokens[5], defaultStroke) ?? defaultStroke,
           opacity: 0.95,
-          anchor: inferTextAnchor(parts[2] ?? 'start'),
+          anchor: inferTextAnchor(parts[2] ?? "start"),
         },
       ];
     }
-    case 'F': {
+    case "F": {
       // Netflag: F~partId~x~y~rotation~id^^pinDot^^markString^^shapes...
       // Segments separated by ^^
-      const segments = line.split('^^');
+      const segments = line.split("^^");
       const results: EasyEdaVisualPrimitive[] = [];
       if (segments.length >= 3) {
         // Mark string segment: name~color~posX~posY~rotation~anchor~visible~fontFamily~fontSize
-        const markParts = (segments[2] ?? '').split('~');
-        const text = decodeEasyEdaText(markParts[0] ?? '');
-        const visible = markParts[6] !== '0';
+        const markParts = (segments[2] ?? "").split("~");
+        const text = decodeEasyEdaText(markParts[0] ?? "");
+        const visible = markParts[6] !== "0";
         if (text && visible) {
           results.push({
-            kind: 'text',
+            kind: "text",
             x: number(markParts[2], number(parts[2], 0)),
             y: number(markParts[3], number(parts[3], 0)),
             text,
@@ -666,13 +670,13 @@ function parseShapeLine(
             rotation: number(markParts[4], 0),
             fill: normalizeColor(markParts[1], defaultStroke) ?? defaultStroke,
             opacity: 0.95,
-            anchor: inferTextAnchor(markParts[5] ?? 'start'),
+            anchor: inferTextAnchor(markParts[5] ?? "start"),
           });
         }
       }
       // Parse embedded shapes (segments after the mark string)
       for (let i = 3; i < segments.length; i++) {
-        const shapeLine = (segments[i] ?? '').trim();
+        const shapeLine = (segments[i] ?? "").trim();
         if (shapeLine) {
           const nested = parseShapeLine(shapeLine, kindHint, unknownPrefixes);
           results.push(...nested);
@@ -680,7 +684,7 @@ function parseShapeLine(
       }
       return results;
     }
-    case 'BE': {
+    case "BE": {
       // Bus entry: BE~rotation~x1~y1~x2~y2~id
       const isStdSch = tokens.length <= 1 && parts.length > 1;
       const f = isStdSch ? parts : tokens;
@@ -691,8 +695,11 @@ function parseShapeLine(
       if (x1 === x2 && y1 === y2) return [];
       return [
         {
-          kind: 'polyline',
-          points: [{ x: x1, y: y1 }, { x: x2, y: y2 }],
+          kind: "polyline",
+          points: [
+            { x: x1, y: y1 },
+            { x: x2, y: y2 },
+          ],
           closed: false,
           stroke: defaultStroke,
           strokeWidth: 1,
@@ -701,7 +708,7 @@ function parseShapeLine(
         },
       ];
     }
-    case 'L': {
+    case "L": {
       // Line: L~x1~y1~x2~y2~color~width~style~fillColor~id
       const isStdSch = tokens.length <= 1 && parts.length > 1;
       const f = isStdSch ? parts : tokens;
@@ -712,8 +719,11 @@ function parseShapeLine(
       if (x1 === x2 && y1 === y2) return [];
       return [
         {
-          kind: 'polyline',
-          points: [{ x: x1, y: y1 }, { x: x2, y: y2 }],
+          kind: "polyline",
+          points: [
+            { x: x1, y: y1 },
+            { x: x2, y: y2 },
+          ],
           closed: false,
           stroke: normalizeColor(f[5], defaultStroke) ?? defaultStroke,
           strokeWidth: positiveNumber(f[6], 1),
@@ -722,7 +732,7 @@ function parseShapeLine(
         },
       ];
     }
-    case 'C': {
+    case "C": {
       // Circle: C~cx~cy~r~color~width~style~fillColor~id
       const isStdSch = tokens.length <= 1 && parts.length > 1;
       const f = isStdSch ? parts : tokens;
@@ -730,7 +740,7 @@ function parseShapeLine(
       if (r <= 0) return [];
       return [
         {
-          kind: 'circle',
+          kind: "circle",
           cx: number(f[1], 0),
           cy: number(f[2], 0),
           r,
@@ -741,12 +751,12 @@ function parseShapeLine(
         },
       ];
     }
-    case 'J': {
+    case "J": {
       const isStdSch = tokens.length <= 1 && parts.length > 1;
       const diameter = positiveNumber(isStdSch ? parts[3] : parts[1], 3);
       return [
         {
-          kind: 'circle',
+          kind: "circle",
           cx: number(isStdSch ? parts[1] : tokens[1], 0),
           cy: number(isStdSch ? parts[2] : tokens[2], 0),
           r: diameter / 2,
@@ -757,14 +767,14 @@ function parseShapeLine(
         },
       ];
     }
-    case 'O': {
+    case "O": {
       const isStdSch = tokens.length <= 1 && parts.length > 1;
       const x = number(isStdSch ? parts[1] : tokens[1], 0);
       const y = number(isStdSch ? parts[2] : tokens[2], 0);
       const size = 3;
       return [
         {
-          kind: 'polyline',
+          kind: "polyline",
           points: [
             { x: x - size, y: y - size },
             { x: x + size, y: y + size },
@@ -776,7 +786,7 @@ function parseShapeLine(
           opacity: 1,
         },
         {
-          kind: 'polyline',
+          kind: "polyline",
           points: [
             { x: x + size, y: y - size },
             { x: x - size, y: y + size },
@@ -789,18 +799,18 @@ function parseShapeLine(
         },
       ];
     }
-    case 'P': {
+    case "P": {
       // Schematic pin: P~show~electricType~spicePin~x~y~rotation~id^^pinDotX~pinDotY^^pathData~color^^name^^number^^dot^^clock
-      const segments = line.split('^^');
+      const segments = line.split("^^");
       const results: EasyEdaVisualPrimitive[] = [];
       // Segment 2: pin path (the visible line connecting component body to pin dot)
       if (segments.length >= 3) {
-        const pathSegParts = (segments[2] ?? '').split('~');
-        const pathData = pathSegParts[0] ?? '';
+        const pathSegParts = (segments[2] ?? "").split("~");
+        const pathData = pathSegParts[0] ?? "";
         const pathColor = normalizeColor(pathSegParts[1], defaultStroke) ?? defaultStroke;
         if (pathData.trim()) {
           results.push({
-            kind: 'path',
+            kind: "path",
             path: pathData,
             stroke: pathColor,
             strokeWidth: 1,
@@ -811,12 +821,12 @@ function parseShapeLine(
       }
       // Segment 1: pin dot (small circle at connection point)
       if (segments.length >= 2) {
-        const dotParts = (segments[1] ?? '').split('~');
+        const dotParts = (segments[1] ?? "").split("~");
         const dotX = number(dotParts[0], NaN);
         const dotY = number(dotParts[1], NaN);
         if (Number.isFinite(dotX) && Number.isFinite(dotY)) {
           results.push({
-            kind: 'circle',
+            kind: "circle",
             cx: dotX,
             cy: dotY,
             r: 1.5,
@@ -829,13 +839,13 @@ function parseShapeLine(
       }
       // Segment 5: NOT dot (small circle indicating inversion)
       if (segments.length >= 6) {
-        const notParts = (segments[5] ?? '').split('~');
-        if (notParts[0] === '1') {
+        const notParts = (segments[5] ?? "").split("~");
+        if (notParts[0] === "1") {
           const notX = number(notParts[1], NaN);
           const notY = number(notParts[2], NaN);
           if (Number.isFinite(notX) && Number.isFinite(notY)) {
             results.push({
-              kind: 'circle',
+              kind: "circle",
               cx: notX,
               cy: notY,
               r: 3,
@@ -849,12 +859,12 @@ function parseShapeLine(
       }
       // Segment 6: clock indicator path
       if (segments.length >= 7) {
-        const clockParts = (segments[6] ?? '').split('~');
-        if (clockParts[0] === '1') {
-          const clockPath = clockParts[1] ?? '';
+        const clockParts = (segments[6] ?? "").split("~");
+        if (clockParts[0] === "1") {
+          const clockPath = clockParts[1] ?? "";
           if (clockPath.trim()) {
             results.push({
-              kind: 'path',
+              kind: "path",
               path: clockPath,
               stroke: defaultStroke,
               strokeWidth: 0.8,
@@ -868,11 +878,11 @@ function parseShapeLine(
     }
     default: {
       if (
-        prefix !== 'LIB' &&
-        prefix !== 'PIN' &&
-        prefix !== 'DIMENSION' &&
-        prefix !== 'I' &&
-        prefix !== 'PIMAGE'
+        prefix !== "LIB" &&
+        prefix !== "PIN" &&
+        prefix !== "DIMENSION" &&
+        prefix !== "I" &&
+        prefix !== "PIMAGE"
       ) {
         unknownPrefixes.add(prefix);
       }
@@ -883,7 +893,7 @@ function parseShapeLine(
 
 function parsePad(tokens: string[], fallbackStroke: string): EasyEdaVisualPrimitive[] {
   // PAD~shape~cx~cy~width~height~layerId~net~number~holeRadius~points~rotation~id~holeLength~holePoints~plated
-  const shape = (tokens[1] ?? '').toUpperCase();
+  const shape = (tokens[1] ?? "").toUpperCase();
   const x = number(tokens[2], 0);
   const y = number(tokens[3], 0);
   const width = Math.abs(number(tokens[4], 0));
@@ -892,17 +902,17 @@ function parsePad(tokens: string[], fallbackStroke: string): EasyEdaVisualPrimit
     return [];
   }
 
-  const layer = tokens[6] ?? '';
+  const layer = tokens[6] ?? "";
   const color = layerColor(layer, fallbackStroke);
   const holeRadius = Math.abs(number(tokens[9], 0));
   const rotation = number(tokens[11], 0);
   const padPrimitives: EasyEdaVisualPrimitive[] = [];
 
-  if (shape === 'POLYGON') {
-    const polygonPoints = parsePoints(tokens[10] ?? '');
+  if (shape === "POLYGON") {
+    const polygonPoints = parsePoints(tokens[10] ?? "");
     if (polygonPoints.length >= 3) {
       padPrimitives.push({
-        kind: 'polyline',
+        kind: "polyline",
         points: polygonPoints,
         closed: true,
         stroke: color,
@@ -915,10 +925,10 @@ function parsePad(tokens: string[], fallbackStroke: string): EasyEdaVisualPrimit
 
   if (padPrimitives.length === 0) {
     const normalized = normalizeRect(x - width / 2, y - height / 2, width, height);
-    const rx = shape === 'RECT' ? 0 : normalized.width / 2;
-    const ry = shape === 'RECT' ? 0 : normalized.height / 2;
+    const rx = shape === "RECT" ? 0 : normalized.width / 2;
+    const ry = shape === "RECT" ? 0 : normalized.height / 2;
     padPrimitives.push({
-      kind: 'rect',
+      kind: "rect",
       x: normalized.x,
       y: normalized.y,
       width: normalized.width,
@@ -935,11 +945,11 @@ function parsePad(tokens: string[], fallbackStroke: string): EasyEdaVisualPrimit
 
   if (holeRadius > 0) {
     padPrimitives.push({
-      kind: 'circle',
+      kind: "circle",
       cx: x,
       cy: y,
       r: holeRadius,
-      stroke: '#2f2b3b',
+      stroke: "#2f2b3b",
       strokeWidth: 0.4,
       fill: BACKGROUND_COLOR,
       opacity: 1,
@@ -949,7 +959,9 @@ function parsePad(tokens: string[], fallbackStroke: string): EasyEdaVisualPrimit
   return padPrimitives;
 }
 
-function parseSvgNodePayload(payload: string | undefined): { layerId: string; pathData: string } | null {
+function parseSvgNodePayload(
+  payload: string | undefined,
+): { layerId: string; pathData: string } | null {
   if (!payload) {
     return null;
   }
@@ -958,8 +970,8 @@ function parseSvgNodePayload(payload: string | undefined): { layerId: string; pa
     const value = JSON.parse(payload) as unknown;
     const record = asRecord(value);
     const attrs = asRecord(record?.attrs);
-    const pathData = typeof attrs?.d === 'string' ? attrs.d : '';
-    const layerId = typeof record?.layerid === 'string' ? record.layerid : '';
+    const pathData = typeof attrs?.d === "string" ? attrs.d : "";
+    const layerId = typeof record?.layerid === "string" ? record.layerid : "";
     if (!pathData) {
       return null;
     }
@@ -985,27 +997,27 @@ function computeBounds(primitives: EasyEdaVisualPrimitive[]): EasyEdaVisualBound
 
   for (const primitive of primitives) {
     switch (primitive.kind) {
-      case 'polyline':
+      case "polyline":
         for (const point of primitive.points) {
           includePoint(point.x, point.y);
         }
         break;
-      case 'path': {
+      case "path": {
         const pathCoords = extractPathCoordinates(primitive.path);
         for (const point of pathCoords) {
           includePoint(point.x, point.y);
         }
         break;
       }
-      case 'circle':
+      case "circle":
         includePoint(primitive.cx - primitive.r, primitive.cy - primitive.r);
         includePoint(primitive.cx + primitive.r, primitive.cy + primitive.r);
         break;
-      case 'rect':
+      case "rect":
         includePoint(primitive.x, primitive.y);
         includePoint(primitive.x + primitive.width, primitive.y + primitive.height);
         break;
-      case 'text': {
+      case "text": {
         includePoint(primitive.x, primitive.y);
         const widthEstimate = primitive.size * Math.max(1, primitive.text.length) * 0.58;
         includePoint(primitive.x + widthEstimate, primitive.y + primitive.size);
@@ -1014,7 +1026,12 @@ function computeBounds(primitives: EasyEdaVisualPrimitive[]): EasyEdaVisualBound
     }
   }
 
-  if (!Number.isFinite(minX) || !Number.isFinite(minY) || !Number.isFinite(maxX) || !Number.isFinite(maxY)) {
+  if (
+    !Number.isFinite(minX) ||
+    !Number.isFinite(minY) ||
+    !Number.isFinite(maxX) ||
+    !Number.isFinite(maxY)
+  ) {
     return null;
   }
 
@@ -1041,59 +1058,59 @@ function extractPathCoordinates(path: string): Point[] {
   // Tokenize: split into commands and numbers
   const tokenRegex = /([MLHVCSQTAZmlhvcsqtaz])|(-?\d+(?:\.\d+)?)/g;
   let match: RegExpExecArray | null;
-  const tokenList: Array<{ type: 'cmd'; value: string } | { type: 'num'; value: number }> = [];
+  const tokenList: Array<{ type: "cmd"; value: string } | { type: "num"; value: number }> = [];
   while ((match = tokenRegex.exec(path)) !== null) {
     if (match[1]) {
-      tokenList.push({ type: 'cmd', value: match[1] });
+      tokenList.push({ type: "cmd", value: match[1] });
     } else if (match[2]) {
       const n = parseFloat(match[2]);
-      if (Number.isFinite(n)) tokenList.push({ type: 'num', value: n });
+      if (Number.isFinite(n)) tokenList.push({ type: "num", value: n });
     }
   }
 
   let i = 0;
-  let cmd = '';
+  let cmd = "";
   while (i < tokenList.length) {
     const token = tokenList[i];
-    if (token.type === 'cmd') {
+    if (token.type === "cmd") {
       cmd = token.value;
       i++;
       continue;
     }
     const nums: number[] = [];
-    while (i < tokenList.length && tokenList[i].type === 'num') {
-      nums.push((tokenList[i] as { type: 'num'; value: number }).value);
+    while (i < tokenList.length && tokenList[i].type === "num") {
+      nums.push((tokenList[i] as { type: "num"; value: number }).value);
       i++;
     }
     const upper = cmd.toUpperCase();
     switch (upper) {
-      case 'M':
-      case 'L':
-      case 'T':
+      case "M":
+      case "L":
+      case "T":
         for (let j = 0; j + 1 < nums.length; j += 2) {
           points.push({ x: nums[j], y: nums[j + 1] });
         }
         break;
-      case 'H':
+      case "H":
         for (const n of nums) points.push({ x: n, y: 0 });
         break;
-      case 'V':
+      case "V":
         for (const n of nums) points.push({ x: 0, y: n });
         break;
-      case 'C':
+      case "C":
         // C x1 y1 x2 y2 x y — take endpoint (every 6 nums)
         for (let j = 0; j + 5 < nums.length; j += 6) {
           points.push({ x: nums[j + 4], y: nums[j + 5] });
         }
         break;
-      case 'S':
-      case 'Q':
+      case "S":
+      case "Q":
         // S/Q x1 y1 x y — take endpoint (every 4 nums)
         for (let j = 0; j + 3 < nums.length; j += 4) {
           points.push({ x: nums[j + 2], y: nums[j + 3] });
         }
         break;
-      case 'A':
+      case "A":
         // A rx ry xrot largeArc sweep x y — skip first 5, take last 2
         for (let j = 0; j + 6 < nums.length; j += 7) {
           points.push({ x: nums[j + 5], y: nums[j + 6] });
@@ -1116,9 +1133,7 @@ function parsePoints(value: string): Point[] {
 function extractNumbers(value: string): number[] {
   const matches = value.match(/-?\d+(?:\.\d+)?/g);
   if (!matches) return [];
-  return matches
-    .map((entry) => Number.parseFloat(entry))
-    .filter((entry) => Number.isFinite(entry));
+  return matches.map((entry) => Number.parseFloat(entry)).filter((entry) => Number.isFinite(entry));
 }
 
 function normalizeRect(x: number, y: number, width: number, height: number) {
@@ -1139,36 +1154,33 @@ function layerColor(layerId: string, fallback: string): string {
 
 function inferTextAnchor(rawValue: string): TextAnchor {
   const normalized = rawValue.trim().toLowerCase();
-  if (normalized === 'middle' || normalized === 'center') return 'middle';
-  if (normalized === 'end' || normalized === 'right') return 'end';
-  return 'start';
+  if (normalized === "middle" || normalized === "center") return "middle";
+  if (normalized === "end" || normalized === "right") return "end";
+  return "start";
 }
-
 
 function decodeEasyEdaText(value: string): string {
   return value
-    .replace(/\\n/g, '\n')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&amp;/g, '&')
+    .replace(/\\n/g, "\n")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&")
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'");
 }
 
 function normalizeColor(value: string | undefined, fallback: string | null): string | null {
-  const trimmed = (value ?? '').trim();
+  const trimmed = (value ?? "").trim();
   if (!trimmed) return fallback;
-  if (trimmed.toLowerCase() === 'none' || trimmed.toLowerCase() === 'null') return null;
+  if (trimmed.toLowerCase() === "none" || trimmed.toLowerCase() === "null") return null;
   if (/^#[0-9a-f]{3,8}$/i.test(trimmed)) return isDarkColor(trimmed) ? fallback : trimmed;
   if (/^(rgba?|hsla?)\(/i.test(trimmed)) return trimmed;
   return fallback;
 }
 
 function isDarkColor(hex: string): boolean {
-  const stripped = hex.replace('#', '');
-  const full = stripped.length <= 4
-    ? [...stripped].map((c) => c + c).join('')
-    : stripped;
+  const stripped = hex.replace("#", "");
+  const full = stripped.length <= 4 ? [...stripped].map((c) => c + c).join("") : stripped;
   const r = parseInt(full.slice(0, 2), 16);
   const g = parseInt(full.slice(2, 4), 16);
   const b = parseInt(full.slice(4, 6), 16);
@@ -1177,7 +1189,7 @@ function isDarkColor(hex: string): boolean {
 }
 
 function number(value: string | undefined, fallback: number): number {
-  const parsed = Number.parseFloat(value ?? '');
+  const parsed = Number.parseFloat(value ?? "");
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
@@ -1187,7 +1199,7 @@ function positiveNumber(value: string | undefined, fallback: number): number {
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
     return null;
   }
   return value as Record<string, unknown>;

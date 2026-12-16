@@ -1,5 +1,5 @@
-import { NextRequest, NextResponse } from "next/server"
-import { findCertificate, normalizeCode } from "@/lib/certificates"
+import { NextRequest, NextResponse } from "next/server";
+import { findCertificate, normalizeCode } from "@/lib/certificates";
 
 /**
  * GET /api/certificate/verify?id=CODE
@@ -10,17 +10,17 @@ import { findCertificate, normalizeCode } from "@/lib/certificates"
  * whom — never the recipient's email or PDF.
  */
 export async function GET(request: NextRequest) {
-  const raw = request.nextUrl.searchParams.get("id") ?? ""
-  const code = normalizeCode(raw)
+  const raw = request.nextUrl.searchParams.get("id") ?? "";
+  const code = normalizeCode(raw);
 
   if (!code) {
-    return NextResponse.json({ error: "Missing id" }, { status: 400 })
+    return NextResponse.json({ error: "Missing id" }, { status: 400 });
   }
 
   try {
-    const certificate = await findCertificate(code)
+    const certificate = await findCertificate(code);
     if (!certificate) {
-      return NextResponse.json({ valid: false, code })
+      return NextResponse.json({ valid: false, code });
     }
     return NextResponse.json({
       valid: true,
@@ -30,11 +30,8 @@ export async function GET(request: NextRequest) {
       // Only whether a file exists; the stored URL is signed and short-lived,
       // so downloads go through /api/certificate/download instead.
       hasPdf: Boolean(certificate.pdfUrl),
-    })
+    });
   } catch {
-    return NextResponse.json(
-      { error: "Verification is temporarily unavailable" },
-      { status: 503 },
-    )
+    return NextResponse.json({ error: "Verification is temporarily unavailable" }, { status: 503 });
   }
 }

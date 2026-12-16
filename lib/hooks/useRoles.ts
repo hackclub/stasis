@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from "react";
 
 export enum Role {
   ADMIN = "ADMIN",
@@ -55,7 +55,7 @@ export function useRoles(): UseRolesReturn {
   useEffect(() => {
     async function fetchRoles() {
       try {
-        const res = await fetch('/api/user/roles');
+        const res = await fetch("/api/user/roles");
         if (res.ok) {
           const data = await res.json();
           setRoles(data.roles as Role[]);
@@ -70,15 +70,12 @@ export function useRoles(): UseRolesReturn {
     fetchRoles();
   }, []);
 
-  const hasRole = useCallback(
-    (role: Role): boolean => roles.includes(role),
-    [roles]
-  );
+  const hasRole = useCallback((role: Role): boolean => roles.includes(role), [roles]);
 
   const hasPermission = useCallback(
     (permission: Permission): boolean =>
       roles.some((role) => ROLE_PERMISSIONS[role]?.includes(permission)),
-    [roles]
+    [roles],
   );
 
   return { roles, isLoading, hasRole, hasPermission };

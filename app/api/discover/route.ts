@@ -40,12 +40,13 @@ export async function GET(request: NextRequest) {
   const limitParam = parseInt(searchParams.get("limit") || "", 10);
   const limit = Math.min(
     Number.isNaN(limitParam) || limitParam < 1 ? DEFAULT_LIMIT : limitParam,
-    MAX_LIMIT
+    MAX_LIMIT,
   );
   const sortParam = searchParams.get("sort") as DiscoverSort | null;
   const sort: DiscoverSort = sortParam && SORTS.includes(sortParam) ? sortParam : "top";
   const statusParam = searchParams.get("status") as DiscoverStatus | null;
-  const status: DiscoverStatus = statusParam && STATUSES.includes(statusParam) ? statusParam : "all";
+  const status: DiscoverStatus =
+    statusParam && STATUSES.includes(statusParam) ? statusParam : "all";
   const badgeParam = searchParams.get("badge") as BadgeType | null;
   const badge = badgeParam && VALID_BADGE_TYPES.includes(badgeParam) ? badgeParam : null;
 
@@ -160,21 +161,23 @@ export async function GET(request: NextRequest) {
       name: slackDisplayName || p.user.name,
     };
 
-    return [{
-      id: p.id,
-      title: p.title,
-      description: p.description,
-      coverImage: p.coverImage,
-      images: allImages,
-      tags: p.tags,
-      designStatus: p.designStatus,
-      buildStatus: p.buildStatus,
-      user: displayUser,
-      kudosCount: p._count.kudos,
-      sessionCount: p._count.workSessions,
-      lastActivity: p.workSessions[0]?.createdAt ?? p.updatedAt,
-      hasGivenKudos: userId ? (p.kudos as { id: string }[]).length > 0 : false,
-    }];
+    return [
+      {
+        id: p.id,
+        title: p.title,
+        description: p.description,
+        coverImage: p.coverImage,
+        images: allImages,
+        tags: p.tags,
+        designStatus: p.designStatus,
+        buildStatus: p.buildStatus,
+        user: displayUser,
+        kudosCount: p._count.kudos,
+        sessionCount: p._count.workSessions,
+        lastActivity: p.workSessions[0]?.createdAt ?? p.updatedAt,
+        hasGivenKudos: userId ? (p.kudos as { id: string }[]).length > 0 : false,
+      },
+    ];
   });
 
   return NextResponse.json({

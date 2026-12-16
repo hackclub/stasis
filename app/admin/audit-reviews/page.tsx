@@ -1,21 +1,21 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useCallback } from 'react';
-import Link from 'next/link';
-import { getTierById } from '@/lib/tiers';
+import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
+import { getTierById } from "@/lib/tiers";
 
 const TIER_COLORS: Record<number, string> = {
-  1: 'bg-gray-200 text-gray-800',
-  2: 'bg-green-200 text-green-800',
-  3: 'bg-blue-200 text-blue-800',
-  4: 'bg-purple-200 text-purple-800',
-  5: 'bg-orange-200 text-orange-800',
+  1: "bg-gray-200 text-gray-800",
+  2: "bg-green-200 text-green-800",
+  3: "bg-blue-200 text-blue-800",
+  4: "bg-purple-200 text-purple-800",
+  5: "bg-orange-200 text-orange-800",
 };
 
 const RESULT_COLORS: Record<string, string> = {
-  APPROVED: 'bg-green-200 text-green-800',
-  RETURNED: 'bg-orange-200 text-orange-800',
-  REJECTED: 'bg-red-200 text-red-800',
+  APPROVED: "bg-green-200 text-green-800",
+  RETURNED: "bg-orange-200 text-orange-800",
+  REJECTED: "bg-red-200 text-red-800",
 };
 
 interface Reviewer {
@@ -26,7 +26,7 @@ interface Reviewer {
 
 interface ReviewItem {
   id: string;
-  source?: 'project_review_action' | 'submission_review';
+  source?: "project_review_action" | "submission_review";
   result: string;
   feedback: string;
   reason: string | null;
@@ -77,13 +77,13 @@ export default function AuditReviewsPage() {
   const [reviewers, setReviewers] = useState<Reviewer[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const [reviewerFilter, setReviewerFilter] = useState('');
-  const [resultFilter, setResultFilter] = useState('');
-  const [stageFilter, setStageFilter] = useState('');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
-  const [searchInput, setSearchInput] = useState('');
-  const [search, setSearch] = useState('');
+  const [reviewerFilter, setReviewerFilter] = useState("");
+  const [resultFilter, setResultFilter] = useState("");
+  const [stageFilter, setStageFilter] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
   const [zeroGrant, setZeroGrant] = useState(false);
   const [page, setPage] = useState(1);
 
@@ -91,14 +91,14 @@ export default function AuditReviewsPage() {
     setLoading(true);
     try {
       const params = new URLSearchParams();
-      params.set('page', page.toString());
-      if (reviewerFilter) params.set('reviewer', reviewerFilter);
-      if (resultFilter) params.set('result', resultFilter);
-      if (stageFilter) params.set('stage', stageFilter);
-      if (startDate) params.set('startDate', startDate);
-      if (endDate) params.set('endDate', endDate);
-      if (search) params.set('search', search);
-      if (zeroGrant) params.set('zeroGrant', 'true');
+      params.set("page", page.toString());
+      if (reviewerFilter) params.set("reviewer", reviewerFilter);
+      if (resultFilter) params.set("result", resultFilter);
+      if (stageFilter) params.set("stage", stageFilter);
+      if (startDate) params.set("startDate", startDate);
+      if (endDate) params.set("endDate", endDate);
+      if (search) params.set("search", search);
+      if (zeroGrant) params.set("zeroGrant", "true");
 
       const res = await fetch(`/api/admin/audit-reviews?${params}`);
       if (res.ok) {
@@ -108,7 +108,7 @@ export default function AuditReviewsPage() {
         setReviewers(data.reviewers);
       }
     } catch (error) {
-      console.error('Failed to fetch reviews:', error);
+      console.error("Failed to fetch reviews:", error);
     } finally {
       setLoading(false);
     }
@@ -124,7 +124,8 @@ export default function AuditReviewsPage() {
     setPage(1);
   };
 
-  const hasFilters = reviewerFilter || resultFilter || stageFilter || startDate || endDate || search || zeroGrant;
+  const hasFilters =
+    reviewerFilter || resultFilter || stageFilter || startDate || endDate || search || zeroGrant;
 
   return (
     <>
@@ -134,45 +135,54 @@ export default function AuditReviewsPage() {
         <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
           <div className="flex gap-2 flex-wrap">
             {/* Result filters */}
-            {['', 'APPROVED', 'RETURNED', 'REJECTED'].map((val) => (
+            {["", "APPROVED", "RETURNED", "REJECTED"].map((val) => (
               <button
                 key={val}
-                onClick={() => { setResultFilter(val); setPage(1); }}
+                onClick={() => {
+                  setResultFilter(val);
+                  setPage(1);
+                }}
                 className={`px-3 py-1.5 text-xs uppercase tracking-wider border cursor-pointer ${
                   resultFilter === val
-                    ? 'border-orange-500 text-orange-500 bg-orange-500/10'
-                    : 'border-cream-500/20 text-cream-50 hover:border-orange-500'
+                    ? "border-orange-500 text-orange-500 bg-orange-500/10"
+                    : "border-cream-500/20 text-cream-50 hover:border-orange-500"
                 }`}
               >
-                {val || 'All'}
+                {val || "All"}
               </button>
             ))}
 
             <span className="border-l border-cream-500/20 mx-1" />
 
             {/* Stage filters */}
-            {['', 'DESIGN', 'BUILD'].map((val) => (
+            {["", "DESIGN", "BUILD"].map((val) => (
               <button
                 key={`stage-${val}`}
-                onClick={() => { setStageFilter(val); setPage(1); }}
+                onClick={() => {
+                  setStageFilter(val);
+                  setPage(1);
+                }}
                 className={`px-3 py-1.5 text-xs uppercase tracking-wider border cursor-pointer ${
                   stageFilter === val
-                    ? 'border-orange-500 text-orange-500 bg-orange-500/10'
-                    : 'border-cream-500/20 text-cream-50 hover:border-orange-500'
+                    ? "border-orange-500 text-orange-500 bg-orange-500/10"
+                    : "border-cream-500/20 text-cream-50 hover:border-orange-500"
                 }`}
               >
-                {val || 'All Stages'}
+                {val || "All Stages"}
               </button>
             ))}
 
             <span className="border-l border-cream-500/20 mx-1" />
 
             <button
-              onClick={() => { setZeroGrant(!zeroGrant); setPage(1); }}
+              onClick={() => {
+                setZeroGrant(!zeroGrant);
+                setPage(1);
+              }}
               className={`px-3 py-1.5 text-xs uppercase tracking-wider border cursor-pointer ${
                 zeroGrant
-                  ? 'border-orange-500 text-orange-500 bg-orange-500/10'
-                  : 'border-cream-500/20 text-cream-50 hover:border-orange-500'
+                  ? "border-orange-500 text-orange-500 bg-orange-500/10"
+                  : "border-cream-500/20 text-cream-50 hover:border-orange-500"
               }`}
             >
               $0 Grant
@@ -180,7 +190,7 @@ export default function AuditReviewsPage() {
           </div>
 
           <p className="text-cream-50 text-sm uppercase">
-            {pagination?.total ?? 0} review{(pagination?.total ?? 0) !== 1 ? 's' : ''}
+            {pagination?.total ?? 0} review{(pagination?.total ?? 0) !== 1 ? "s" : ""}
           </p>
         </div>
 
@@ -188,7 +198,10 @@ export default function AuditReviewsPage() {
         <div className="flex flex-col sm:flex-row gap-3 flex-wrap">
           <select
             value={reviewerFilter}
-            onChange={(e) => { setReviewerFilter(e.target.value); setPage(1); }}
+            onChange={(e) => {
+              setReviewerFilter(e.target.value);
+              setPage(1);
+            }}
             className="bg-brown-800 border-2 border-cream-500/20 px-4 py-2 text-cream-50 focus:border-orange-500 focus:outline-none text-sm"
           >
             <option value="">All Reviewers</option>
@@ -201,13 +214,19 @@ export default function AuditReviewsPage() {
           <input
             type="date"
             value={startDate}
-            onChange={(e) => { setStartDate(e.target.value); setPage(1); }}
+            onChange={(e) => {
+              setStartDate(e.target.value);
+              setPage(1);
+            }}
             className="bg-brown-800 border-2 border-cream-500/20 px-4 py-2 text-cream-50 focus:border-orange-500 focus:outline-none text-sm"
           />
           <input
             type="date"
             value={endDate}
-            onChange={(e) => { setEndDate(e.target.value); setPage(1); }}
+            onChange={(e) => {
+              setEndDate(e.target.value);
+              setPage(1);
+            }}
             className="bg-brown-800 border-2 border-cream-500/20 px-4 py-2 text-cream-50 focus:border-orange-500 focus:outline-none text-sm"
           />
           <form onSubmit={handleSearch} className="flex gap-2">
@@ -228,13 +247,13 @@ export default function AuditReviewsPage() {
           {hasFilters && (
             <button
               onClick={() => {
-                setReviewerFilter('');
-                setResultFilter('');
-                setStageFilter('');
-                setStartDate('');
-                setEndDate('');
-                setSearch('');
-                setSearchInput('');
+                setReviewerFilter("");
+                setResultFilter("");
+                setStageFilter("");
+                setStartDate("");
+                setEndDate("");
+                setSearch("");
+                setSearchInput("");
                 setZeroGrant(false);
                 setPage(1);
               }}
@@ -266,7 +285,7 @@ export default function AuditReviewsPage() {
                   key={review.id}
                   href={`/admin/audit-reviews/${review.project.id}`}
                   className={`block bg-brown-800 border-2 border-cream-500/20 p-4 hover:border-orange-500 transition-colors ${
-                    review.invalidated ? 'opacity-50' : ''
+                    review.invalidated ? "opacity-50" : ""
                   }`}
                 >
                   {/* Header row */}
@@ -276,15 +295,21 @@ export default function AuditReviewsPage() {
                         <img src={review.reviewer.image} alt="" className="w-6 h-6 rounded-full" />
                       )}
                       <span className="text-cream-50 text-sm font-medium">
-                        {review.reviewer.name || 'Unknown'}
+                        {review.reviewer.name || "Unknown"}
                       </span>
                     </div>
-                    <span className={`text-xs uppercase px-2 py-0.5 ${RESULT_COLORS[review.result] || ''}`}>
+                    <span
+                      className={`text-xs uppercase px-2 py-0.5 ${RESULT_COLORS[review.result] || ""}`}
+                    >
                       {review.result}
                     </span>
-                    <span className={`text-xs uppercase px-2 py-0.5 ${
-                      review.stage === 'DESIGN' ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800'
-                    }`}>
+                    <span
+                      className={`text-xs uppercase px-2 py-0.5 ${
+                        review.stage === "DESIGN"
+                          ? "bg-blue-100 text-blue-800"
+                          : "bg-green-100 text-green-800"
+                      }`}
+                    >
                       {review.stage}
                     </span>
                     {review.isFirstPass ? (
@@ -294,10 +319,14 @@ export default function AuditReviewsPage() {
                       >
                         First-pass
                       </span>
-                    ) : review.isAdminReview && (
-                      <span className="text-xs uppercase px-2 py-0.5 bg-purple-100 text-purple-800">Admin</span>
+                    ) : (
+                      review.isAdminReview && (
+                        <span className="text-xs uppercase px-2 py-0.5 bg-purple-100 text-purple-800">
+                          Admin
+                        </span>
+                      )
                     )}
-                    {review.source === 'submission_review' && !review.isFirstPass && (
+                    {review.source === "submission_review" && !review.isFirstPass && (
                       <span
                         className="text-xs uppercase px-2 py-0.5 bg-indigo-100 text-indigo-800"
                         title="Admin review recorded against the submission"
@@ -306,7 +335,9 @@ export default function AuditReviewsPage() {
                       </span>
                     )}
                     {review.invalidated && (
-                      <span className="text-xs uppercase px-2 py-0.5 bg-red-100 text-red-800">Invalidated</span>
+                      <span className="text-xs uppercase px-2 py-0.5 bg-red-100 text-red-800">
+                        Invalidated
+                      </span>
                     )}
                     {review.project.deletedAt && (
                       <span
@@ -317,12 +348,12 @@ export default function AuditReviewsPage() {
                       </span>
                     )}
                     <span className="text-cream-50 text-xs ml-auto">
-                      {new Date(review.createdAt).toLocaleString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit',
+                      {new Date(review.createdAt).toLocaleString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
                       })}
                     </span>
                   </div>
@@ -338,16 +369,18 @@ export default function AuditReviewsPage() {
                     )}
                     <span className="text-cream-50 font-medium">{review.project.title}</span>
                     <span className="text-cream-200">by</span>
-                    <span className="text-cream-50">{review.project.author.name || 'Unknown'}</span>
+                    <span className="text-cream-50">{review.project.author.name || "Unknown"}</span>
                     {tierInfo && (
-                      <span className={`text-xs px-2 py-0.5 ${TIER_COLORS[tierInfo.id] || ''}`}>
+                      <span className={`text-xs px-2 py-0.5 ${TIER_COLORS[tierInfo.id] || ""}`}>
                         T{tierInfo.id} ({tierInfo.bits}b)
                       </span>
                     )}
                     <span className="text-cream-50">{review.project.totalHours}h</span>
                     <span className="text-cream-50">${review.project.bomCost.toFixed(2)} BOM</span>
                     {review.project.costPerHour > 0 && (
-                      <span className="text-cream-50">${review.project.costPerHour.toFixed(2)}/h</span>
+                      <span className="text-cream-50">
+                        ${review.project.costPerHour.toFixed(2)}/h
+                      </span>
                     )}
                     {review.project.bitsPerHour !== null && (
                       <span className="text-orange-500">{review.project.bitsPerHour} bits/h</span>
@@ -364,7 +397,9 @@ export default function AuditReviewsPage() {
                   {review.reason && (
                     <div className="mb-2">
                       <span className="text-cream-200 text-xs uppercase">Internal: </span>
-                      <span className="text-cream-200 text-sm whitespace-pre-wrap">{review.reason}</span>
+                      <span className="text-cream-200 text-sm whitespace-pre-wrap">
+                        {review.reason}
+                      </span>
                     </div>
                   )}
 
@@ -372,12 +407,18 @@ export default function AuditReviewsPage() {
                   {review.submissionNotes && (
                     <div className="mb-2">
                       <span className="text-cream-200 text-xs uppercase">Submission notes: </span>
-                      <span className="text-cream-200 text-sm whitespace-pre-wrap">{review.submissionNotes}</span>
+                      <span className="text-cream-200 text-sm whitespace-pre-wrap">
+                        {review.submissionNotes}
+                      </span>
                     </div>
                   )}
 
                   {/* Frozen snapshot at review time */}
-                  {(review.frozenWorkUnits !== null || review.frozenTier !== null || review.frozenFundingAmount !== null || review.frozenEntryCount !== null || review.frozenReviewerNote) && (
+                  {(review.frozenWorkUnits !== null ||
+                    review.frozenTier !== null ||
+                    review.frozenFundingAmount !== null ||
+                    review.frozenEntryCount !== null ||
+                    review.frozenReviewerNote) && (
                     <div className="flex gap-2 flex-wrap mb-2">
                       {review.frozenWorkUnits !== null && (
                         <span className="text-xs px-2 py-0.5 bg-brown-900 text-cream-200">
@@ -400,7 +441,10 @@ export default function AuditReviewsPage() {
                         </span>
                       )}
                       {review.frozenReviewerNote && (
-                        <span className="text-xs px-2 py-0.5 bg-brown-900 text-cream-200" title={review.frozenReviewerNote}>
+                        <span
+                          className="text-xs px-2 py-0.5 bg-brown-900 text-cream-200"
+                          title={review.frozenReviewerNote}
+                        >
                           Reviewer note snapshot
                         </span>
                       )}
@@ -408,7 +452,10 @@ export default function AuditReviewsPage() {
                   )}
 
                   {/* Overrides */}
-                  {(review.tierOverride !== null || review.grantOverride !== null || review.workUnitsOverride !== null || review.categoryOverride) && (
+                  {(review.tierOverride !== null ||
+                    review.grantOverride !== null ||
+                    review.workUnitsOverride !== null ||
+                    review.categoryOverride) && (
                     <div className="flex gap-2 flex-wrap">
                       {review.tierOverride !== null && (
                         <span className="text-xs px-2 py-0.5 bg-yellow-100 text-yellow-800">
@@ -436,11 +483,18 @@ export default function AuditReviewsPage() {
                   {(review.preReviewed || review.paidAt) && (
                     <div className="flex gap-2 flex-wrap mt-2">
                       {review.preReviewed && (
-                        <span className="text-xs px-2 py-0.5 bg-blue-100 text-blue-800">Pre-reviewed</span>
+                        <span className="text-xs px-2 py-0.5 bg-blue-100 text-blue-800">
+                          Pre-reviewed
+                        </span>
                       )}
                       {review.paidAt && (
                         <span className="text-xs px-2 py-0.5 bg-green-100 text-green-800">
-                          Paid {new Date(review.paidAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                          Paid{" "}
+                          {new Date(review.paidAt).toLocaleDateString("en-US", {
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                          })}
                         </span>
                       )}
                     </div>

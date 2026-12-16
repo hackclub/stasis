@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { useToast } from '@/app/components/Toast';
+import { useState } from "react";
+import { useToast } from "@/app/components/Toast";
 
 interface CopyableFieldProps {
   label: string;
@@ -19,12 +19,12 @@ export default function CopyableField({
   label,
   value,
   toastLabel,
-  className = '',
+  className = "",
 }: Readonly<CopyableFieldProps>) {
   const [flashing, setFlashing] = useState(false);
   const { showToast } = useToast();
 
-  const display = value ?? '—';
+  const display = value ?? "—";
   const canCopy = !!value;
 
   const handleCopy = async () => {
@@ -38,27 +38,29 @@ export default function CopyableField({
         setFlashing(true);
         setTimeout(() => setFlashing(false), 500);
       });
-      showToast(`${toastLabel ?? label} copied`, { variant: 'success', durationMs: 2000 });
+      showToast(`${toastLabel ?? label} copied`, { variant: "success", durationMs: 2000 });
     } catch {
-      showToast('Copy failed', { variant: 'error' });
+      showToast("Copy failed", { variant: "error" });
     }
   };
 
   // Hover bg uses cream/5 normally; flash uses orange/25 with !important-equivalent
   // ordering so it stays visible even while hovered.
-  const baseBg = canCopy ? 'hover:bg-cream-500/5' : '';
-  const flashBg = flashing ? '!bg-orange-500/25 !border-orange-500/60' : '';
+  const baseBg = canCopy ? "hover:bg-cream-500/5" : "";
+  const flashBg = flashing ? "!bg-orange-500/25 !border-orange-500/60" : "";
 
   return (
     <button
       type="button"
       onClick={handleCopy}
       disabled={!canCopy}
-      className={`group w-full text-left flex items-center gap-2 border border-transparent px-2 py-1.5 -mx-2 transition-colors ${canCopy ? 'cursor-pointer hover:border-cream-500/20' : 'cursor-default'} ${baseBg} ${flashBg} ${className}`}
+      className={`group w-full text-left flex items-center gap-2 border border-transparent px-2 py-1.5 -mx-2 transition-colors ${canCopy ? "cursor-pointer hover:border-cream-500/20" : "cursor-default"} ${baseBg} ${flashBg} ${className}`}
     >
       <span className="flex flex-col gap-0.5 min-w-0 flex-1">
         <span className="text-cream-200 text-xs uppercase tracking-wide">{label}</span>
-        <span className={`text-sm break-all ${canCopy ? 'text-cream-50' : 'text-cream-500'}`}>{display}</span>
+        <span className={`text-sm break-all ${canCopy ? "text-cream-50" : "text-cream-500"}`}>
+          {display}
+        </span>
       </span>
       {canCopy && (
         <svg

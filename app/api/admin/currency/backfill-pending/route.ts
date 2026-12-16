@@ -1,9 +1,9 @@
-import { NextResponse } from "next/server"
-import prisma from "@/lib/prisma"
-import { requirePermission } from "@/lib/admin-auth"
-import { Permission } from "@/lib/permissions"
-import { appendLedgerEntry, CurrencyTransactionType } from "@/lib/currency"
-import { getTierBits, getTierById } from "@/lib/tiers"
+import { NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import { requirePermission } from "@/lib/admin-auth";
+import { Permission } from "@/lib/permissions";
+import { appendLedgerEntry, CurrencyTransactionType } from "@/lib/currency";
+import { getTierBits, getTierById } from "@/lib/tiers";
 
 /**
  * POST /api/admin/currency/backfill-pending
@@ -15,11 +15,11 @@ import { getTierBits, getTierById } from "@/lib/tiers"
  * Dry-run by default — pass { "commit": true } in the body to actually write.
  */
 export async function POST(request: Request) {
-  const authCheck = await requirePermission(Permission.MANAGE_CURRENCY)
-  if (authCheck.error) return authCheck.error
+  const authCheck = await requirePermission(Permission.MANAGE_CURRENCY);
+  if (authCheck.error) return authCheck.error;
 
-  const body = await request.json().catch(() => ({}))
-  const commit = body.commit === true
+  const body = await request.json().catch(() => ({}));
+  const commit = body.commit === true;
 
   // Find projects with approved designs + a tier, that are currently in build stage
   const projects = await prisma.project.findMany({
@@ -38,28 +38,28 @@ export async function POST(request: Request) {
         select: { grantAmount: true, reviewerId: true, createdAt: true },
       },
     },
-  })
+  });
 
   // Filter to those with no existing DESIGN_APPROVED ledger entry
-  const projectIds = projects.map((p) => p.id)
+  const projectIds = projects.map((p) => p.id);
   const existing = await prisma.currencyTransaction.groupBy({
     by: ["projectId"],
     where: {
       projectId: { in: projectIds },
       type: "DESIGN_APPROVED",
     },
-  })
-  const existingSet = new Set(existing.map((e) => e.projectId))
+  });
+  const existingSet = new Set(existing.map((e) => e.projectId));
 
   const toBackfill = projects.filter(
-    (p) => !existingSet.has(p.id) && p.reviewActions.length > 0 && p.tier !== null
-  )
+    (p) => !existingSet.has(p.id) && p.reviewActions.length > 0 && p.tier !== null,
+  );
 
   if (!commit) {
     const preview = toBackfill.map((p) => {
-      const tierBits = getTierBits(p.tier!)
-      const bomCost = Math.round(p.reviewActions[0].grantAmount ?? 0)
-      const pendingBits = Math.max(0, tierBits - bomCost)
+      const tierBits = getTierBits(p.tier!);
+      const bomCost = Math.round(p.reviewActions[0].grantAmount ?? 0);
+      const pendingBits = Math.max(0, tierBits - bomCost);
       return {
         projectId: p.id,
         userId: p.userId,
@@ -67,26 +67,26 @@ export async function POST(request: Request) {
         tierBits,
         bomCost,
         pendingBits,
-      }
-    })
+      };
+    });
     return NextResponse.json({
       dryRun: true,
       count: preview.length,
       projects: preview,
-    })
+    });
   }
 
   // Commit — run each backfill in its own transaction for safety
-  const results: { projectId: string; pendingBits: number }[] = []
+  const results: { projectId: string; pendingBits: number }[] = [];
 
   for (const p of toBackfill) {
-    const tierBits = getTierBits(p.tier!)
-    const bomCost = Math.round(p.reviewActions[0].grantAmount ?? 0)
-    const pendingBits = Math.max(0, tierBits - bomCost)
+    const tierBits = getTierBits(p.tier!);
+    const bomCost = Math.round(p.reviewActions[0].grantAmount ?? 0);
+    const pendingBits = Math.max(0, tierBits - bomCost);
 
-    if (pendingBits <= 0) continue
+    if (pendingBits <= 0) continue;
 
-    const tierName = getTierById(p.tier!)!.name
+    const tierName = getTierById(p.tier!)!.name;
 
     await prisma.$transaction(async (tx) => {
       await appendLedgerEntry(tx, {
@@ -95,15 +95,15 @@ export async function POST(request: Request) {
         amount: pendingBits,
         type: CurrencyTransactionType.DESIGN_APPROVED,
         note: `Backfill — Design approved — ${tierName} (${tierBits} − ${bomCost} BOM = ${pendingBits} pending bits)`,
-      })
-    })
+      });
+    });
 
-    results.push({ projectId: p.id, pendingBits })
+    results.push({ projectId: p.id, pendingBits });
   }
 
   return NextResponse.json({
     dryRun: false,
     backfilled: results.length,
     results,
-  })
+  });
 }

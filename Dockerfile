@@ -1,28 +1,35 @@
-FROM node:22-alpine AS base
+# syntax=docker/dockerfile:1
 
+FROM dhi.io/bun:1-alpine-dev AS base
+WORKDIR /app
+
+# Shared Bun install command. Bun's install cache can retain a truncated
+# tarball across builds; retry once against a cleaned cache so a poisoned entry
+# costs one slow build. Prisma's platform detection doesn't recognize DHI's
+# os-release as Alpine, so explicitly download the musl schema engine.
 # Install dependencies only when needed
 FROM base AS deps
 RUN apk add --no-cache libc6-compat
-WORKDIR /app
-
-# Install dependencies based on the preferred package manager
-COPY package.json yarn.lock* ./
-# BuildKit cache mounts persist across builds and are NOT cleared by --no-cache
-# or by Coolify's force rebuild, so a single truncated tarball in the cache fails
-# every subsequent build with "the file appears to be corrupt" until someone
-# prunes it by hand. Retry once against a cleaned cache so a poisoned entry costs
-# one slow build instead of a broken deploy.
-RUN --mount=type=cache,target=/usr/local/share/.cache/yarn \
-    yarn --frozen-lockfile || (yarn cache clean && yarn --frozen-lockfile)
+COPY package.json bun.lock ./
+RUN --mount=type=cache,target=/root/.bun/install/cache \
+    export PRISMA_CLI_BINARY_TARGETS="linux-musl-$(bun -e 'process.stdout.write(process.arch === "arm64" ? "arm64" : "x64")')-openssl-3.0.x" \
+    && (bun install --frozen-lockfile || (rm -rf /root/.bun/install/cache && bun install --frozen-lockfile))
 
 # Generate Prisma client
 COPY prisma ./prisma
 COPY prisma.config.ts ./
-RUN yarn prisma generate
+RUN bunx prisma generate
+
+# Production-only node_modules are assembled after the Next build; see
+# scripts/build-prisma-runtime.mjs. This keeps the runtime image from shipping
+# the full dev + app dependency tree twice.
 
 # Rebuild the source code only when needed
-FROM base AS builder
+# Next.js 16 assumes a Node runtime for builds (Bun's node shim can hit an
+# undici interceptor bug), so run the build on Node 26 while using Bun for installs.
+FROM dhi.io/node:26-alpine-dev AS builder
 WORKDIR /app
+RUN apk add --no-cache libc6-compat
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/prisma ./prisma
 COPY --from=deps /app/app/generated/prisma ./app/generated/prisma
@@ -32,38 +39,45 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV DOCKER_BUILD=1
 ENV BETTER_AUTH_SECRET="build-time-placeholder-must-be-32-chars-long"
 
-RUN yarn run build
+RUN node node_modules/next/dist/bin/next build
+RUN node scripts/build-prisma-runtime.mjs
 
 # Production image, copy all the files and run next
-FROM base AS runner
+FROM dhi.io/node:26-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV HOSTNAME="0.0.0.0"
+# Cap V8 heap/young-gen and libuv worker threads to keep the container small.
+ENV NODE_OPTIONS="--max-old-space-size=384 --max-semi-space-size=4"
+ENV UV_THREADPOOL_SIZE=2
 
-RUN apk add --no-cache wget curl
-
-RUN addgroup --system --gid 1001 nodejs
-RUN adduser --system --uid 1001 nextjs
-
+# Hardened runtime images run as the non-root `node` user (uid 1000) and include
+# no shell, package manager, or curl. Health checks use Node's fetch.
 COPY --from=builder /app/public ./public
 
 # Automatically leverage output traces to reduce image size
-COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
-COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+COPY --from=builder --chown=node:node /app/.next/standalone ./
+COPY --from=builder --chown=node:node /app/.next/static ./.next/static
 
-# Copy Prisma schema, config, generated client, and all node_modules for migrations
-COPY --from=deps /app/prisma ./prisma
-COPY --from=deps /app/prisma.config.ts ./
-COPY --from=deps /app/app/generated/prisma ./app/generated/prisma
-COPY --from=deps /app/node_modules ./node_modules
+# Prisma's schema engine needs OpenSSL shared libraries, which the hardened
+# runtime image omits. Copy them from the builder (same Alpine/musl arch).
+COPY --from=builder /usr/lib/libssl.so.3 /usr/lib/libssl.so.3
+COPY --from=builder /usr/lib/libcrypto.so.3 /usr/lib/libcrypto.so.3
 
-USER nextjs
+# Copy Prisma schema, config, and only the Prisma CLI runtime deps needed for
+# migrations. The destination node_modules already holds Next's traced deps.
+COPY --from=builder --chown=node:node /app/prisma-runtime/node_modules/ ./node_modules/
+COPY --from=builder --chown=node:node /app/prisma ./prisma
+COPY --from=builder --chown=node:node /app/prisma.config.ts ./
+COPY --chown=node:node scripts/docker-entrypoint.mjs ./docker-entrypoint.mjs
+
+USER node
 
 EXPOSE 3000
 
-HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=10 \
-  CMD curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/ | grep -qE "^(200|401)$" || exit 1
+HEALTHCHECK --interval=60s --timeout=10s --start-period=15s --retries=5 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.status===200||r.status===401?0:1)).catch(()=>process.exit(1))"]
 
-CMD ["sh", "-c", "npx prisma migrate deploy && node server.js"]
+CMD ["node", "docker-entrypoint.mjs"]

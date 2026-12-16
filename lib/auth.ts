@@ -6,7 +6,6 @@ import { ensureRSVPExists } from "./airtable";
 import { getSlackProfilePicture, getSlackDisplayName, inviteToSlackChannels } from "./slack";
 import { encryptPII } from "./pii";
 
-
 const hcaScopes = ["openid", "profile", "email", "slack_id", "verification_status"];
 if (process.env.PULL_HCA_PII === "true") {
   hcaScopes.push("address", "birthdate");
@@ -82,7 +81,7 @@ export const auth = betterAuth({
             try {
               await ensureRSVPExists(user.email, user.name || undefined);
             } catch (error) {
-              console.error('Failed to ensure RSVP exists:', error);
+              console.error("Failed to ensure RSVP exists:", error);
             }
           }
           // Fetch Slack profile picture and display name if user has slackId
@@ -104,13 +103,13 @@ export const auth = betterAuth({
                 });
               }
             } catch (error) {
-              console.error('Failed to fetch Slack profile data:', error);
+              console.error("Failed to fetch Slack profile data:", error);
             }
           }
           // Invite user to Slack channels
           if (slackId) {
             inviteToSlackChannels(slackId).catch((error) =>
-              console.error('Failed to invite to Slack channels:', error)
+              console.error("Failed to invite to Slack channels:", error),
             );
           }
           // Sidekick assignment is deferred until the user completes the pronouns form
@@ -142,22 +141,21 @@ export const auth = betterAuth({
           // Refresh Slack profile picture, display name, and channel invites on each login
           if (user?.slackId) {
             inviteToSlackChannels(user.slackId).catch((err) =>
-              console.error('Failed to invite to Slack channels:', err)
+              console.error("Failed to invite to Slack channels:", err),
             );
-            Promise.all([
-              getSlackProfilePicture(user.slackId),
-              getSlackDisplayName(user.slackId),
-            ]).then(async ([slackImage, displayName]) => {
-              const updates: Record<string, string | null> = {};
-              if (slackImage) updates.image = slackImage;
-              if (displayName) updates.slackDisplayName = displayName;
-              if (Object.keys(updates).length > 0) {
-                await prisma.user.update({
-                  where: { id: userId },
-                  data: updates,
-                });
-              }
-            }).catch((err) => console.error('Failed to refresh Slack profile:', err));
+            Promise.all([getSlackProfilePicture(user.slackId), getSlackDisplayName(user.slackId)])
+              .then(async ([slackImage, displayName]) => {
+                const updates: Record<string, string | null> = {};
+                if (slackImage) updates.image = slackImage;
+                if (displayName) updates.slackDisplayName = displayName;
+                if (Object.keys(updates).length > 0) {
+                  await prisma.user.update({
+                    where: { id: userId },
+                    data: updates,
+                  });
+                }
+              })
+              .catch((err) => console.error("Failed to refresh Slack profile:", err));
           }
 
           // Check Hackatime trust level and auto-flag fraud if convicted
@@ -166,50 +164,60 @@ export const auth = betterAuth({
             select: { hackatimeUserId: true },
           });
           if (dbUser?.hackatimeUserId) {
-            fetch(`https://hackatime.hackclub.com/api/v1/users/${encodeURIComponent(dbUser.hackatimeUserId)}/trust_factor`, {
-              headers: process.env.HACKATIME_ADMIN_KEY ? { Authorization: `Bearer ${process.env.HACKATIME_ADMIN_KEY}` } : {},
-              signal: AbortSignal.timeout(10_000),
-            })
-              .then(res => res.ok ? res.json() : null)
+            fetch(
+              `https://hackatime.hackclub.com/api/v1/users/${encodeURIComponent(dbUser.hackatimeUserId)}/trust_factor`,
+              {
+                headers: process.env.HACKATIME_ADMIN_KEY
+                  ? { Authorization: `Bearer ${process.env.HACKATIME_ADMIN_KEY}` }
+                  : {},
+                signal: AbortSignal.timeout(10_000),
+              },
+            )
+              .then((res) => (res.ok ? res.json() : null))
               .then(async (data) => {
-                if (data?.trust_level === 'red') {
+                if (data?.trust_level === "red") {
                   await prisma.user.update({
                     where: { id: userId },
                     data: { fraudConvicted: true },
                   });
                 }
               })
-              .catch((err) => console.error('Failed to check Hackatime trust level:', err));
+              .catch((err) => console.error("Failed to check Hackatime trust level:", err));
           }
 
           // Refresh HCA PII (address + birthday) on every login using the stored access token
-          if (process.env.PULL_HCA_PII === 'true') {
-            prisma.account.findFirst({
-              where: { userId, providerId: 'hca' },
-              select: { accessToken: true },
-            }).then(async (account) => {
-              if (!account?.accessToken) return;
-              const resp = await fetch('https://auth.hackclub.com/userinfo', {
-                headers: { Authorization: `Bearer ${account.accessToken}` },
-              });
-              if (!resp.ok) return;
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              const profile: any = await resp.json();
-              const updates: Record<string, string> = {};
-              const addr = profile.address;
-              if (addr) {
-                if (addr.street_address) updates.encryptedAddressStreet = encryptPII(addr.street_address);
-                if (addr.locality) updates.encryptedAddressCity = encryptPII(addr.locality);
-                if (addr.region) updates.encryptedAddressState = encryptPII(addr.region);
-                if (addr.postal_code) updates.encryptedAddressZip = encryptPII(addr.postal_code);
-                if (addr.country) updates.encryptedAddressCountry = encryptPII(addr.country);
-              }
-              if (profile.birthdate) updates.encryptedBirthday = encryptPII(profile.birthdate);
-              if (profile.verification_status) updates.verificationStatus = profile.verification_status;
-              if (Object.keys(updates).length > 0) {
-                await prisma.user.update({ where: { id: userId }, data: updates });
-              }
-            }).catch((err) => console.error('Failed to refresh HCA PII:', err));
+          if (process.env.PULL_HCA_PII === "true") {
+            prisma.account
+              .findFirst({
+                where: { userId, providerId: "hca" },
+                select: { accessToken: true },
+              })
+              .then(async (account) => {
+                if (!account?.accessToken) return;
+                const resp = await fetch("https://auth.hackclub.com/userinfo", {
+                  headers: { Authorization: `Bearer ${account.accessToken}` },
+                });
+                if (!resp.ok) return;
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                const profile: any = await resp.json();
+                const updates: Record<string, string> = {};
+                const addr = profile.address;
+                if (addr) {
+                  if (addr.street_address)
+                    updates.encryptedAddressStreet = encryptPII(addr.street_address);
+                  if (addr.locality) updates.encryptedAddressCity = encryptPII(addr.locality);
+                  if (addr.region) updates.encryptedAddressState = encryptPII(addr.region);
+                  if (addr.postal_code) updates.encryptedAddressZip = encryptPII(addr.postal_code);
+                  if (addr.country) updates.encryptedAddressCountry = encryptPII(addr.country);
+                }
+                if (profile.birthdate) updates.encryptedBirthday = encryptPII(profile.birthdate);
+                if (profile.verification_status)
+                  updates.verificationStatus = profile.verification_status;
+                if (Object.keys(updates).length > 0) {
+                  await prisma.user.update({ where: { id: userId }, data: updates });
+                }
+              })
+              .catch((err) => console.error("Failed to refresh HCA PII:", err));
           }
         },
       },
@@ -225,18 +233,6 @@ export const auth = betterAuth({
           clientSecret: process.env.HCA_CLIENT_SECRET!,
           scopes: hcaScopes,
           overrideUserInfo: true,
-          authorizationUrlParams: (ctx): Record<string, string> => {
-            if (!ctx.request) return {};
-            const cookieHeader = ctx.request.headers.get('cookie') || '';
-            const cookies = Object.fromEntries(
-              cookieHeader.split('; ').map(c => {
-                const [key, ...val] = c.split('=');
-                return [key, val.join('=')];
-              })
-            );
-            const loginHint = cookies['rsvp_login_hint'];
-            return loginHint ? { login_hint: decodeURIComponent(loginHint) } : {};
-          },
           mapProfileToUser: (profile) => {
             const user: Record<string, unknown> = {
               email: profile.email,
@@ -247,16 +243,17 @@ export const auth = betterAuth({
             };
 
             if (process.env.PULL_HCA_PII === "true") {
-              const addr = profile.address;
+              const addr = profile.address as Record<string, string> | undefined;
               if (addr) {
-                if (addr.street_address) user.encryptedAddressStreet = encryptPII(addr.street_address);
+                if (addr.street_address)
+                  user.encryptedAddressStreet = encryptPII(addr.street_address);
                 if (addr.locality) user.encryptedAddressCity = encryptPII(addr.locality);
                 if (addr.region) user.encryptedAddressState = encryptPII(addr.region);
                 if (addr.postal_code) user.encryptedAddressZip = encryptPII(addr.postal_code);
                 if (addr.country) user.encryptedAddressCountry = encryptPII(addr.country);
               }
               if (profile.birthdate) {
-                user.encryptedBirthday = encryptPII(profile.birthdate);
+                user.encryptedBirthday = encryptPII(profile.birthdate as string);
               }
             }
 
@@ -273,14 +270,11 @@ export const auth = betterAuth({
           scopes: ["profile"],
           pkce: true,
           getUserInfo: async ({ accessToken }) => {
-            const response = await fetch(
-              "https://hackatime.hackclub.com/api/v1/authenticated/me",
-              {
-                headers: {
-                  Authorization: `Bearer ${accessToken}`,
-                },
-              }
-            );
+            const response = await fetch("https://hackatime.hackclub.com/api/v1/authenticated/me", {
+              headers: {
+                Authorization: `Bearer ${accessToken}`,
+              },
+            });
             const data = await response.json();
             return {
               id: String(data.id),

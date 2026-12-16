@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { useState, useRef, useEffect } from 'react';
-import { MagneticCorners } from './MagneticCorners';
-import { authClient } from '@/lib/auth-client';
+import { useState, useRef, useEffect } from "react";
+import { MagneticCorners } from "./MagneticCorners";
+import { authClient } from "@/lib/auth-client";
 
 interface RSVPModalProps {
   isOpen: boolean;
@@ -10,19 +10,19 @@ interface RSVPModalProps {
 }
 
 export function RSVPModal({ isOpen, onClose }: Readonly<RSVPModalProps>) {
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState("");
   const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const submittingRef = useRef(false);
 
   useEffect(() => {
     if (!isOpen) return;
     const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === "Escape") onClose();
     };
-    document.addEventListener('keydown', handleEscape);
-    return () => document.removeEventListener('keydown', handleEscape);
+    document.addEventListener("keydown", handleEscape);
+    return () => document.removeEventListener("keydown", handleEscape);
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
@@ -30,49 +30,51 @@ export function RSVPModal({ isOpen, onClose }: Readonly<RSVPModalProps>) {
   async function handleContinue() {
     if (submittingRef.current) return;
     if (!email.trim()) {
-      setError('Please enter your email');
+      setError("Please enter your email");
       return;
     }
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setError('Please enter a valid email address');
+      setError("Please enter a valid email address");
       return;
     }
 
     if (!ageConfirmed) {
-      setError('Please confirm you are between 13-18 years old');
+      setError("Please confirm you are between 13-18 years old");
       return;
     }
 
-    setError('');
+    setError("");
     setIsSubmitting(true);
     submittingRef.current = true;
 
     try {
-      const response = await fetch('/api/rsvp/start', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const response = await fetch("/api/rsvp/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
       });
 
       if (!response.ok) {
         if (response.status === 409) {
-          await authClient.signIn.oauth2({
-            providerId: 'hca',
-            callbackURL: '/dashboard',
+          await authClient.signIn.social({
+            provider: "hca",
+            callbackURL: "/dashboard",
+            loginHint: email.trim(),
           });
           return;
         }
         const data = await response.json();
-        throw new Error(data.error || 'Failed to start RSVP');
+        throw new Error(data.error || "Failed to start RSVP");
       }
 
-      await authClient.signIn.oauth2({
-        providerId: 'hca',
-        callbackURL: '/api/rsvp/callback',
+      await authClient.signIn.social({
+        provider: "hca",
+        callbackURL: "/api/rsvp/callback",
+        loginHint: email.trim(),
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
       setIsSubmitting(false);
       submittingRef.current = false;
     }
@@ -80,11 +82,8 @@ export function RSVPModal({ isOpen, onClose }: Readonly<RSVPModalProps>) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div 
-        className="absolute inset-0 bg-[#3D3229]/80"
-        onClick={onClose}
-      />
-      
+      <div className="absolute inset-0 bg-[#3D3229]/80" onClick={onClose} />
+
       <div className="relative bg-cream-100 border-2 border-brown-800 p-8 max-w-md w-full mx-4 shadow-lg">
         <button
           onClick={onClose}
@@ -97,7 +96,10 @@ export function RSVPModal({ isOpen, onClose }: Readonly<RSVPModalProps>) {
 
         <div className="space-y-4">
           <div>
-            <label htmlFor="email" className="block text-sm uppercase tracking-wide mb-1 text-brown-800">
+            <label
+              htmlFor="email"
+              className="block text-sm uppercase tracking-wide mb-1 text-brown-800"
+            >
               Email
             </label>
             <input
@@ -111,9 +113,7 @@ export function RSVPModal({ isOpen, onClose }: Readonly<RSVPModalProps>) {
           </div>
 
           <div>
-            <p className="text-sm text-brown-800 mb-2">
-              Stasis is for high schoolers only!
-            </p>
+            <p className="text-sm text-brown-800 mb-2">Stasis is for high schoolers only!</p>
             <label className="flex items-start gap-3 cursor-pointer">
               <input
                 type="checkbox"
@@ -121,26 +121,34 @@ export function RSVPModal({ isOpen, onClose }: Readonly<RSVPModalProps>) {
                 onChange={(e) => setAgeConfirmed(e.target.checked)}
                 className="mt-0.5 w-4 h-4 accent-orange-500 cursor-pointer"
               />
-              <span className="text-sm text-brown-800">
-                I confirm I am between 13-18 years old
-              </span>
+              <span className="text-sm text-brown-800">I confirm I am between 13-18 years old</span>
             </label>
           </div>
 
-          {error && (
-            <p className="text-orange-500 text-sm">{error}</p>
-          )}
+          {error && <p className="text-orange-500 text-sm">{error}</p>}
 
           <div className="pt-4">
             <MagneticCorners offset={8}>
-              <MagneticCorners mode="border" color="var(--color-orange-500)" magnetStrength={0.025} hoverOffsetIncrease={1} hoverColor="var(--color-orange-400)">
+              <MagneticCorners
+                mode="border"
+                color="var(--color-orange-500)"
+                magnetStrength={0.025}
+                hoverOffsetIncrease={1}
+                hoverColor="var(--color-orange-400)"
+              >
                 <button
                   onClick={handleContinue}
                   disabled={isSubmitting}
                   className="relative w-full bg-orange-500 hover:bg-orange-400 px-6 py-3 text-lg uppercase tracking-wider text-white transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed min-h-[52px] min-w-[320px]"
                 >
-                  <span className={isSubmitting ? 'invisible' : ''}>Continue with Hack Club Auth</span>
-                  {isSubmitting && <span className="absolute inset-0 flex items-center justify-center"><div className="loader" style={{ width: 20, height: 30 }} /></span>}
+                  <span className={isSubmitting ? "invisible" : ""}>
+                    Continue with Hack Club Auth
+                  </span>
+                  {isSubmitting && (
+                    <span className="absolute inset-0 flex items-center justify-center">
+                      <div className="loader" style={{ width: 20, height: 30 }} />
+                    </span>
+                  )}
                 </button>
               </MagneticCorners>
             </MagneticCorners>

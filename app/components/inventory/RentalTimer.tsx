@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from "react";
 
 interface RentalTimerProps {
   dueAt: string | null;
@@ -16,7 +16,7 @@ function formatDuration(ms: number): string {
   if (hours > 0) parts.push(`${hours}h`);
   if (minutes > 0 || hours > 0) parts.push(`${minutes}m`);
   parts.push(`${seconds}s`);
-  return parts.join(' ');
+  return parts.join(" ");
 }
 
 export function RentalTimer({ dueAt }: RentalTimerProps) {
@@ -35,8 +35,8 @@ export function RentalTimer({ dueAt }: RentalTimerProps) {
   const overdue = diff <= 0;
 
   return (
-    <span className={`text-sm font-bold ${overdue ? 'text-red-600' : 'text-brown-800'}`}>
-      {overdue ? 'Overdue' : formatDuration(diff)}
+    <span className={`text-sm font-bold ${overdue ? "text-red-600" : "text-brown-800"}`}>
+      {overdue ? "Overdue" : formatDuration(diff)}
     </span>
   );
 }

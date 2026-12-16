@@ -1,13 +1,19 @@
-'use client';
+"use client";
 
-import { useEffect, useRef, useState } from 'react';
-import hljs from 'highlight.js';
-import { fetchCadFileContent } from '@/lib/cad-fetch';
+import { useEffect, useRef, useState } from "react";
+import { loadHljs } from "@/lib/highlight-client";
+import { fetchCadFileContent } from "@/lib/cad-fetch";
 
 const EXT_TO_LANG: Record<string, string> = {
-  '.ino': 'cpp', '.c': 'c', '.cpp': 'cpp', '.h': 'c',
-  '.py': 'python', '.rs': 'rust', '.js': 'javascript',
-  '.ts': 'typescript', '.scad': 'openscad',
+  ".ino": "cpp",
+  ".c": "c",
+  ".cpp": "cpp",
+  ".h": "c",
+  ".py": "python",
+  ".rs": "rust",
+  ".js": "javascript",
+  ".ts": "typescript",
+  ".scad": "openscad",
 };
 
 export default function CodeViewer({
@@ -22,7 +28,9 @@ export default function CodeViewer({
   useEffect(() => {
     let cancelled = false;
     const ctrl = new AbortController();
-    setLoading(true); setError(null); setCode(null);
+    setLoading(true);
+    setError(null);
+    setCode(null);
 
     (async () => {
       try {
@@ -30,35 +38,56 @@ export default function CodeViewer({
         if (cancelled) return;
         setCode(new TextDecoder().decode(buf));
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : 'Failed to load file');
+        if (!cancelled) setError(e instanceof Error ? e.message : "Failed to load file");
       } finally {
         if (!cancelled) setLoading(false);
       }
     })();
 
-    return () => { cancelled = true; ctrl.abort(); };
+    return () => {
+      cancelled = true;
+      ctrl.abort();
+    };
   }, [url]);
 
   useEffect(() => {
-    if (code && codeRef.current) {
-      codeRef.current.textContent = code;
-      hljs.highlightElement(codeRef.current);
-    }
-  }, [code]);
+    let cancelled = false;
+    (async () => {
+      const el = codeRef.current;
+      if (!code || !el) return;
+      el.textContent = code;
+      const lang = EXT_TO_LANG[extension.toLowerCase()] ?? "";
+      if (!lang) return;
+      const hljs = await loadHljs();
+      if (cancelled || !hljs.getLanguage(lang)) return;
+      hljs.highlightElement(el);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [code, extension]);
 
   if (loading) {
-    return <div className="flex items-center justify-center text-cream-300 text-xs h-full bg-brown-950">Loading...</div>;
+    return (
+      <div className="flex items-center justify-center text-cream-300 text-xs h-full bg-brown-950">
+        Loading...
+      </div>
+    );
   }
   if (error) {
-    return <div className="flex items-center justify-center text-red-400 text-xs p-4 h-full bg-brown-950">{error}</div>;
+    return (
+      <div className="flex items-center justify-center text-red-400 text-xs p-4 h-full bg-brown-950">
+        {error}
+      </div>
+    );
   }
 
-  const lang = EXT_TO_LANG[extension.toLowerCase()] ?? '';
+  const lang = EXT_TO_LANG[extension.toLowerCase()] ?? "";
 
   return (
     <div className="h-full overflow-auto bg-brown-950">
       <pre className="bg-brown-950 p-3 m-0 text-xs leading-relaxed">
-        <code ref={codeRef} className={lang ? `language-${lang}` : ''}>
+        <code ref={codeRef} className={lang ? `language-${lang}` : ""}>
           {code}
         </code>
       </pre>

@@ -1,11 +1,11 @@
-import { NextResponse } from "next/server"
-import prisma from "@/lib/prisma"
-import { requireInventoryAccess } from "@/lib/inventory/access"
+import { NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import { requireInventoryAccess } from "@/lib/inventory/access";
 
 export async function GET() {
-  const result = await requireInventoryAccess()
-  if ("error" in result) return result.error
-  const { session } = result
+  const result = await requireInventoryAccess();
+  if ("error" in result) return result.error;
+  const { session } = result;
 
   const [items, user] = await Promise.all([
     prisma.item.findMany({ orderBy: { name: "asc" } }),
@@ -13,9 +13,9 @@ export async function GET() {
       where: { id: session.user.id },
       select: { teamId: true },
     }),
-  ])
+  ]);
 
-  let usageMap = new Map<string, number>()
+  let usageMap = new Map<string, number>();
   if (user?.teamId) {
     const usageRows = await prisma.orderItem.groupBy({
       by: ["itemId"],
@@ -23,8 +23,8 @@ export async function GET() {
         order: { teamId: user.teamId, status: { not: "CANCELLED" } },
       },
       _sum: { quantity: true },
-    })
-    usageMap = new Map(usageRows.map((r) => [r.itemId, r._sum.quantity ?? 0]))
+    });
+    usageMap = new Map(usageRows.map((r) => [r.itemId, r._sum.quantity ?? 0]));
   }
 
   return NextResponse.json(
@@ -37,6 +37,6 @@ export async function GET() {
       category: item.category,
       maxPerTeam: item.maxPerTeam,
       teamUsed: usageMap.get(item.id) ?? 0,
-    }))
-  )
+    })),
+  );
 }

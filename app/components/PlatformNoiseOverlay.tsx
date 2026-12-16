@@ -1,26 +1,26 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import { NoiseOverlay } from './NoiseOverlay';
+import { useEffect, useState } from "react";
+import { NoiseOverlay } from "./NoiseOverlay";
 
 export function PlatformNoiseOverlay() {
   const [disabled, setDisabled] = useState(false);
 
   useEffect(() => {
-    const stored = localStorage.getItem('disableGrain');
-    if (stored === 'true') {
+    const stored = localStorage.getItem("disableGrain");
+    if (stored === "true") {
       setDisabled(true);
       return;
     }
 
-    fetch('/api/user/grain')
-      .then(res => res.ok ? res.json() : null)
-      .then(data => {
+    fetch("/api/user/grain")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
         if (data?.disableGrain) {
           setDisabled(true);
-          localStorage.setItem('disableGrain', 'true');
+          localStorage.setItem("disableGrain", "true");
         } else {
-          localStorage.setItem('disableGrain', 'false');
+          localStorage.setItem("disableGrain", "false");
         }
       })
       .catch(() => {});
@@ -30,8 +30,9 @@ export function PlatformNoiseOverlay() {
     function handleGrainChange(e: CustomEvent<{ disabled: boolean }>) {
       setDisabled(e.detail.disabled);
     }
-    window.addEventListener('grain-preference-changed', handleGrainChange as EventListener);
-    return () => window.removeEventListener('grain-preference-changed', handleGrainChange as EventListener);
+    window.addEventListener("grain-preference-changed", handleGrainChange as EventListener);
+    return () =>
+      window.removeEventListener("grain-preference-changed", handleGrainChange as EventListener);
   }, []);
 
   if (disabled) return null;

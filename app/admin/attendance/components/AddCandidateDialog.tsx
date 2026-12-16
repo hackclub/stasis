@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { Avatar } from './Avatar';
+import { useState, useEffect, useCallback, useRef } from "react";
+import { Avatar } from "./Avatar";
 
 interface UserMatch {
   id: string;
@@ -21,22 +21,27 @@ export function AddCandidateDialog({
   onClose,
   onAdded,
 }: Readonly<{ onClose: () => void; onAdded: (candidateId: string) => void }>) {
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState("");
   const [matches, setMatches] = useState<UserMatch[]>([]);
   const [searching, setSearching] = useState(false);
   const [externalMode, setExternalMode] = useState(false);
-  const [external, setExternal] = useState({ name: '', email: '', slackId: '' });
+  const [external, setExternal] = useState({ name: "", email: "", slackId: "" });
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [initialStatus, setInitialStatus] = useState<'IDENTIFIED' | 'CONTACTED'>('IDENTIFIED');
+  const [initialStatus, setInitialStatus] = useState<"IDENTIFIED" | "CONTACTED">("IDENTIFIED");
   const inputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => { inputRef.current?.focus(); }, []);
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
 
   // Debounced search
   useEffect(() => {
     if (externalMode) return;
-    if (q.trim().length < 2) { setMatches([]); return; }
+    if (q.trim().length < 2) {
+      setMatches([]);
+      return;
+    }
     const t = setTimeout(async () => {
       setSearching(true);
       try {
@@ -51,38 +56,46 @@ export function AddCandidateDialog({
   }, [q, externalMode]);
 
   useEffect(() => {
-    function onKey(e: KeyboardEvent) { if (e.key === 'Escape') onClose(); }
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const addUser = useCallback(async (userId: string) => {
-    setSubmitting(true);
-    setError(null);
-    try {
-      const res = await fetch(`/api/admin/attendance`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId, outreachStatus: initialStatus }),
-      });
-      const j = await res.json();
-      if (!res.ok) throw new Error(j.error ?? 'Failed');
-      onAdded(j.id);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed');
-    } finally {
-      setSubmitting(false);
-    }
-  }, [onAdded]);
+  const addUser = useCallback(
+    async (userId: string) => {
+      setSubmitting(true);
+      setError(null);
+      try {
+        const res = await fetch(`/api/admin/attendance`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId, outreachStatus: initialStatus }),
+        });
+        const j = await res.json();
+        if (!res.ok) throw new Error(j.error ?? "Failed");
+        onAdded(j.id);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed");
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [onAdded],
+  );
 
   async function addExternal() {
-    if (!external.name.trim()) { setError('Name required'); return; }
+    if (!external.name.trim()) {
+      setError("Name required");
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
       const res = await fetch(`/api/admin/attendance`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           externalName: external.name.trim(),
           externalEmail: external.email.trim() || undefined,
@@ -91,10 +104,10 @@ export function AddCandidateDialog({
         }),
       });
       const j = await res.json();
-      if (!res.ok) throw new Error(j.error ?? 'Failed');
+      if (!res.ok) throw new Error(j.error ?? "Failed");
       onAdded(j.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed');
+      setError(err instanceof Error ? err.message : "Failed");
     } finally {
       setSubmitting(false);
     }
@@ -103,20 +116,35 @@ export function AddCandidateDialog({
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center pt-[15vh]" onClick={onClose}>
       <div className="attendance-modal-backdrop absolute inset-0 bg-black/60" />
-      <div className="attendance-modal-drawer relative w-full max-w-lg bg-brown-900 outline outline-1 outline-cream-200/15 shadow-[0_8px_24px_rgba(0,0,0,0.5)]" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="attendance-modal-drawer relative w-full max-w-lg bg-brown-900 outline outline-1 outline-cream-200/15 shadow-[0_8px_24px_rgba(0,0,0,0.5)]"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="flex items-center justify-between bg-brown-800 px-4 py-3">
-          <h3 className="text-orange-500 text-xs uppercase tracking-widest font-medium">Add candidate</h3>
-          <button onClick={onClose} aria-label="Close" className="shrink-0 text-cream-300 hover:text-cream-50 hover:bg-black/20 transition-[color,background-color] duration-150 text-2xl leading-none cursor-pointer w-8 h-8 inline-flex items-center justify-center">×</button>
+          <h3 className="text-orange-500 text-xs uppercase tracking-widest font-medium">
+            Add candidate
+          </h3>
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            className="shrink-0 text-cream-300 hover:text-cream-50 hover:bg-black/20 transition-[color,background-color] duration-150 text-2xl leading-none cursor-pointer w-8 h-8 inline-flex items-center justify-center"
+          >
+            ×
+          </button>
         </div>
 
         <div className="p-4 space-y-3">
           <div>
-            <div className="text-[10px] uppercase tracking-widest font-medium text-cream-300 mb-1.5">Add as</div>
+            <div className="text-[10px] uppercase tracking-widest font-medium text-cream-300 mb-1.5">
+              Add as
+            </div>
             <div className="grid grid-cols-2 gap-px bg-brown-700">
-              {([
-                { value: 'IDENTIFIED', label: 'Sourcing pool' },
-                { value: 'CONTACTED', label: 'Reached out' },
-              ] as const).map((opt) => {
+              {(
+                [
+                  { value: "IDENTIFIED", label: "Sourcing pool" },
+                  { value: "CONTACTED", label: "Reached out" },
+                ] as const
+              ).map((opt) => {
                 const active = initialStatus === opt.value;
                 return (
                   <button
@@ -125,10 +153,10 @@ export function AddCandidateDialog({
                     onClick={() => setInitialStatus(opt.value)}
                     disabled={submitting}
                     className={
-                      'px-3 py-2 text-xs uppercase tracking-widest font-medium cursor-pointer transition-colors disabled:cursor-not-allowed ' +
+                      "px-3 py-2 text-xs uppercase tracking-widest font-medium cursor-pointer transition-colors disabled:cursor-not-allowed " +
                       (active
-                        ? 'bg-orange-500/20 text-orange-300'
-                        : 'bg-brown-800 text-cream-300 hover:bg-brown-700 hover:text-cream-50')
+                        ? "bg-orange-500/20 text-orange-300"
+                        : "bg-brown-800 text-cream-300 hover:bg-brown-700 hover:text-cream-50")
                     }
                   >
                     {opt.label}
@@ -153,33 +181,51 @@ export function AddCandidateDialog({
                 ) : matches.length === 0 && q.trim().length >= 2 ? (
                   <div className="p-3 bg-brown-800 text-xs text-cream-300 italic">No matches.</div>
                 ) : matches.length === 0 ? (
-                  <div className="p-3 bg-brown-800 text-xs text-cream-300 italic">Type at least 2 characters.</div>
-                ) : matches.map((m) => (
-                  <button
-                    key={m.id}
-                    onClick={() => !m.existingCandidateId && addUser(m.id)}
-                    disabled={!!m.existingCandidateId || submitting}
-                    className="w-full flex items-center gap-3 px-3 py-2 text-left bg-brown-800 hover:bg-orange-500/10 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                  >
-                    <Avatar name={m.name} email={m.email} image={m.image} size={32} />
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm text-cream-50 font-medium truncate">{m.name ?? m.email}</div>
-                      <div className="text-xs text-cream-300 truncate tabular-nums">
-                        {m.email}{m.slackId ? <><span className="mx-2 text-cream-400/60">·</span>{m.slackId}</> : null}
+                  <div className="p-3 bg-brown-800 text-xs text-cream-300 italic">
+                    Type at least 2 characters.
+                  </div>
+                ) : (
+                  matches.map((m) => (
+                    <button
+                      key={m.id}
+                      onClick={() => !m.existingCandidateId && addUser(m.id)}
+                      disabled={!!m.existingCandidateId || submitting}
+                      className="w-full flex items-center gap-3 px-3 py-2 text-left bg-brown-800 hover:bg-orange-500/10 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    >
+                      <Avatar name={m.name} email={m.email} image={m.image} size={32} />
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm text-cream-50 font-medium truncate">
+                          {m.name ?? m.email}
+                        </div>
+                        <div className="text-xs text-cream-300 truncate tabular-nums">
+                          {m.email}
+                          {m.slackId ? (
+                            <>
+                              <span className="mx-2 text-cream-400/60">·</span>
+                              {m.slackId}
+                            </>
+                          ) : null}
+                        </div>
                       </div>
-                    </div>
-                    {m.existingCandidateId ? (
-                      <span className="text-xs uppercase tracking-widest font-medium text-cream-300">already added</span>
-                    ) : (
-                      <span className="text-xs uppercase tracking-widest font-medium text-orange-400">+ add</span>
-                    )}
-                  </button>
-                ))}
+                      {m.existingCandidateId ? (
+                        <span className="text-xs uppercase tracking-widest font-medium text-cream-300">
+                          already added
+                        </span>
+                      ) : (
+                        <span className="text-xs uppercase tracking-widest font-medium text-orange-400">
+                          + add
+                        </span>
+                      )}
+                    </button>
+                  ))
+                )}
               </div>
               <button
                 onClick={() => setExternalMode(true)}
                 className="text-xs text-cream-300 hover:text-cream-50 cursor-pointer"
-              >Not in Stasis? Add as external →</button>
+              >
+                Not in Stasis? Add as external →
+              </button>
             </>
           ) : (
             <>
@@ -208,12 +254,16 @@ export function AddCandidateDialog({
                 <button
                   onClick={() => setExternalMode(false)}
                   className="text-xs text-cream-300 hover:text-cream-50 cursor-pointer"
-                >← Back to search</button>
+                >
+                  ← Back to search
+                </button>
                 <button
                   onClick={addExternal}
                   disabled={submitting || !external.name.trim()}
                   className="text-xs uppercase tracking-widest font-medium text-orange-400 bg-orange-500/15 hover:bg-orange-500/25 disabled:opacity-40 disabled:cursor-not-allowed px-3 py-2 cursor-pointer"
-                >Add external</button>
+                >
+                  Add external
+                </button>
               </div>
             </>
           )}

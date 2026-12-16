@@ -20,7 +20,10 @@ export function detectCarrier(trackingNumber: string | null | undefined): Tracki
   return null;
 }
 
-export function trackingUrl(carrier: TrackingCarrier | null, trackingNumber: string): string | null {
+export function trackingUrl(
+  carrier: TrackingCarrier | null,
+  trackingNumber: string,
+): string | null {
   if (!carrier) return null;
   const encoded = encodeURIComponent(trackingNumber.trim());
   switch (carrier) {

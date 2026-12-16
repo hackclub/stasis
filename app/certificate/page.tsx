@@ -1,27 +1,27 @@
-'use client';
+"use client";
 
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import Image from 'next/image';
-import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { PlatformNoiseOverlay } from '../components/PlatformNoiseOverlay';
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { PlatformNoiseOverlay } from "../components/PlatformNoiseOverlay";
 
 const CODE_LENGTH = 6;
 
 type Result =
-  | { state: 'valid'; code: string; name: string; issuedAt: string | null; hasPdf: boolean }
-  | { state: 'invalid'; code: string }
-  | { state: 'error'; message: string };
+  | { state: "valid"; code: string; name: string; issuedAt: string | null; hasPdf: boolean }
+  | { state: "invalid"; code: string }
+  | { state: "error"; message: string };
 
 function sanitize(value: string): string {
-  return value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return value.toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
 function formatIssued(iso: string | null): string | null {
   if (!iso) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  return date.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
 }
 
 /**
@@ -48,7 +48,7 @@ function BracketFrame({ label, children }: Readonly<{ label: string; children: R
 function Verifier() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const initial = sanitize(searchParams.get('id') ?? '').slice(0, CODE_LENGTH);
+  const initial = sanitize(searchParams.get("id") ?? "").slice(0, CODE_LENGTH);
 
   // One real input holds the whole code; the six cells below are presentation.
   // Six separate inputs meant juggling focus between them on every keystroke,
@@ -66,18 +66,23 @@ function Verifier() {
     try {
       const res = await fetch(`/api/certificate/verify?id=${encodeURIComponent(code)}`);
       if (res.status === 503) {
-        setResult({ state: 'error', message: 'Verification is temporarily unavailable.' });
+        setResult({ state: "error", message: "Verification is temporarily unavailable." });
         return;
       }
       const data = await res.json();
       setResult(
         data.valid
-          ? { state: 'valid', code: data.code, name: data.name, issuedAt: data.issuedAt ?? null,
-              hasPdf: Boolean(data.hasPdf) }
-          : { state: 'invalid', code },
+          ? {
+              state: "valid",
+              code: data.code,
+              name: data.name,
+              issuedAt: data.issuedAt ?? null,
+              hasPdf: Boolean(data.hasPdf),
+            }
+          : { state: "invalid", code },
       );
     } catch {
-      setResult({ state: 'error', message: 'Could not reach the server.' });
+      setResult({ state: "error", message: "Could not reach the server." });
     } finally {
       setChecking(false);
     }
@@ -145,19 +150,23 @@ function Verifier() {
           />
           <div className="grid grid-cols-6 gap-3 pointer-events-none">
             {Array.from({ length: CODE_LENGTH }, (_, i) => {
-              const char = code[i] ?? '';
+              const char = code[i] ?? "";
               // The cell the next keystroke lands in gets the orange edge, so
               // there is still a visible caret without a real focus ring.
-              const active = focused && (i === code.length || (code.length === CODE_LENGTH && i === CODE_LENGTH - 1));
+              const active =
+                focused &&
+                (i === code.length || (code.length === CODE_LENGTH && i === CODE_LENGTH - 1));
               return (
                 <div
                   key={i}
                   className={`aspect-square w-full flex items-center justify-center
                               text-[24px] md:text-[30px] text-brown-800 transition-colors
-                              ${char ? 'bg-cream-300 border-2' : 'bg-transparent border-2 border-dashed'}
-                              ${active
-                                ? 'border-orange-500 outline outline-2 outline-offset-2 outline-orange-500'
-                                : 'border-cream-500'}`}
+                              ${char ? "bg-cream-300 border-2" : "bg-transparent border-2 border-dashed"}
+                              ${
+                                active
+                                  ? "border-orange-500 outline outline-2 outline-offset-2 outline-orange-500"
+                                  : "border-cream-500"
+                              }`}
                 >
                   {char}
                 </div>
@@ -173,15 +182,13 @@ function Verifier() {
                      transition-colors cursor-pointer
                      disabled:bg-cream-300 disabled:text-brown-800/40 disabled:cursor-not-allowed"
         >
-          {checking ? 'Checking' : 'Verify'}
+          {checking ? "Checking" : "Verify"}
         </button>
       </form>
 
-      {result?.state === 'valid' && (
+      {result?.state === "valid" && (
         <BracketFrame label="Issued to">
-          <p className="text-[26px] md:text-[32px] text-brown-800 leading-tight">
-            {result.name}
-          </p>
+          <p className="text-[26px] md:text-[32px] text-brown-800 leading-tight">{result.name}</p>
           <p className="mt-3 text-[14px] text-brown-800/60">
             {result.code}
             {formatIssued(result.issuedAt) && <> &middot; {formatIssued(result.issuedAt)}</>}
@@ -198,7 +205,7 @@ function Verifier() {
         </BracketFrame>
       )}
 
-      {result?.state === 'invalid' && (
+      {result?.state === "invalid" && (
         <BracketFrame label="No match">
           <p className="text-[14px] md:text-[18px] leading-snug text-brown-800">
             No certificate was issued under <strong>{result.code}</strong>.
@@ -206,7 +213,7 @@ function Verifier() {
         </BracketFrame>
       )}
 
-      {result?.state === 'error' && (
+      {result?.state === "error" && (
         <BracketFrame label="Unavailable">
           <p className="text-[14px] md:text-[18px] leading-snug text-brown-800">{result.message}</p>
         </BracketFrame>
@@ -220,7 +227,13 @@ export default function CertificateVerificationPage() {
     <div className="min-h-screen bg-[linear-gradient(#DAD2BF99,#DAD2BF99),url(/noise-smooth.png)] font-sans relative overflow-hidden">
       <div className="pl-3 pr-6 py-2 flex items-center justify-between border-b border-cream-400">
         <Link href="/" className="hover:opacity-80 transition-opacity">
-          <Image src="/stasis-logo.svg" alt="Stasis" width={120} height={40} className="h-10 w-auto" />
+          <Image
+            src="/stasis-logo.svg"
+            alt="Stasis"
+            width={120}
+            height={40}
+            className="h-10 w-auto"
+          />
         </Link>
         <Link href="/dashboard" className="text-orange-500 hover:text-orange-400 text-sm">
           Dashboard &rarr;

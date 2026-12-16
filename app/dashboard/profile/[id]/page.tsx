@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { useState, useEffect, use } from 'react';
+import { useState, useEffect, use } from "react";
 import { useSession } from "@/lib/auth-client";
-import Link from 'next/link';
-import Image from 'next/image';
+import Link from "next/link";
+import Image from "next/image";
 import type { ProjectTag, BadgeType } from "@/app/generated/prisma/enums";
 import { getBadgeImage } from "@/lib/badges";
 import { TAG_LABELS } from "@/lib/tags";
@@ -47,16 +47,24 @@ interface ProfileData {
 }
 
 const BADGE_LABELS: Record<string, string> = {
-  I2C: "I2C", SPI: "SPI", WIFI: "WiFi", BLUETOOTH: "Bluetooth",
-  OTHER_RF: "Other RF", ANALOG_SENSORS: "Analog Sensors",
-  DIGITAL_SENSORS: "Digital Sensors", CAD: "CAD", DISPLAYS: "Displays",
-  MOTORS: "Motors", CAMERAS: "Cameras", METAL_MACHINING: "Metal Machining",
-  WOOD_FASTENERS: "Wood & Fasteners", MACHINE_LEARNING: "Machine Learning",
-  MCU_INTEGRATION: "MCU Integration", FOUR_LAYER_PCB: "4-Layer PCB",
+  I2C: "I2C",
+  SPI: "SPI",
+  WIFI: "WiFi",
+  BLUETOOTH: "Bluetooth",
+  OTHER_RF: "Other RF",
+  ANALOG_SENSORS: "Analog Sensors",
+  DIGITAL_SENSORS: "Digital Sensors",
+  CAD: "CAD",
+  DISPLAYS: "Displays",
+  MOTORS: "Motors",
+  CAMERAS: "Cameras",
+  METAL_MACHINING: "Metal Machining",
+  WOOD_FASTENERS: "Wood & Fasteners",
+  MACHINE_LEARNING: "Machine Learning",
+  MCU_INTEGRATION: "MCU Integration",
+  FOUR_LAYER_PCB: "4-Layer PCB",
   SOLDERING: "Soldering",
 };
-
-
 
 export default function ProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -65,7 +73,7 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [editingBio, setEditingBio] = useState(false);
-  const [bioValue, setBioValue] = useState('');
+  const [bioValue, setBioValue] = useState("");
   const [bioSaving, setBioSaving] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -76,10 +84,10 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
         if (res.ok) {
           const data = await res.json();
           setProfile(data);
-          setBioValue(data.user.bio || '');
+          setBioValue(data.user.bio || "");
         }
       } catch (err) {
-        console.error('Failed to fetch profile:', err);
+        console.error("Failed to fetch profile:", err);
       } finally {
         setLoading(false);
       }
@@ -92,17 +100,17 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
   const handleSaveBio = async () => {
     setBioSaving(true);
     try {
-      const res = await fetch('/api/profile', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+      const res = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ bio: bioValue }),
       });
       if (res.ok) {
-        setProfile((prev) => prev ? { ...prev, user: { ...prev.user, bio: bioValue } } : prev);
+        setProfile((prev) => (prev ? { ...prev, user: { ...prev.user, bio: bioValue } } : prev));
         setEditingBio(false);
       }
     } catch (err) {
-      console.error('Failed to save bio:', err);
+      console.error("Failed to save bio:", err);
     } finally {
       setBioSaving(false);
     }
@@ -126,8 +134,11 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
     return (
       <div className="text-center py-12">
         <p className="text-brown-800">Profile not found</p>
-        <Link href={session ? "/dashboard" : "/"} className="text-orange-500 hover:text-orange-400 mt-2 inline-block">
-          ← {session ? 'Back to Dashboard' : 'Back to Home'}
+        <Link
+          href={session ? "/dashboard" : "/"}
+          className="text-orange-500 hover:text-orange-400 mt-2 inline-block"
+        >
+          ← {session ? "Back to Dashboard" : "Back to Home"}
         </Link>
       </div>
     );
@@ -139,10 +150,18 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
         href={session ? "/dashboard" : "/"}
         className="inline-flex items-center gap-1 text-brown-800 hover:text-orange-500 text-sm mb-4 transition-colors"
       >
-        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <path d="M19 12H5M12 19l-7-7 7-7"/>
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
+          <path d="M19 12H5M12 19l-7-7 7-7" />
         </svg>
-        {session ? 'Back to Dashboard' : 'Back to Home'}
+        {session ? "Back to Dashboard" : "Back to Home"}
       </Link>
 
       <div className="flex flex-col lg:flex-row gap-10">
@@ -151,11 +170,17 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
           <div className="bg-cream-100 border-2 border-cream-400 p-6">
             {/* Avatar */}
             <div className="flex justify-center mb-4">
-              <Image src={profile.user.image || '/default_slack.png'} alt="" width={160} height={160} className="w-40 h-40 border-2 border-orange-500" />
+              <Image
+                src={profile.user.image || "/default_slack.png"}
+                alt=""
+                width={160}
+                height={160}
+                className="w-40 h-40 border-2 border-orange-500"
+              />
             </div>
 
             <h1 className="text-orange-500 text-xl uppercase tracking-wide text-center mb-3 font-bold">
-              {profile.user.name || 'Anonymous'}
+              {profile.user.name || "Anonymous"}
             </h1>
 
             {/* Bio */}
@@ -172,7 +197,10 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
                   <span className="text-cream-600 text-xs">{bioValue.length}/160</span>
                   <div className="flex gap-2">
                     <button
-                      onClick={() => { setEditingBio(false); setBioValue(profile.user.bio || ''); }}
+                      onClick={() => {
+                        setEditingBio(false);
+                        setBioValue(profile.user.bio || "");
+                      }}
                       className="text-brown-800 hover:text-brown-800 px-3 py-1 text-xs uppercase tracking-wide transition-colors cursor-pointer"
                     >
                       Cancel
@@ -182,7 +210,7 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
                       disabled={bioSaving}
                       className="bg-orange-500 hover:bg-orange-400 text-white px-4 py-1 text-xs uppercase tracking-wide transition-colors cursor-pointer disabled:opacity-50"
                     >
-                      {bioSaving ? 'Saving...' : 'Save'}
+                      {bioSaving ? "Saving..." : "Save"}
                     </button>
                   </div>
                 </div>
@@ -196,11 +224,15 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
             {/* Bits */}
             <div className="mb-4 text-center">
               <div className="flex items-baseline justify-center gap-2">
-                <span className="text-orange-500 text-3xl font-bold">{Math.max(0, profile.bitsBalance - profile.pendingBits).toLocaleString()}</span>
+                <span className="text-orange-500 text-3xl font-bold">
+                  {Math.max(0, profile.bitsBalance - profile.pendingBits).toLocaleString()}
+                </span>
                 <span className="text-cream-600 text-sm uppercase tracking-wide">Bits</span>
               </div>
               {profile.pendingBits > 0 && (
-                <p className="text-cream-600 text-xs">{profile.pendingBits.toLocaleString()} bits pending build review</p>
+                <p className="text-cream-600 text-xs">
+                  {profile.pendingBits.toLocaleString()} bits pending build review
+                </p>
               )}
             </div>
 
@@ -218,7 +250,7 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
                 onClick={handleShare}
                 className="w-full bg-cream-200 hover:bg-cream-300 text-brown-800 px-4 py-2 text-sm uppercase tracking-wide transition-colors cursor-pointer border border-cream-400"
               >
-                {copied ? 'Copied!' : 'Share'}
+                {copied ? "Copied!" : "Share"}
               </button>
             </div>
           </div>
@@ -231,12 +263,21 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
         <div className="flex-1 min-w-0 flex flex-col gap-12">
           {/* Badges */}
           <div className="bg-cream-100 border-2 border-cream-400 p-6">
-            <h2 className="text-orange-500 text-2xl uppercase tracking-wide mb-4 font-bold">Badges</h2>
+            <h2 className="text-orange-500 text-2xl uppercase tracking-wide mb-4 font-bold">
+              Badges
+            </h2>
             {profile.badges.length > 0 ? (
               <div className="flex flex-wrap justify-center gap-4">
                 {profile.badges.map((b) => (
-                  <div key={b.badge} className="flex flex-col items-center gap-2 bg-cream-200 border-2 border-cream-400 p-3">
-                    <img src={getBadgeImage(b.badge)} alt={BADGE_LABELS[b.badge] || b.badge} className="w-full max-w-[120px] aspect-square object-contain" />
+                  <div
+                    key={b.badge}
+                    className="flex flex-col items-center gap-2 bg-cream-200 border-2 border-cream-400 p-3"
+                  >
+                    <img
+                      src={getBadgeImage(b.badge)}
+                      alt={BADGE_LABELS[b.badge] || b.badge}
+                      className="w-full max-w-[120px] aspect-square object-contain"
+                    />
                     <span className="text-sm uppercase tracking-wide text-orange-500 font-bold text-center">
                       {BADGE_LABELS[b.badge] || b.badge}
                     </span>
@@ -250,7 +291,9 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
 
           {/* Projects */}
           <div className="bg-cream-100 border-2 border-cream-400 p-6">
-            <h2 className="text-orange-500 text-2xl uppercase tracking-wide mb-4 font-bold">Projects</h2>
+            <h2 className="text-orange-500 text-2xl uppercase tracking-wide mb-4 font-bold">
+              Projects
+            </h2>
             {profile.projects.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {profile.projects.map((project) => (
@@ -261,7 +304,11 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
                   >
                     {project.coverImage ? (
                       <div className="aspect-video overflow-hidden bg-cream-100">
-                        <img src={project.coverImage} alt="" className="w-full h-full object-cover" />
+                        <img
+                          src={project.coverImage}
+                          alt=""
+                          className="w-full h-full object-cover"
+                        />
                       </div>
                     ) : (
                       <div className="aspect-video bg-cream-300 flex items-center justify-center">
@@ -269,14 +316,19 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
                       </div>
                     )}
                     <div className="p-4">
-                      <h3 className="text-orange-500 text-sm uppercase tracking-wide mb-2 font-bold">{project.title}</h3>
+                      <h3 className="text-orange-500 text-sm uppercase tracking-wide mb-2 font-bold">
+                        {project.title}
+                      </h3>
                       {project.description && (
                         <p className="text-brown-800 text-sm">{project.description}</p>
                       )}
                       {project.tags.length > 0 && (
                         <div className="flex flex-wrap gap-1 mt-3">
                           {project.tags.map((tag) => (
-                            <span key={tag} className="px-2 py-1 text-xs bg-cream-100 border border-cream-400 text-brown-800 uppercase">
+                            <span
+                              key={tag}
+                              className="px-2 py-1 text-xs bg-cream-100 border border-cream-400 text-brown-800 uppercase"
+                            >
                               {TAG_LABELS[tag] || tag}
                             </span>
                           ))}

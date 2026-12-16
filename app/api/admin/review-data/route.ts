@@ -1,11 +1,11 @@
-import { NextResponse } from "next/server"
-import prisma from "@/lib/prisma"
-import { requirePermission } from "@/lib/admin-auth"
-import { Permission } from "@/lib/permissions"
+import { NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import { requirePermission } from "@/lib/admin-auth";
+import { Permission } from "@/lib/permissions";
 
 export async function GET() {
-  const authCheck = await requirePermission(Permission.MANAGE_USERS)
-  if (authCheck.error) return authCheck.error
+  const authCheck = await requirePermission(Permission.MANAGE_USERS);
+  if (authCheck.error) return authCheck.error;
 
   const [
     queueStats,
@@ -24,10 +24,19 @@ export async function GET() {
     waitDistRaw,
   ] = await Promise.all([
     // 0: Queue snapshot — pending counts + wait time percentiles
-    prisma.$queryRaw<[{
-      total: number; design: number; build: number; pre_reviewed: number;
-      median_wait_days: number; p90_wait_days: number; max_wait_days: number;
-    }]>`
+    prisma.$queryRaw<
+      [
+        {
+          total: number;
+          design: number;
+          build: number;
+          pre_reviewed: number;
+          median_wait_days: number;
+          p90_wait_days: number;
+          max_wait_days: number;
+        },
+      ]
+    >`
       WITH pending AS (
         SELECT DISTINCT ON (ps."projectId", ps.stage)
           ps."createdAt", ps.stage::text as stage, ps."preReviewed",
@@ -53,9 +62,15 @@ export async function GET() {
     `,
 
     // 1: Daily activity by stage (60 days, combined reviews from both tables)
-    prisma.$queryRaw<{
-      date: string; design_subs: number; build_subs: number; design_decisions: number; build_decisions: number;
-    }[]>`
+    prisma.$queryRaw<
+      {
+        date: string;
+        design_subs: number;
+        build_subs: number;
+        design_decisions: number;
+        build_decisions: number;
+      }[]
+    >`
       WITH days AS (
         SELECT generate_series(DATE_TRUNC('day', NOW() - INTERVAL '59 days'), DATE_TRUNC('day', NOW()), '1 day'::interval) AS day
       ),
@@ -77,11 +92,21 @@ export async function GET() {
     `,
 
     // 2: Weekly stats (12 weeks — submissions, reviews, return rate, active reviewers)
-    prisma.$queryRaw<{
-      week: string; submissions: number; design_subs: number; build_subs: number; reviews: number;
-      returned: number; admin_reviews: number; design_admin: number; build_admin: number;
-      return_rate: number; active_reviewers: number;
-    }[]>`
+    prisma.$queryRaw<
+      {
+        week: string;
+        submissions: number;
+        design_subs: number;
+        build_subs: number;
+        reviews: number;
+        returned: number;
+        admin_reviews: number;
+        design_admin: number;
+        build_admin: number;
+        return_rate: number;
+        active_reviewers: number;
+      }[]
+    >`
       WITH weeks AS (
         SELECT generate_series(DATE_TRUNC('week', NOW() - INTERVAL '11 weeks'), DATE_TRUNC('week', NOW()), '1 week'::interval) AS w
       ),
@@ -117,7 +142,9 @@ export async function GET() {
     `,
 
     // 3: Turnaround trend — median + p90 days by stage, per week
-    prisma.$queryRaw<{ week: string; stage: string; median_days: number; p90_days: number; count: number }[]>`
+    prisma.$queryRaw<
+      { week: string; stage: string; median_days: number; p90_days: number; count: number }[]
+    >`
       WITH action_times AS (
         SELECT DATE_TRUNC('week', pra."createdAt") AS week, pra.stage::text as stage,
           EXTRACT(EPOCH FROM (pra."createdAt" - ps."createdAt")) / 86400.0 as days
@@ -138,7 +165,9 @@ export async function GET() {
     `,
 
     // 4: Turnaround by stage (overall median + p90)
-    prisma.$queryRaw<{ stage: string; median_hours: number; p90_hours: number; sample_count: number }[]>`
+    prisma.$queryRaw<
+      { stage: string; median_hours: number; p90_hours: number; sample_count: number }[]
+    >`
       WITH action_times AS (
         SELECT pra.stage::text as stage,
           EXTRACT(EPOCH FROM (pra."createdAt" - ps."createdAt")) / 3600.0 as hours
@@ -213,10 +242,17 @@ export async function GET() {
     `,
 
     // 7: Oldest 10 pending submissions
-    prisma.$queryRaw<{
-      id: string; project_id: string; project_title: string; stage: string;
-      submitted_at: Date; age_days: number; pre_reviewed: boolean;
-    }[]>`
+    prisma.$queryRaw<
+      {
+        id: string;
+        project_id: string;
+        project_title: string;
+        stage: string;
+        submitted_at: Date;
+        age_days: number;
+        pre_reviewed: boolean;
+      }[]
+    >`
       WITH latest_subs AS (
         SELECT DISTINCT ON (ps."projectId", ps.stage)
           ps.id, ps."projectId" as project_id, p.title as project_title,
@@ -236,12 +272,24 @@ export async function GET() {
     `,
 
     // 8: Admin outcomes, bucketed by period (today / week / month / all)
-    prisma.$queryRaw<[{
-      approved_today: number; returned_today: number; rejected_today: number;
-      approved_week: number; returned_week: number; rejected_week: number;
-      approved_month: number; returned_month: number; rejected_month: number;
-      approved_all: number; returned_all: number; rejected_all: number;
-    }]>`
+    prisma.$queryRaw<
+      [
+        {
+          approved_today: number;
+          returned_today: number;
+          rejected_today: number;
+          approved_week: number;
+          returned_week: number;
+          rejected_week: number;
+          approved_month: number;
+          returned_month: number;
+          rejected_month: number;
+          approved_all: number;
+          returned_all: number;
+          rejected_all: number;
+        },
+      ]
+    >`
       SELECT
         COUNT(*) FILTER (WHERE decision = 'APPROVED' AND "createdAt" >= DATE_TRUNC('day', NOW()))::int as approved_today,
         COUNT(*) FILTER (WHERE decision = 'CHANGE_REQUESTED' AND "createdAt" >= DATE_TRUNC('day', NOW()))::int as returned_today,
@@ -259,7 +307,9 @@ export async function GET() {
     `,
 
     // 9: Resubmission stats (combined design + build)
-    prisma.$queryRaw<[{ avg_rounds: number; one: number; two: number; three: number; four_plus: number }]>`
+    prisma.$queryRaw<
+      [{ avg_rounds: number; one: number; two: number; three: number; four_plus: number }]
+    >`
       WITH sub_counts AS (
         SELECT "projectId", stage, COUNT(*)::int as cnt
         FROM project_submission GROUP BY "projectId", stage
@@ -307,11 +357,21 @@ export async function GET() {
     `,
 
     // 11: Reviewer leaderboard (combined submission_review + project_review_action)
-    prisma.$queryRaw<{
-      reviewer_id: string; total: number; first_pass: number; admin: number;
-      approved: number; returned: number; rejected: number;
-      today: number; this_week: number; this_month: number; active_days: number;
-    }[]>`
+    prisma.$queryRaw<
+      {
+        reviewer_id: string;
+        total: number;
+        first_pass: number;
+        admin: number;
+        approved: number;
+        returned: number;
+        rejected: number;
+        today: number;
+        this_week: number;
+        this_month: number;
+        active_days: number;
+      }[]
+    >`
       WITH all_reviews AS (
         SELECT "reviewerId" as reviewer_id, "createdAt", false as is_admin,
           result::text as outcome
@@ -336,12 +396,24 @@ export async function GET() {
     `,
 
     // 11: Period counts (split first-pass vs admin decisions)
-    prisma.$queryRaw<[{
-      subs_today: number; decisions_today: number; first_pass_today: number;
-      subs_week: number; decisions_week: number; first_pass_week: number;
-      subs_month: number; decisions_month: number; first_pass_month: number;
-      subs_all: number; decisions_all: number; first_pass_all: number;
-    }]>`
+    prisma.$queryRaw<
+      [
+        {
+          subs_today: number;
+          decisions_today: number;
+          first_pass_today: number;
+          subs_week: number;
+          decisions_week: number;
+          first_pass_week: number;
+          subs_month: number;
+          decisions_month: number;
+          first_pass_month: number;
+          subs_all: number;
+          decisions_all: number;
+          first_pass_all: number;
+        },
+      ]
+    >`
       SELECT
         (SELECT COUNT(*)::int FROM project_submission WHERE "createdAt" >= DATE_TRUNC('day', NOW())) as subs_today,
         (SELECT COUNT(*)::int FROM project_review_action WHERE "createdAt" >= DATE_TRUNC('day', NOW())) as decisions_today,
@@ -382,59 +454,102 @@ export async function GET() {
       FROM bins b LEFT JOIN binned ON binned.day_bin = b.day_bin
       GROUP BY b.day_bin ORDER BY b.day_bin
     `,
-  ])
+  ]);
 
   // Fetch reviewer user info
-  const reviewerIds = reviewerRaw.map(r => r.reviewer_id)
-  const users = reviewerIds.length > 0
-    ? await prisma.user.findMany({
-        where: { id: { in: reviewerIds } },
-        select: { id: true, name: true, slackDisplayName: true, image: true },
-      })
-    : []
-  const userMap = new Map(users.map(u => [u.id, { name: u.slackDisplayName || u.name, image: u.image }]))
+  const reviewerIds = reviewerRaw.map((r) => r.reviewer_id);
+  const users =
+    reviewerIds.length > 0
+      ? await prisma.user.findMany({
+          where: { id: { in: reviewerIds } },
+          select: { id: true, name: true, slackDisplayName: true, image: true },
+        })
+      : [];
+  const userMap = new Map(
+    users.map((u) => [u.id, { name: u.slackDisplayName || u.name, image: u.image }]),
+  );
 
-  const q = queueStats[0]
-  const p = periodCounts[0]
-  const rs = resubmitStats[0] ?? { avg_rounds: 0, one: 0, two: 0, three: 0, four_plus: 0 }
+  const q = queueStats[0];
+  const p = periodCounts[0];
+  const rs = resubmitStats[0] ?? { avg_rounds: 0, one: 0, two: 0, three: 0, four_plus: 0 };
 
-  const o = adminOutcomes[0]
+  const o = adminOutcomes[0];
 
-  const turnaroundMap: Record<string, { medianHours: number; p90Hours: number; samples: number }> = {}
+  const turnaroundMap: Record<string, { medianHours: number; p90Hours: number; samples: number }> =
+    {};
   for (const r of turnaroundByStage) {
     turnaroundMap[r.stage] = {
       medianHours: Math.round(r.median_hours * 10) / 10,
       p90Hours: Math.round(r.p90_hours * 10) / 10,
       samples: r.sample_count,
-    }
+    };
   }
 
   return NextResponse.json({
     queue: {
-      total: q.total, design: q.design, build: q.build, preReviewed: q.pre_reviewed,
+      total: q.total,
+      design: q.design,
+      build: q.build,
+      preReviewed: q.pre_reviewed,
       medianWaitDays: Math.round(q.median_wait_days * 10) / 10,
       p90WaitDays: Math.round(q.p90_wait_days * 10) / 10,
       maxWaitDays: Math.round(q.max_wait_days * 10) / 10,
     },
     periods: {
-      today: { submissions: p.subs_today, decisions: p.decisions_today, firstPass: p.first_pass_today },
-      thisWeek: { submissions: p.subs_week, decisions: p.decisions_week, firstPass: p.first_pass_week },
-      thisMonth: { submissions: p.subs_month, decisions: p.decisions_month, firstPass: p.first_pass_month },
+      today: {
+        submissions: p.subs_today,
+        decisions: p.decisions_today,
+        firstPass: p.first_pass_today,
+      },
+      thisWeek: {
+        submissions: p.subs_week,
+        decisions: p.decisions_week,
+        firstPass: p.first_pass_week,
+      },
+      thisMonth: {
+        submissions: p.subs_month,
+        decisions: p.decisions_month,
+        firstPass: p.first_pass_month,
+      },
       allTime: { submissions: p.subs_all, decisions: p.decisions_all, firstPass: p.first_pass_all },
     },
     dailyActivity,
     queueHistory: queueHistoryRaw,
-    weeklyStats: weeklyStats.map(w => ({
-      ...w, return_rate: Number(w.return_rate), week: w.week,
+    weeklyStats: weeklyStats.map((w) => ({
+      ...w,
+      return_rate: Number(w.return_rate),
+      week: w.week,
     })),
     turnaroundTrend: (() => {
-      const grouped: Record<string, { week: string; designMedian: number; buildMedian: number; designP90: number; buildP90: number }> = {}
+      const grouped: Record<
+        string,
+        {
+          week: string;
+          designMedian: number;
+          buildMedian: number;
+          designP90: number;
+          buildP90: number;
+        }
+      > = {};
       for (const t of turnaroundTrend) {
-        if (!grouped[t.week]) grouped[t.week] = { week: t.week, designMedian: 0, buildMedian: 0, designP90: 0, buildP90: 0 }
-        if (t.stage === "DESIGN") { grouped[t.week].designMedian = Math.round(t.median_days * 10) / 10; grouped[t.week].designP90 = Math.round(t.p90_days * 10) / 10 }
-        if (t.stage === "BUILD") { grouped[t.week].buildMedian = Math.round(t.median_days * 10) / 10; grouped[t.week].buildP90 = Math.round(t.p90_days * 10) / 10 }
+        if (!grouped[t.week])
+          grouped[t.week] = {
+            week: t.week,
+            designMedian: 0,
+            buildMedian: 0,
+            designP90: 0,
+            buildP90: 0,
+          };
+        if (t.stage === "DESIGN") {
+          grouped[t.week].designMedian = Math.round(t.median_days * 10) / 10;
+          grouped[t.week].designP90 = Math.round(t.p90_days * 10) / 10;
+        }
+        if (t.stage === "BUILD") {
+          grouped[t.week].buildMedian = Math.round(t.median_days * 10) / 10;
+          grouped[t.week].buildP90 = Math.round(t.p90_days * 10) / 10;
+        }
       }
-      return Object.values(grouped).sort((a, b) => a.week.localeCompare(b.week))
+      return Object.values(grouped).sort((a, b) => a.week.localeCompare(b.week));
     })(),
     turnaround: {
       design: turnaroundMap.DESIGN ?? { medianHours: 0, p90Hours: 0, samples: 0 },
@@ -442,7 +557,11 @@ export async function GET() {
     },
     reviewFreshness,
     backlogAge,
-    waitDistribution: waitDistRaw.map(r => ({ day: r.day_bin, design: r.design, build: r.build })),
+    waitDistribution: waitDistRaw.map((r) => ({
+      day: r.day_bin,
+      design: r.design,
+      build: r.build,
+    })),
     outcomes: {
       today: { approved: o.approved_today, returned: o.returned_today, rejected: o.rejected_today },
       week: { approved: o.approved_week, returned: o.returned_week, rejected: o.rejected_week },
@@ -452,24 +571,35 @@ export async function GET() {
     resubmissions: {
       avgRounds: Math.round(rs.avg_rounds * 10) / 10,
       distribution: [
-        { rounds: '1', count: rs.one },
-        { rounds: '2', count: rs.two },
-        { rounds: '3', count: rs.three },
-        { rounds: '4+', count: rs.four_plus },
+        { rounds: "1", count: rs.one },
+        { rounds: "2", count: rs.two },
+        { rounds: "3", count: rs.three },
+        { rounds: "4+", count: rs.four_plus },
       ],
     },
-    reviewers: reviewerRaw.map(r => ({
+    reviewers: reviewerRaw.map((r) => ({
       id: r.reviewer_id,
       name: userMap.get(r.reviewer_id)?.name ?? "Unknown",
       image: userMap.get(r.reviewer_id)?.image ?? null,
-      total: r.total, firstPass: r.first_pass, admin: r.admin,
-      approved: r.approved, returned: r.returned, rejected: r.rejected,
-      today: r.today, week: r.this_week, month: r.this_month, activeDays: r.active_days,
+      total: r.total,
+      firstPass: r.first_pass,
+      admin: r.admin,
+      approved: r.approved,
+      returned: r.returned,
+      rejected: r.rejected,
+      today: r.today,
+      week: r.this_week,
+      month: r.this_month,
+      activeDays: r.active_days,
     })),
-    oldest: oldestPendingRaw.map(r => ({
-      id: r.id, projectId: r.project_id, projectTitle: r.project_title,
-      stage: r.stage, submittedAt: r.submitted_at,
-      ageDays: Math.round(r.age_days * 10) / 10, preReviewed: r.pre_reviewed,
+    oldest: oldestPendingRaw.map((r) => ({
+      id: r.id,
+      projectId: r.project_id,
+      projectTitle: r.project_title,
+      stage: r.stage,
+      submittedAt: r.submitted_at,
+      ageDays: Math.round(r.age_days * 10) / 10,
+      preReviewed: r.pre_reviewed,
     })),
-  })
+  });
 }

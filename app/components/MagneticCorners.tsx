@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { useState, useRef, useEffect, useCallback, ReactNode } from 'react';
+import { useState, useRef, useEffect, useCallback, ReactNode } from "react";
 
 interface MagneticCornersProps {
-  mode?: 'corners' | 'border';
+  mode?: "corners" | "border";
   cornerSize?: number;
   borderWidth?: number;
   offset?: number;
@@ -18,18 +18,18 @@ interface MagneticCornersProps {
 }
 
 export function MagneticCorners({
-  mode = 'corners',
+  mode = "corners",
   cornerSize = 20,
   borderWidth = 3,
   offset = 6,
-  color = 'color-mix(in srgb, var(--color-orange-500) 56%, transparent)',
+  color = "color-mix(in srgb, var(--color-orange-500) 56%, transparent)",
   hoverColor,
   magnetStrength = 0.1,
   activationDistance = 50,
   deactivationDistance = 60,
   hoverOffsetIncrease = 4,
   children,
-  className
+  className,
 }: Readonly<MagneticCornersProps>) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [translateX, setTranslateX] = useState(0);
@@ -39,13 +39,16 @@ export function MagneticCorners({
   const currentOffset = isActive ? offset + hoverOffsetIncrease : offset;
   const currentColor = isActive && hoverColor ? hoverColor : color;
 
-  const getDistanceToElement = useCallback((mouseX: number, mouseY: number, rect: DOMRect): number => {
-    const closestX = Math.max(rect.left, Math.min(mouseX, rect.right));
-    const closestY = Math.max(rect.top, Math.min(mouseY, rect.bottom));
-    const deltaX = mouseX - closestX;
-    const deltaY = mouseY - closestY;
-    return Math.sqrt(deltaX * deltaX + deltaY * deltaY);
-  }, []);
+  const getDistanceToElement = useCallback(
+    (mouseX: number, mouseY: number, rect: DOMRect): number => {
+      const closestX = Math.max(rect.left, Math.min(mouseX, rect.right));
+      const closestY = Math.max(rect.top, Math.min(mouseY, rect.bottom));
+      const deltaX = mouseX - closestX;
+      const deltaY = mouseY - closestY;
+      return Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+    },
+    [],
+  );
 
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
@@ -74,12 +77,12 @@ export function MagneticCorners({
       }
     };
 
-    window.addEventListener('mousemove', handleMouseMove);
-    return () => window.removeEventListener('mousemove', handleMouseMove);
+    window.addEventListener("mousemove", handleMouseMove);
+    return () => window.removeEventListener("mousemove", handleMouseMove);
   }, [isActive, activationDistance, deactivationDistance, magnetStrength, getDistanceToElement]);
 
   const handleHitboxClick = useCallback(() => {
-    const target = containerRef.current?.querySelector<HTMLElement>('button, a');
+    const target = containerRef.current?.querySelector<HTMLElement>("button, a");
     if (target) {
       target.click();
     }
@@ -87,7 +90,7 @@ export function MagneticCorners({
 
   const cornerStyle = {
     transform: `translate(${translateX}px, ${translateY}px)`,
-    transition: 'all 0.2s ease-out'
+    transition: "all 0.2s ease-out",
   };
 
   return (
@@ -103,7 +106,7 @@ export function MagneticCorners({
       `}</style>
       <div
         ref={containerRef}
-        className={`magnetic-corners-wrapper relative inline-block ${isActive ? 'active' : ''} ${className || ''}`}
+        className={`magnetic-corners-wrapper relative inline-block ${isActive ? "active" : ""} ${className || ""}`}
         onClick={isActive ? handleHitboxClick : undefined}
       >
         {/* Invisible hitbox that extends to activation distance for cursor: pointer */}
@@ -118,8 +121,8 @@ export function MagneticCorners({
           onClick={handleHitboxClick}
         />
         {children}
-        
-        {mode === 'border' ? (
+
+        {mode === "border" ? (
           <div
             className="absolute pointer-events-none z-[2] transition-all duration-150 ease-out"
             style={{
@@ -128,7 +131,7 @@ export function MagneticCorners({
               right: `calc(-1 * ${currentOffset}px)`,
               bottom: `calc(-1 * ${currentOffset}px)`,
               border: `${borderWidth}px solid ${currentColor}`,
-              transform: `translate(${translateX}px, ${translateY}px)`
+              transform: `translate(${translateX}px, ${translateY}px)`,
             }}
           />
         ) : (
@@ -142,7 +145,7 @@ export function MagneticCorners({
                 height: `${cornerSize}px`,
                 borderLeft: `${borderWidth}px solid ${currentColor}`,
                 borderTop: `${borderWidth}px solid ${currentColor}`,
-                ...cornerStyle
+                ...cornerStyle,
               }}
             />
             <div
@@ -154,7 +157,7 @@ export function MagneticCorners({
                 height: `${cornerSize}px`,
                 borderRight: `${borderWidth}px solid ${currentColor}`,
                 borderTop: `${borderWidth}px solid ${currentColor}`,
-                ...cornerStyle
+                ...cornerStyle,
               }}
             />
             <div
@@ -166,7 +169,7 @@ export function MagneticCorners({
                 height: `${cornerSize}px`,
                 borderRight: `${borderWidth}px solid ${currentColor}`,
                 borderBottom: `${borderWidth}px solid ${currentColor}`,
-                ...cornerStyle
+                ...cornerStyle,
               }}
             />
             <div
@@ -178,7 +181,7 @@ export function MagneticCorners({
                 height: `${cornerSize}px`,
                 borderLeft: `${borderWidth}px solid ${currentColor}`,
                 borderBottom: `${borderWidth}px solid ${currentColor}`,
-                ...cornerStyle
+                ...cornerStyle,
               }}
             />
           </>

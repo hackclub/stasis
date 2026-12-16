@@ -23,20 +23,22 @@ export default async function InventoryLayout({
     notFound();
   }
 
-  const initialAccess = session
-    ? await checkInventoryAccess(session.user.id)
-    : null;
+  const initialAccess = session ? await checkInventoryAccess(session.user.id) : null;
 
   return (
     <InventoryLayoutClient
       initialAccess={initialAccess}
-      initialUser={session ? {
-        id: session.user.id,
-        name: session.user.name,
-        email: session.user.email,
-        image: session.user.image,
-        slackDisplayName: session.user.slackDisplayName,
-      } : null}
+      initialUser={
+        session
+          ? {
+              id: session.user.id,
+              name: session.user.name,
+              email: session.user.email,
+              image: session.user.image,
+              slackDisplayName: session.user.slackDisplayName,
+            }
+          : null
+      }
       inventoryEnabled={inventoryEnabled}
     >
       {children}

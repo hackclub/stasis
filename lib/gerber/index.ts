@@ -1,6 +1,6 @@
-export { parse } from './parser';
-export { compile } from './compiler';
-export { renderToSvgInner } from './renderer-svg';
+export { parse } from "./parser";
+export { compile } from "./compiler";
+export { renderToSvgInner } from "./renderer-svg";
 export type {
   AstNode,
   CompilationResult,
@@ -9,4 +9,4 @@ export type {
   BBox,
   Point,
   PathSeg,
-} from './types';
+} from "./types";

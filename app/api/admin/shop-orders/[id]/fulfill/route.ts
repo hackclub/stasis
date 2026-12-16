@@ -3,10 +3,7 @@ import { requirePermission } from "@/lib/admin-auth";
 import { Permission } from "@/lib/permissions";
 import { fulfillShopOrder, ShopOrderError } from "@/lib/shop-orders";
 
-export async function POST(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const authCheck = await requirePermission(Permission.MANAGE_CURRENCY);
   if (authCheck.error) return authCheck.error;
 
@@ -16,10 +13,14 @@ export async function POST(
     trackingNumber?: string | null;
   };
 
-  if (typeof body.fulfillmentUsdCents !== "number" || !Number.isInteger(body.fulfillmentUsdCents) || body.fulfillmentUsdCents < 0) {
+  if (
+    typeof body.fulfillmentUsdCents !== "number" ||
+    !Number.isInteger(body.fulfillmentUsdCents) ||
+    body.fulfillmentUsdCents < 0
+  ) {
     return NextResponse.json(
       { error: "fulfillmentUsdCents must be a non-negative integer", code: "INVALID_INPUT" },
-      { status: 400 }
+      { status: 400 },
     );
   }
 

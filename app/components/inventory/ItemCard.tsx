@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
+import { useState } from "react";
 
 interface ItemCardProps {
   item: {
@@ -24,11 +24,13 @@ export function ItemCard({ item, cartQuantity = 0, onAdd }: ItemCardProps) {
   const [quantity, setQuantity] = useState(1);
   const [justAdded, setJustAdded] = useState(false);
 
-  const decrement = () => setQuantity(q => Math.max(1, q - 1));
-  const increment = () => setQuantity(q => Math.min(maxQuantity, q + 1));
+  const decrement = () => setQuantity((q) => Math.max(1, q - 1));
+  const increment = () => setQuantity((q) => Math.min(maxQuantity, q + 1));
 
   return (
-    <div className={`border-2 border-brown-800 bg-cream-100 p-4 flex flex-col ${!canAdd ? 'opacity-60' : ''}`}>
+    <div
+      className={`border-2 border-brown-800 bg-cream-100 p-4 flex flex-col ${!canAdd ? "opacity-60" : ""}`}
+    >
       {/* Image */}
       {item.imageUrl ? (
         <img
@@ -59,7 +61,9 @@ export function ItemCard({ item, cartQuantity = 0, onAdd }: ItemCardProps) {
         {/* Stock info */}
         <div className="flex justify-between text-xs text-brown-800/60 mb-3">
           <span>{item.stock} in stock</span>
-          <span className={remaining === 0 ? 'text-red-600 font-bold' : ''}>{remaining} of {item.maxPerTeam} remaining</span>
+          <span className={remaining === 0 ? "text-red-600 font-bold" : ""}>
+            {remaining} of {item.maxPerTeam} remaining
+          </span>
         </div>
 
         {/* Quantity selector + Add button */}
@@ -93,11 +97,11 @@ export function ItemCard({ item, cartQuantity = 0, onAdd }: ItemCardProps) {
             disabled={!canAdd || justAdded}
             className={`flex-1 py-1 text-sm uppercase tracking-wider border-2 transition-colors cursor-pointer disabled:cursor-not-allowed ${
               justAdded
-                ? 'border-orange-500 bg-orange-500 text-cream-50'
-                : 'border-brown-800 text-brown-800 hover:bg-brown-800 hover:text-cream-50 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-brown-800'
+                ? "border-orange-500 bg-orange-500 text-cream-50"
+                : "border-brown-800 text-brown-800 hover:bg-brown-800 hover:text-cream-50 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-brown-800"
             }`}
           >
-            {justAdded ? 'Added!' : !canAdd ? 'Unavailable' : 'Add to Cart'}
+            {justAdded ? "Added!" : !canAdd ? "Unavailable" : "Add to Cart"}
           </button>
         </div>
       </div>

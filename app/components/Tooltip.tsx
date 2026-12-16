@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 const SHOW_DELAY_MS = 450;
 
@@ -11,7 +11,8 @@ const SHOW_DELAY_MS = 450;
  * flipped if it would go off-screen.
  */
 export function Tooltip({
-  content, children,
+  content,
+  children,
 }: Readonly<{
   content: ReactNode;
   children: ReactNode;
@@ -31,8 +32,8 @@ export function Tooltip({
 
   function show(e: React.MouseEvent | React.FocusEvent) {
     clearTimer();
-    const x = 'clientX' in e ? e.clientX : 0;
-    const y = 'clientY' in e ? e.clientY : 0;
+    const x = "clientX" in e ? e.clientX : 0;
+    const y = "clientY" in e ? e.clientY : 0;
     setAnchor({ x, y });
     timerRef.current = setTimeout(() => setVisible(true), SHOW_DELAY_MS);
   }
@@ -47,12 +48,14 @@ export function Tooltip({
 
   useEffect(() => {
     if (!visible) return;
-    function onScroll() { hide(); }
-    window.addEventListener('scroll', onScroll, true);
-    window.addEventListener('resize', onScroll);
+    function onScroll() {
+      hide();
+    }
+    window.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", onScroll);
     return () => {
-      window.removeEventListener('scroll', onScroll, true);
-      window.removeEventListener('resize', onScroll);
+      window.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("resize", onScroll);
     };
   }, [visible]);
 
@@ -98,20 +101,24 @@ export function Tooltip({
       }}
       onFocus={show}
       onBlur={hide}
-      style={{ display: 'inline' }}
+      style={{ display: "inline" }}
     >
       {children}
       {visible
         ? createPortal(
             <div
               ref={tooltipRef}
-              style={pos ? { left: pos.x, top: pos.y, opacity: 1 } : { left: -9999, top: -9999, opacity: 0 }}
+              style={
+                pos
+                  ? { left: pos.x, top: pos.y, opacity: 1 }
+                  : { left: -9999, top: -9999, opacity: 0 }
+              }
               className="console-tooltip fixed z-[10000] max-w-xs bg-brown-950 text-cream-100 text-xs px-2.5 py-1.5 leading-snug shadow-[0_4px_16px_rgba(0,0,0,0.5)] outline outline-1 -outline-offset-1 outline-cream-200/15 font-sans pointer-events-none"
               role="tooltip"
             >
               {content}
             </div>,
-            document.body
+            document.body,
           )
         : null}
     </span>

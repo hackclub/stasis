@@ -1,16 +1,19 @@
-import Airtable from 'airtable';
-import prisma from './prisma';
-import { fetchHackatimeProjectSeconds } from './hackatime';
-import { getTierById } from './tiers';
-import { STARTER_PROJECT_NAMES } from './starter-projects';
+import Airtable from "airtable";
+import prisma from "./prisma";
+import { fetchHackatimeProjectSeconds } from "./hackatime";
+import { getTierById } from "./tiers";
+import { STARTER_PROJECT_NAMES } from "./starter-projects";
 
 function isPostgresMode(): boolean {
-  return process.env.RSVP_USE_POSTGRES === 'true';
+  return process.env.RSVP_USE_POSTGRES === "true";
 }
 
 function escapeAirtableValue(value: string): string {
   // Strip control characters, then escape backslashes and single quotes
-  return value.replace(/[\x00-\x1F\x7F]/g, '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+  return value
+    .replace(/[\x00-\x1F\x7F]/g, "")
+    .replace(/\\/g, "\\\\")
+    .replace(/'/g, "\\'");
 }
 
 function getAirtableBase() {
@@ -28,7 +31,7 @@ function getAirtableBase() {
 function getAirtableBaseOrThrow() {
   const apiKey = process.env.AIRTABLE_API_KEY;
   const baseId = process.env.AIRTABLE_BASE_ID;
-  if (!apiKey || !baseId) throw new Error('Airtable credentials not configured');
+  if (!apiKey || !baseId) throw new Error("Airtable credentials not configured");
   return new Airtable({ apiKey }).base(baseId);
 }
 
@@ -36,7 +39,7 @@ function getAirtableBaseOrThrow() {
 
 export async function airtableFindByEmail(email: string): Promise<boolean> {
   const base = getAirtableBaseOrThrow();
-  const tableName = process.env.AIRTABLE_TABLE_NAME || 'RSVPs';
+  const tableName = process.env.AIRTABLE_TABLE_NAME || "RSVPs";
   const records = await base(tableName)
     .select({ filterByFormula: `{Email} = '${escapeAirtableValue(email)}'`, maxRecords: 1 })
     .firstPage();
@@ -51,23 +54,23 @@ export async function airtableCreateRSVP(data: {
   signupPage?: string | null;
 }): Promise<void> {
   const base = getAirtableBaseOrThrow();
-  const tableName = process.env.AIRTABLE_TABLE_NAME || 'RSVPs';
-  const fields: Record<string, string | number> = { Email: data.email, IP: data.ip || '' };
-  if (data.referralType) fields['UTM Source'] = data.referralType;
+  const tableName = process.env.AIRTABLE_TABLE_NAME || "RSVPs";
+  const fields: Record<string, string | number> = { Email: data.email, IP: data.ip || "" };
+  if (data.referralType) fields["UTM Source"] = data.referralType;
   const referredByNum = Number(data.referredBy);
-  if (data.referredBy && isFinite(referredByNum)) fields['Referred By'] = referredByNum;
-  const signupPageValue = data.signupPage || 'Stasis';
-  fields['Loops - stasisSignUpPage'] = signupPageValue;
-  fields['Loops - stasisTargetEvent'] = signupPageValue;
+  if (data.referredBy && isFinite(referredByNum)) fields["Referred By"] = referredByNum;
+  const signupPageValue = data.signupPage || "Stasis";
+  fields["Loops - stasisSignUpPage"] = signupPageValue;
+  fields["Loops - stasisTargetEvent"] = signupPageValue;
   await base(tableName).create([{ fields }]);
 }
 
 export async function airtableEnsureRSVPExists(email: string, name: string): Promise<void> {
   const base = getAirtableBaseOrThrow();
-  const tableName = process.env.AIRTABLE_TABLE_NAME || 'RSVPs';
+  const tableName = process.env.AIRTABLE_TABLE_NAME || "RSVPs";
   const nameParts = name.trim().split(/\s+/);
-  const firstName = nameParts[0] || '';
-  const lastName = nameParts.slice(1).join(' ') || '';
+  const firstName = nameParts[0] || "";
+  const lastName = nameParts.slice(1).join(" ") || "";
 
   const records = await base(tableName)
     .select({ filterByFormula: `{Email} = '${escapeAirtableValue(email)}'`, maxRecords: 1 })
@@ -75,14 +78,23 @@ export async function airtableEnsureRSVPExists(email: string, name: string): Pro
 
   if (records.length > 0) {
     await base(tableName).update(records[0].id, {
-      'First Name': firstName,
-      'Last Name': lastName,
-      'Finished Account Creation': true,
+      "First Name": firstName,
+      "Last Name": lastName,
+      "Finished Account Creation": true,
     });
   } else {
-    await base(tableName).create([{
-      fields: { Email: email, 'First Name': firstName, 'Last Name': lastName, 'Finished Account Creation': true, 'Loops - stasisSignUpPage': 'Direct', 'Loops - stasisTargetEvent': 'Stasis' },
-    }]);
+    await base(tableName).create([
+      {
+        fields: {
+          Email: email,
+          "First Name": firstName,
+          "Last Name": lastName,
+          "Finished Account Creation": true,
+          "Loops - stasisSignUpPage": "Direct",
+          "Loops - stasisTargetEvent": "Stasis",
+        },
+      },
+    ]);
   }
 }
 
@@ -97,11 +109,11 @@ export async function markAccountCreationFinished(email: string): Promise<boolea
   const base = getAirtableBase();
 
   if (!base) {
-    console.warn('Airtable credentials not configured, skipping update');
+    console.warn("Airtable credentials not configured, skipping update");
     return false;
   }
 
-  const tableName = process.env.AIRTABLE_TABLE_NAME || 'RSVPs';
+  const tableName = process.env.AIRTABLE_TABLE_NAME || "RSVPs";
 
   const records = await base(tableName)
     .select({
@@ -115,7 +127,7 @@ export async function markAccountCreationFinished(email: string): Promise<boolea
   }
 
   await base(tableName).update(records[0].id, {
-    'Finished Account Creation': true,
+    "Finished Account Creation": true,
   });
 
   return true;
@@ -143,33 +155,33 @@ export async function createRSVP(data: {
   const base = getAirtableBase();
 
   if (!base) {
-    console.warn('Airtable credentials not configured, skipping RSVP submission');
+    console.warn("Airtable credentials not configured, skipping RSVP submission");
     return null;
   }
 
-  const tableName = process.env.AIRTABLE_TABLE_NAME || 'RSVPs';
+  const tableName = process.env.AIRTABLE_TABLE_NAME || "RSVPs";
 
   const fields: Record<string, string | number> = {
-    'Email': data.email,
-    'IP': data.ip || '',
+    Email: data.email,
+    IP: data.ip || "",
   };
 
   if (data.referralType) {
-    fields['UTM Source'] = data.referralType;
+    fields["UTM Source"] = data.referralType;
   }
 
   const referredByNum = Number(data.referredBy);
   if (data.referredBy && isFinite(referredByNum)) {
-    fields['Referred By'] = referredByNum;
+    fields["Referred By"] = referredByNum;
   }
 
-  const signupPageValue = data.signupPage || 'Stasis';
-  fields['Loops - stasisSignUpPage'] = signupPageValue;
-  fields['Loops - stasisTargetEvent'] = signupPageValue;
+  const signupPageValue = data.signupPage || "Stasis";
+  fields["Loops - stasisSignUpPage"] = signupPageValue;
+  fields["Loops - stasisTargetEvent"] = signupPageValue;
 
   const result = await base(tableName).create([{ fields }]);
   const record = result[0];
-  const referralCode = record.get('Loops - stasisReferralCode') as number | undefined;
+  const referralCode = record.get("Loops - stasisReferralCode") as number | undefined;
   return { referralCode: referralCode ?? null };
 }
 
@@ -185,7 +197,7 @@ export async function findRSVPByEmail(email: string): Promise<boolean> {
     return false;
   }
 
-  const tableName = process.env.AIRTABLE_TABLE_NAME || 'RSVPs';
+  const tableName = process.env.AIRTABLE_TABLE_NAME || "RSVPs";
 
   const records = await base(tableName)
     .select({
@@ -199,9 +211,9 @@ export async function findRSVPByEmail(email: string): Promise<boolean> {
 
 export async function ensureRSVPExists(email: string, name?: string): Promise<void> {
   if (isPostgresMode()) {
-    const nameParts = (name || '').trim().split(/\s+/);
-    const firstName = nameParts[0] || '';
-    const lastName = nameParts.slice(1).join(' ') || '';
+    const nameParts = (name || "").trim().split(/\s+/);
+    const firstName = nameParts[0] || "";
+    const lastName = nameParts.slice(1).join(" ") || "";
 
     await prisma.tempRsvp.upsert({
       where: { email },
@@ -214,11 +226,11 @@ export async function ensureRSVPExists(email: string, name?: string): Promise<vo
   const base = getAirtableBase();
   if (!base) return;
 
-  const tableName = process.env.AIRTABLE_TABLE_NAME || 'RSVPs';
-  
-  const nameParts = (name || '').trim().split(/\s+/);
-  const firstName = nameParts[0] || '';
-  const lastName = nameParts.slice(1).join(' ') || '';
+  const tableName = process.env.AIRTABLE_TABLE_NAME || "RSVPs";
+
+  const nameParts = (name || "").trim().split(/\s+/);
+  const firstName = nameParts[0] || "";
+  const lastName = nameParts.slice(1).join(" ") || "";
 
   const records = await base(tableName)
     .select({
@@ -229,20 +241,20 @@ export async function ensureRSVPExists(email: string, name?: string): Promise<vo
 
   if (records.length > 0) {
     await base(tableName).update(records[0].id, {
-      'First Name': firstName,
-      'Last Name': lastName,
-      'Finished Account Creation': true,
+      "First Name": firstName,
+      "Last Name": lastName,
+      "Finished Account Creation": true,
     });
   } else {
     await base(tableName).create([
       {
         fields: {
-          'Email': email,
-          'First Name': firstName,
-          'Last Name': lastName,
-          'Finished Account Creation': true,
-          'Loops - stasisSignUpPage': 'Direct',
-          'Loops - stasisTargetEvent': 'Stasis',
+          Email: email,
+          "First Name": firstName,
+          "Last Name": lastName,
+          "Finished Account Creation": true,
+          "Loops - stasisSignUpPage": "Direct",
+          "Loops - stasisTargetEvent": "Stasis",
         },
       },
     ]);
@@ -256,7 +268,7 @@ export async function updateRSVPName(email: string, fullName: string): Promise<b
     const nameParts = fullName.trim().split(/\s+/);
     await prisma.tempRsvp.update({
       where: { email },
-      data: { firstName: nameParts[0] || '', lastName: nameParts.slice(1).join(' ') || '' },
+      data: { firstName: nameParts[0] || "", lastName: nameParts.slice(1).join(" ") || "" },
     });
     return true;
   }
@@ -264,11 +276,11 @@ export async function updateRSVPName(email: string, fullName: string): Promise<b
   const base = getAirtableBase();
 
   if (!base) {
-    console.warn('Airtable credentials not configured, skipping name update');
+    console.warn("Airtable credentials not configured, skipping name update");
     return false;
   }
 
-  const tableName = process.env.AIRTABLE_TABLE_NAME || 'RSVPs';
+  const tableName = process.env.AIRTABLE_TABLE_NAME || "RSVPs";
 
   const records = await base(tableName)
     .select({
@@ -282,12 +294,12 @@ export async function updateRSVPName(email: string, fullName: string): Promise<b
   }
 
   const nameParts = fullName.trim().split(/\s+/);
-  const firstName = nameParts[0] || '';
-  const lastName = nameParts.slice(1).join(' ') || '';
+  const firstName = nameParts[0] || "";
+  const lastName = nameParts.slice(1).join(" ") || "";
 
   await base(tableName).update(records[0].id, {
-    'First Name': firstName,
-    'Last Name': lastName,
+    "First Name": firstName,
+    "Last Name": lastName,
   });
 
   return true;
@@ -302,12 +314,12 @@ export async function getReferrerByNumber(referrerNumber: number): Promise<{
   const base = getAirtableBase();
   if (!base) return null;
 
-  const tableName = process.env.AIRTABLE_TABLE_NAME || 'RSVPs';
+  const tableName = process.env.AIRTABLE_TABLE_NAME || "RSVPs";
 
   const records = await base(tableName)
     .select({
       filterByFormula: `{Loops - stasisReferralCode} = ${referrerNumber}`,
-      fields: ['Email', 'Total Referrals'],
+      fields: ["Email", "Total Referrals"],
       maxRecords: 1,
     })
     .firstPage();
@@ -316,15 +328,15 @@ export async function getReferrerByNumber(referrerNumber: number): Promise<{
 
   const record = records[0];
   return {
-    email: record.get('Email') as string,
-    totalReferrals: (record.get('Total Referrals') as number) || 0,
+    email: record.get("Email") as string,
+    totalReferrals: (record.get("Total Referrals") as number) || 0,
   };
 }
 
 export function goalPreferenceToDisplayName(goal: string): string {
-  if (goal === 'opensauce') return 'Open Sauce';
-  if (goal === 'prizes') return 'Prizes';
-  return 'Stasis';
+  if (goal === "opensauce") return "Open Sauce";
+  if (goal === "prizes") return "Prizes";
+  return "Stasis";
 }
 
 export async function updateTargetGoal(email: string, goal: string): Promise<boolean> {
@@ -337,11 +349,11 @@ export async function updateTargetGoal(email: string, goal: string): Promise<boo
 
   const base = getAirtableBase();
   if (!base) {
-    console.warn('Airtable credentials not configured, skipping target goal update');
+    console.warn("Airtable credentials not configured, skipping target goal update");
     return false;
   }
 
-  const tableName = process.env.AIRTABLE_TABLE_NAME || 'RSVPs';
+  const tableName = process.env.AIRTABLE_TABLE_NAME || "RSVPs";
 
   const records = await base(tableName)
     .select({
@@ -355,7 +367,7 @@ export async function updateTargetGoal(email: string, goal: string): Promise<boo
   }
 
   await base(tableName).update(records[0].id, {
-    'Loops - stasisTargetEvent': displayName,
+    "Loops - stasisTargetEvent": displayName,
   });
 
   return true;
@@ -369,11 +381,11 @@ export async function updateRSVPPronouns(email: string, pronouns: string): Promi
 
   const base = getAirtableBase();
   if (!base) {
-    console.warn('Airtable credentials not configured, skipping pronouns update');
+    console.warn("Airtable credentials not configured, skipping pronouns update");
     return false;
   }
 
-  const tableName = process.env.AIRTABLE_TABLE_NAME || 'RSVPs';
+  const tableName = process.env.AIRTABLE_TABLE_NAME || "RSVPs";
 
   const records = await base(tableName)
     .select({
@@ -387,7 +399,7 @@ export async function updateRSVPPronouns(email: string, pronouns: string): Promi
   }
 
   await base(tableName).update(records[0].id, {
-    'Pronouns': pronouns,
+    Pronouns: pronouns,
   });
 
   return true;
@@ -400,12 +412,12 @@ export async function getRSVPCount(): Promise<number> {
     return 0;
   }
 
-  const tableName = process.env.AIRTABLE_TABLE_NAME || 'RSVPs';
+  const tableName = process.env.AIRTABLE_TABLE_NAME || "RSVPs";
 
   let count = 0;
   await base(tableName)
     .select({
-      fields: ['Email'],
+      fields: ["Email"],
     })
     .eachPage((records, fetchNextPage) => {
       count += records.length;
@@ -436,42 +448,44 @@ export async function submitYSWSProjectSubmission(data: {
   stasisId: string | null;
   slackId: string | null;
   guide: string | null;
-  stage: 'Design' | 'Build';
+  stage: "Design" | "Build";
 }): Promise<void> {
   const base = getAirtableBase();
   if (!base) {
-    console.warn('Airtable credentials not configured, skipping YSWS project submission');
+    console.warn("Airtable credentials not configured, skipping YSWS project submission");
     return;
   }
 
-  const tableName = process.env.AIRTABLE_YSWS_TABLE_NAME || 'YSWS Project Submission';
+  const tableName = process.env.AIRTABLE_YSWS_TABLE_NAME || "YSWS Project Submission";
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const fields: Record<string, any> = {
-    'First Name': data.firstName || '',
-    'Last Name': data.lastName || '',
-    'Email': data.email,
-    'Code URL': data.githubUrl || '',
-    'Playable URL': data.githubUrl || '',
-    'Description': data.description || '',
-    'Address (Line 1)': data.addressLine1 || '',
-    'Address (Line 2)': data.addressLine2 || '',
-    'City': data.city || '',
-    'State / Province': data.state || '',
-    'Country': data.country || '',
-    'ZIP / Postal Code': data.zip || '',
-    ...(data.birthday ? { 'Birthday': data.birthday } : {}),
-    'Optional - Override Hours Spent': data.totalHours,
-    ...(data.hoursJustification != null ? { 'Optional - Override Hours Spent Justification': data.hoursJustification } : {}),
-    'Requested Grant Amount': data.grantAmount ?? 0,
-    'Complexity Tier': data.complexityTier || '',
-    'Stasis ID': data.stasisId || '',
-    'Slack ID': data.slackId || '',
-    'guide': data.guide || '',
-    'Stage': data.stage,
+    "First Name": data.firstName || "",
+    "Last Name": data.lastName || "",
+    Email: data.email,
+    "Code URL": data.githubUrl || "",
+    "Playable URL": data.githubUrl || "",
+    Description: data.description || "",
+    "Address (Line 1)": data.addressLine1 || "",
+    "Address (Line 2)": data.addressLine2 || "",
+    City: data.city || "",
+    "State / Province": data.state || "",
+    Country: data.country || "",
+    "ZIP / Postal Code": data.zip || "",
+    ...(data.birthday ? { Birthday: data.birthday } : {}),
+    "Optional - Override Hours Spent": data.totalHours,
+    ...(data.hoursJustification != null
+      ? { "Optional - Override Hours Spent Justification": data.hoursJustification }
+      : {}),
+    "Requested Grant Amount": data.grantAmount ?? 0,
+    "Complexity Tier": data.complexityTier || "",
+    "Stasis ID": data.stasisId || "",
+    "Slack ID": data.slackId || "",
+    guide: data.guide || "",
+    Stage: data.stage,
   };
 
-  if (data.bannerUrl) fields['Screenshot'] = [{ url: data.bannerUrl }];
+  if (data.bannerUrl) fields["Screenshot"] = [{ url: data.bannerUrl }];
 
   // Check for existing record by Stasis ID to avoid duplicates
   if (data.stasisId) {
@@ -498,14 +512,14 @@ export async function submitYSWSProjectSubmission(data: {
 // unique across programs, and design/build share the same Code URL).
 export async function deleteYSWSProjectSubmission(
   stasisId: string,
-  stage: 'Design' | 'Build',
+  stage: "Design" | "Build",
 ): Promise<{ deleted: string[]; unifiedRecordIds: string[]; error?: string }> {
   const base = getAirtableBase();
   if (!base) {
-    return { deleted: [], unifiedRecordIds: [], error: 'Airtable credentials not configured' };
+    return { deleted: [], unifiedRecordIds: [], error: "Airtable credentials not configured" };
   }
 
-  const tableName = process.env.AIRTABLE_YSWS_TABLE_NAME || 'YSWS Project Submission';
+  const tableName = process.env.AIRTABLE_YSWS_TABLE_NAME || "YSWS Project Submission";
   const escapedId = escapeAirtableValue(stasisId);
 
   try {
@@ -520,8 +534,8 @@ export async function deleteYSWSProjectSubmission(
 
     const unifiedRecordIds: string[] = [];
     for (const r of records) {
-      const linked = r.get('Automation - YSWS Record ID');
-      if (typeof linked === 'string' && linked.trim()) unifiedRecordIds.push(linked.trim());
+      const linked = r.get("Automation - YSWS Record ID");
+      if (typeof linked === "string" && linked.trim()) unifiedRecordIds.push(linked.trim());
     }
 
     const ids = records.map((r) => r.id);
@@ -537,20 +551,23 @@ export async function deleteYSWSProjectSubmission(
 // Callers must supply the IDs captured from the local YSWS Project Submission back-link
 // — do not match by Code URL, because the same URL can appear across programs and across
 // design/build stages.
-export async function deleteUnifiedDbProjectRecords(
-  recordIds: string[],
-): Promise<{ deleted: string[]; attempted: string[]; skipped?: 'no_write_access' | 'empty'; error?: string }> {
+export async function deleteUnifiedDbProjectRecords(recordIds: string[]): Promise<{
+  deleted: string[];
+  attempted: string[];
+  skipped?: "no_write_access" | "empty";
+  error?: string;
+}> {
   if (recordIds.length === 0) {
-    return { deleted: [], attempted: [], skipped: 'empty' };
+    return { deleted: [], attempted: [], skipped: "empty" };
   }
 
   const apiKey = process.env.AIRTABLE_API_KEY;
   if (!apiKey) {
-    return { deleted: [], attempted: recordIds, error: 'Airtable credentials not configured' };
+    return { deleted: [], attempted: recordIds, error: "Airtable credentials not configured" };
   }
 
-  const unifiedBaseId = process.env.AIRTABLE_UNIFIED_BASE_ID || 'app3A5kJwYqxMLOgh';
-  const approvedProjectsTable = process.env.AIRTABLE_UNIFIED_APPROVED_TABLE || 'tblzWWGUYHVH7Zyqf';
+  const unifiedBaseId = process.env.AIRTABLE_UNIFIED_BASE_ID || "app3A5kJwYqxMLOgh";
+  const approvedProjectsTable = process.env.AIRTABLE_UNIFIED_APPROVED_TABLE || "tblzWWGUYHVH7Zyqf";
 
   try {
     const base = new Airtable({ apiKey }).base(unifiedBaseId);
@@ -559,7 +576,7 @@ export async function deleteUnifiedDbProjectRecords(
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     if (/403|INVALID_PERMISSIONS|UNAUTHORIZED/i.test(message)) {
-      return { deleted: [], attempted: recordIds, skipped: 'no_write_access', error: message };
+      return { deleted: [], attempted: recordIds, skipped: "no_write_access", error: message };
     }
     return { deleted: [], attempted: recordIds, error: message };
   }
@@ -567,37 +584,48 @@ export async function deleteUnifiedDbProjectRecords(
 
 export async function syncProjectToAirtable(
   userId: string,
-  project: { id: string; tier?: number | null; githubRepo: string | null; description: string | null; coverImage: string | null; starterProjectId?: string | null; workSessions: { hoursClaimed: number; stage?: string }[] },
+  project: {
+    id: string;
+    tier?: number | null;
+    githubRepo: string | null;
+    description: string | null;
+    coverImage: string | null;
+    starterProjectId?: string | null;
+    workSessions: { hoursClaimed: number; stage?: string }[];
+  },
   hoursJustification?: string,
   airtableGrantAmount?: number | null,
   options?: { buildOnly?: boolean; approvedHours?: number },
 ): Promise<void> {
-  const { decryptPII } = await import('./pii');
+  const { decryptPII } = await import("./pii");
 
   const safeDecrypt = (fieldName: string, val: string | null | undefined) => {
     if (!val) return null;
-    try { return decryptPII(val); } catch (err) {
+    try {
+      return decryptPII(val);
+    } catch (err) {
       console.warn(`Failed to decrypt PII field "${fieldName}" for user ${userId}:`, err);
       return null;
     }
   };
 
   const user = await prisma.user.findUnique({ where: { id: userId } });
-  if (!user) throw new Error('User not found');
+  if (!user) throw new Error("User not found");
 
   // Look up the grant amount from the design approval review action (fallback for manual sync)
   const designAction = await prisma.projectReviewAction.findFirst({
-    where: { projectId: project.id, stage: 'DESIGN', decision: 'APPROVED' },
-    orderBy: { createdAt: 'desc' },
+    where: { projectId: project.id, stage: "DESIGN", decision: "APPROVED" },
+    orderBy: { createdAt: "desc" },
     select: { grantAmount: true },
   });
-  const grantAmount = airtableGrantAmount !== undefined ? airtableGrantAmount : (designAction?.grantAmount ?? null);
+  const grantAmount =
+    airtableGrantAmount !== undefined ? airtableGrantAmount : (designAction?.grantAmount ?? null);
 
-  const nameParts = (user.name || '').trim().split(/\s+/);
-  const firstName = nameParts[0] || '';
-  const lastName = nameParts.slice(1).join(' ') || '';
+  const nameParts = (user.name || "").trim().split(/\s+/);
+  const firstName = nameParts[0] || "";
+  const lastName = nameParts.slice(1).join(" ") || "";
   const filteredSessions = options?.buildOnly
-    ? project.workSessions.filter((s) => s.stage === 'BUILD')
+    ? project.workSessions.filter((s) => s.stage === "BUILD")
     : project.workSessions;
   const workSessionHours = filteredSessions.reduce((sum, s) => sum + s.hoursClaimed, 0);
 
@@ -614,14 +642,18 @@ export async function syncProjectToAirtable(
       hackatimeLinks.map(async (hp) => {
         if (hp.hoursApproved !== null) return hp.hoursApproved;
         if (!hackatimeUserId) return 0;
-        const totalSeconds = await fetchHackatimeProjectSeconds(hackatimeUserId, hp.hackatimeProject);
+        const totalSeconds = await fetchHackatimeProjectSeconds(
+          hackatimeUserId,
+          hp.hackatimeProject,
+        );
         return totalSeconds / 3600;
-      })
+      }),
     );
     firmwareHours = results.reduce((sum, h) => sum + h, 0);
   }
 
-  const totalHours = options?.approvedHours != null ? options.approvedHours : (workSessionHours + firmwareHours);
+  const totalHours =
+    options?.approvedHours != null ? options.approvedHours : workSessionHours + firmwareHours;
 
   await submitYSWSProjectSubmission({
     githubUrl: project.githubRepo,
@@ -631,26 +663,33 @@ export async function syncProjectToAirtable(
     description: project.description,
     bannerUrl: project.coverImage,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    addressLine1: safeDecrypt('addressStreet', (user as any).encryptedAddressStreet),
+    addressLine1: safeDecrypt("addressStreet", (user as any).encryptedAddressStreet),
     addressLine2: null,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    city: safeDecrypt('addressCity', (user as any).encryptedAddressCity),
+    city: safeDecrypt("addressCity", (user as any).encryptedAddressCity),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    state: safeDecrypt('addressState', (user as any).encryptedAddressState),
+    state: safeDecrypt("addressState", (user as any).encryptedAddressState),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    country: safeDecrypt('addressCountry', (user as any).encryptedAddressCountry),
+    country: safeDecrypt("addressCountry", (user as any).encryptedAddressCountry),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    zip: safeDecrypt('addressZip', (user as any).encryptedAddressZip),
+    zip: safeDecrypt("addressZip", (user as any).encryptedAddressZip),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    birthday: safeDecrypt('birthday', (user as any).encryptedBirthday),
+    birthday: safeDecrypt("birthday", (user as any).encryptedBirthday),
     totalHours,
     grantAmount,
     hoursJustification: hoursJustification ?? null,
-    complexityTier: project.tier != null ? (getTierById(project.tier) ? `Complexity ${getTierById(project.tier)!.name}` : null) : null,
+    complexityTier:
+      project.tier != null
+        ? getTierById(project.tier)
+          ? `Complexity ${getTierById(project.tier)!.name}`
+          : null
+        : null,
     stasisId: project.id,
     slackId: user.slackId ?? null,
-    guide: project.starterProjectId ? (STARTER_PROJECT_NAMES[project.starterProjectId] ?? project.starterProjectId) : null,
-    stage: options?.buildOnly ? 'Build' : 'Design',
+    guide: project.starterProjectId
+      ? (STARTER_PROJECT_NAMES[project.starterProjectId] ?? project.starterProjectId)
+      : null,
+    stage: options?.buildOnly ? "Build" : "Design",
   });
 }
 
@@ -661,12 +700,12 @@ export async function getRSVPCountLast24Hours(): Promise<number> {
     return 0;
   }
 
-  const tableName = process.env.AIRTABLE_TABLE_NAME || 'RSVPs';
+  const tableName = process.env.AIRTABLE_TABLE_NAME || "RSVPs";
 
   let count = 0;
   await base(tableName)
     .select({
-      fields: ['Email'],
+      fields: ["Email"],
       filterByFormula: "IS_AFTER(CREATED_TIME(), DATEADD(NOW(), -24, 'hours'))",
     })
     .eachPage((records, fetchNextPage) => {
@@ -676,5 +715,3 @@ export async function getRSVPCountLast24Hours(): Promise<number> {
 
   return count;
 }
-
-

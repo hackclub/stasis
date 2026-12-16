@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from "react";
 
 interface TempRsvp {
   id: string;
@@ -22,36 +22,43 @@ export default function AdminRsvps() {
 
   async function fetchRsvps() {
     try {
-      const res = await fetch('/api/admin/rsvps');
+      const res = await fetch("/api/admin/rsvps");
       if (res.ok) {
         setRsvps(await res.json());
       }
     } catch (error) {
-      console.error('Failed to fetch RSVPs:', error);
+      console.error("Failed to fetch RSVPs:", error);
     } finally {
       setLoading(false);
     }
   }
 
-  useEffect(() => { fetchRsvps(); }, []);
+  useEffect(() => {
+    fetchRsvps();
+  }, []);
 
   async function handleSyncToAirtable() {
-    if (!confirm('Sync all temp RSVPs to Airtable? This will create entries for emails not already in Airtable.')) return;
+    if (
+      !confirm(
+        "Sync all temp RSVPs to Airtable? This will create entries for emails not already in Airtable.",
+      )
+    )
+      return;
     setSyncing(true);
     try {
-      const res = await fetch('/api/admin/rsvps/sync-to-airtable', { method: 'POST' });
+      const res = await fetch("/api/admin/rsvps/sync-to-airtable", { method: "POST" });
       if (res.ok) {
         const data = await res.json();
         let msg = `Synced ${data.synced} RSVPs to Airtable.`;
         if (data.skipped > 0) {
-          msg += `\n${data.skipped} failed:\n${data.errors.join('\n')}`;
+          msg += `\n${data.skipped} failed:\n${data.errors.join("\n")}`;
         }
         alert(msg);
         fetchRsvps();
       }
     } catch (error) {
-      console.error('Sync failed:', error);
-      alert('Sync failed. Check console for details.');
+      console.error("Sync failed:", error);
+      alert("Sync failed. Check console for details.");
     } finally {
       setSyncing(false);
     }
@@ -61,14 +68,14 @@ export default function AdminRsvps() {
     <>
       <div className="mb-6 flex items-center justify-between">
         <p className="text-cream-50 text-sm uppercase">
-          {rsvps.length} temp rsvp{rsvps.length !== 1 ? 's' : ''} (not yet synced to airtable)
+          {rsvps.length} temp rsvp{rsvps.length !== 1 ? "s" : ""} (not yet synced to airtable)
         </p>
         <button
           onClick={handleSyncToAirtable}
           disabled={rsvps.length === 0 || syncing}
           className="px-4 py-2 bg-orange-500 text-cream-100 text-sm uppercase tracking-wider hover:bg-orange-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
         >
-          {syncing ? 'Syncing...' : 'Sync to Airtable'}
+          {syncing ? "Syncing..." : "Sync to Airtable"}
         </button>
       </div>
 
@@ -98,7 +105,7 @@ export default function AdminRsvps() {
                 <tr key={rsvp.id} className="border-b border-cream-500/10 last:border-0">
                   <td className="px-4 py-3 text-cream-50">{rsvp.email}</td>
                   <td className="px-4 py-3 text-cream-50">
-                    {[rsvp.firstName, rsvp.lastName].filter(Boolean).join(' ') || '—'}
+                    {[rsvp.firstName, rsvp.lastName].filter(Boolean).join(" ") || "—"}
                   </td>
                   <td className="px-4 py-3">
                     {rsvp.finishedAccount ? (
@@ -107,14 +114,14 @@ export default function AdminRsvps() {
                       <span className="text-cream-200">—</span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-cream-200">{rsvp.utmSource || '—'}</td>
-                  <td className="px-4 py-3 text-cream-200">{rsvp.referredBy || '—'}</td>
+                  <td className="px-4 py-3 text-cream-200">{rsvp.utmSource || "—"}</td>
+                  <td className="px-4 py-3 text-cream-200">{rsvp.referredBy || "—"}</td>
                   <td className="px-4 py-3 text-cream-200">
-                    {new Date(rsvp.createdAt).toLocaleDateString('en-US', {
-                      month: 'short',
-                      day: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
+                    {new Date(rsvp.createdAt).toLocaleDateString("en-US", {
+                      month: "short",
+                      day: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
                     })}
                   </td>
                 </tr>

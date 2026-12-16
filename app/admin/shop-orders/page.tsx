@@ -1,12 +1,12 @@
-'use client';
+"use client";
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
-import StatusPill from '@/app/components/StatusPill';
-import type { ShopOrderStatus } from '@/app/generated/prisma/enums';
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import StatusPill from "@/app/components/StatusPill";
+import type { ShopOrderStatus } from "@/app/generated/prisma/enums";
 
-type SortKey = 'longest_waiting' | 'newest' | 'oldest' | 'price_desc' | 'price_asc';
+type SortKey = "longest_waiting" | "newest" | "oldest" | "price_desc" | "price_asc";
 
 interface OrderRow {
   id: string;
@@ -30,7 +30,7 @@ interface ApiResponse {
   itemOptions: { id: string; name: string }[];
 }
 
-const STATUSES: ShopOrderStatus[] = ['PENDING', 'ON_HOLD', 'FULFILLED', 'REJECTED', 'CANCELLED'];
+const STATUSES: ShopOrderStatus[] = ["PENDING", "ON_HOLD", "FULFILLED", "REJECTED", "CANCELLED"];
 
 function formatRelative(iso: string): { label: string; days: number } {
   const date = new Date(iso);
@@ -38,34 +38,38 @@ function formatRelative(iso: string): { label: string; days: number } {
   const days = Math.floor(diff / 86_400_000);
   if (days < 1) {
     const hours = Math.floor(diff / 3_600_000);
-    if (hours < 1) return { label: 'just now', days: 0 };
+    if (hours < 1) return { label: "just now", days: 0 };
     return { label: `${hours}h ago`, days: 0 };
   }
-  if (days === 1) return { label: '1d ago', days };
+  if (days === 1) return { label: "1d ago", days };
   return { label: `${days}d ago`, days };
 }
 
 function formatAbsolute(iso: string): string {
   const date = new Date(iso);
-  return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+  return date.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
 }
 
 export default function AdminShopOrdersPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const highlightId = searchParams.get('highlight');
+  const highlightId = searchParams.get("highlight");
 
   const [data, setData] = useState<ApiResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
-  const [search, setSearch] = useState(searchParams.get('search') ?? '');
-  const [itemId, setItemId] = useState(searchParams.get('itemId') ?? '');
+  const [search, setSearch] = useState(searchParams.get("search") ?? "");
+  const [itemId, setItemId] = useState(searchParams.get("itemId") ?? "");
   const [statuses, setStatuses] = useState<Set<ShopOrderStatus>>(() => {
-    const raw = searchParams.get('status') ?? '';
-    return new Set(raw.split(',').filter((s): s is ShopOrderStatus => (STATUSES as string[]).includes(s)));
+    const raw = searchParams.get("status") ?? "";
+    return new Set(
+      raw.split(",").filter((s): s is ShopOrderStatus => (STATUSES as string[]).includes(s)),
+    );
   });
-  const [sort, setSort] = useState<SortKey>((searchParams.get('sort') as SortKey) ?? 'longest_waiting');
+  const [sort, setSort] = useState<SortKey>(
+    (searchParams.get("sort") as SortKey) ?? "longest_waiting",
+  );
   const [debouncedSearch, setDebouncedSearch] = useState(search);
 
   useEffect(() => {
@@ -76,31 +80,31 @@ export default function AdminShopOrdersPage() {
   // Sync filter/sort state to URL (replaceState so history isn't polluted).
   useEffect(() => {
     const params = new URLSearchParams();
-    if (debouncedSearch) params.set('search', debouncedSearch);
-    if (itemId) params.set('itemId', itemId);
-    if (statuses.size > 0) params.set('status', Array.from(statuses).join(','));
-    if (sort !== 'longest_waiting') params.set('sort', sort);
+    if (debouncedSearch) params.set("search", debouncedSearch);
+    if (itemId) params.set("itemId", itemId);
+    if (statuses.size > 0) params.set("status", Array.from(statuses).join(","));
+    if (sort !== "longest_waiting") params.set("sort", sort);
     const qs = params.toString();
-    router.replace(qs ? `/admin/shop-orders?${qs}` : '/admin/shop-orders', { scroll: false });
+    router.replace(qs ? `/admin/shop-orders?${qs}` : "/admin/shop-orders", { scroll: false });
   }, [debouncedSearch, itemId, statuses, sort, router]);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
     setFetchError(null);
     const params = new URLSearchParams();
-    if (debouncedSearch) params.set('search', debouncedSearch);
-    if (itemId) params.set('itemId', itemId);
-    if (statuses.size > 0) params.set('status', Array.from(statuses).join(','));
-    params.set('sort', sort);
+    if (debouncedSearch) params.set("search", debouncedSearch);
+    if (itemId) params.set("itemId", itemId);
+    if (statuses.size > 0) params.set("status", Array.from(statuses).join(","));
+    params.set("sort", sort);
     try {
       const res = await fetch(`/api/admin/shop-orders?${params.toString()}`);
       if (!res.ok) {
-        setFetchError('Failed to load shop orders.');
+        setFetchError("Failed to load shop orders.");
         return;
       }
       setData(await res.json());
     } catch {
-      setFetchError('Network error — could not load shop orders.');
+      setFetchError("Network error — could not load shop orders.");
     } finally {
       setLoading(false);
     }
@@ -130,7 +134,9 @@ export default function AdminShopOrdersPage() {
       <div>
         <h1 className="text-orange-500 text-2xl uppercase tracking-wide">Shop Orders</h1>
         <p className="text-cream-200 text-sm mt-1">
-          {data ? `Showing ${data.orders.length} order${data.orders.length === 1 ? '' : 's'}.` : 'Loading…'}
+          {data
+            ? `Showing ${data.orders.length} order${data.orders.length === 1 ? "" : "s"}.`
+            : "Loading…"}
           {summary && <span className="ml-2 text-cream-500">· {summary}</span>}
         </p>
       </div>
@@ -157,7 +163,9 @@ export default function AdminShopOrdersPage() {
             >
               <option value="">All items</option>
               {data?.itemOptions.map((i) => (
-                <option key={i.id} value={i.id}>{i.name}</option>
+                <option key={i.id} value={i.id}>
+                  {i.name}
+                </option>
               ))}
             </select>
           </div>
@@ -187,11 +195,12 @@ export default function AdminShopOrdersPage() {
                 onClick={() => toggleStatus(s)}
                 className={`px-3 py-1.5 text-xs uppercase tracking-wide transition-colors cursor-pointer border ${
                   active
-                    ? 'bg-orange-500 text-white border-orange-500'
-                    : 'bg-brown-900 text-cream-200 border-cream-500/20 hover:border-cream-500/40'
+                    ? "bg-orange-500 text-white border-orange-500"
+                    : "bg-brown-900 text-cream-200 border-cream-500/20 hover:border-cream-500/40"
                 }`}
               >
-                {s.replace('_', ' ')} {count > 0 && <span className="ml-1 opacity-70">{count}</span>}
+                {s.replace("_", " ")}{" "}
+                {count > 0 && <span className="ml-1 opacity-70">{count}</span>}
               </button>
             );
           })}
@@ -210,11 +219,19 @@ export default function AdminShopOrdersPage() {
       {/* Orders table */}
       <div className="bg-brown-800 border-2 border-cream-500/20 overflow-x-auto">
         {loading ? (
-          <div className="p-8 text-center"><div className="flex items-center justify-center"><div className="loader" /></div></div>
+          <div className="p-8 text-center">
+            <div className="flex items-center justify-center">
+              <div className="loader" />
+            </div>
+          </div>
         ) : fetchError ? (
-          <div className="p-8 text-center"><p className="text-red-600 text-sm">{fetchError}</p></div>
+          <div className="p-8 text-center">
+            <p className="text-red-600 text-sm">{fetchError}</p>
+          </div>
         ) : !data || data.orders.length === 0 ? (
-          <div className="p-8 text-center"><p className="text-cream-50">No shop orders found.</p></div>
+          <div className="p-8 text-center">
+            <p className="text-cream-50">No shop orders found.</p>
+          </div>
         ) : (
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-brown-800 z-10">
@@ -232,15 +249,19 @@ export default function AdminShopOrdersPage() {
             <tbody>
               {data.orders.map((o) => {
                 const { label, days } = formatRelative(o.placedAt);
-                const isPending = o.status === 'PENDING' || o.status === 'ON_HOLD';
+                const isPending = o.status === "PENDING" || o.status === "ON_HOLD";
                 const ageClass = !isPending
-                  ? 'text-cream-200'
-                  : days >= 6 ? 'text-red-600' : days >= 3 ? 'text-yellow-500' : 'text-cream-200';
+                  ? "text-cream-200"
+                  : days >= 6
+                    ? "text-red-600"
+                    : days >= 3
+                      ? "text-yellow-500"
+                      : "text-cream-200";
                 const highlighted = o.id === highlightId;
                 return (
                   <tr
                     key={o.id}
-                    className={`border-b border-cream-500/10 last:border-b-0 hover:bg-cream-500/5 cursor-pointer transition-colors ${highlighted ? 'bg-orange-500/10 animate-pulse' : ''}`}
+                    className={`border-b border-cream-500/10 last:border-b-0 hover:bg-cream-500/5 cursor-pointer transition-colors ${highlighted ? "bg-orange-500/10 animate-pulse" : ""}`}
                     onClick={() => router.push(`/admin/shop-orders/${o.id}`)}
                   >
                     <td className="px-4 py-3 text-orange-500 font-mono">#{o.orderNumber}</td>
@@ -250,24 +271,40 @@ export default function AdminShopOrdersPage() {
                         onClick={(e) => e.stopPropagation()}
                         className="flex items-center gap-2 hover:text-orange-500 transition-colors group"
                       >
-                        <img src={o.user.image || '/default_slack.png'} alt="" className="w-6 h-6 border border-cream-500/20" />
+                        <img
+                          src={o.user.image || "/default_slack.png"}
+                          alt=""
+                          className="w-6 h-6 border border-cream-500/20"
+                        />
                         <div className="min-w-0">
-                          <p className="text-cream-50 text-sm truncate group-hover:text-orange-500 group-hover:underline">{o.user.name || o.user.email}</p>
-                          {o.user.name && <p className="text-cream-200 text-xs truncate">{o.user.email}</p>}
+                          <p className="text-cream-50 text-sm truncate group-hover:text-orange-500 group-hover:underline">
+                            {o.user.name || o.user.email}
+                          </p>
+                          {o.user.name && (
+                            <p className="text-cream-200 text-xs truncate">{o.user.email}</p>
+                          )}
                         </div>
                       </Link>
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         {o.shopItem.imageUrl && (
-                          <img src={o.shopItem.imageUrl} alt="" className="w-8 h-8 object-contain border border-cream-500/20" />
+                          <img
+                            src={o.shopItem.imageUrl}
+                            alt=""
+                            className="w-8 h-8 object-contain border border-cream-500/20"
+                          />
                         )}
                         <span className="text-cream-50">{o.shopItem.name}</span>
                       </div>
                     </td>
                     <td className="text-right px-4 py-3 text-cream-50 font-mono">{o.quantity}</td>
-                    <td className="text-right px-4 py-3 text-cream-50 font-mono">{o.totalBitsCost.toLocaleString()}</td>
-                    <td className="text-right px-4 py-3 text-cream-200 font-mono">${(o.estimatedUsdCents / 100).toFixed(2)}</td>
+                    <td className="text-right px-4 py-3 text-cream-50 font-mono">
+                      {o.totalBitsCost.toLocaleString()}
+                    </td>
+                    <td className="text-right px-4 py-3 text-cream-200 font-mono">
+                      ${(o.estimatedUsdCents / 100).toFixed(2)}
+                    </td>
                     <td className="text-center px-4 py-3">
                       <StatusPill status={o.status} />
                     </td>

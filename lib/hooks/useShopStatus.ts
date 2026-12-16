@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from "react";
 
 export interface ShopStatus {
   closed: boolean;
@@ -15,7 +15,7 @@ export interface ShopStatus {
   // the close date too, so "closing soon" copy can account for it.
   graceUntil: string | null;
   graceUntilLabel: string | null;
-  reason: 'OPEN' | 'PENDING_REVIEW' | 'GRACE_PERIOD' | 'CLOSED' | null;
+  reason: "OPEN" | "PENDING_REVIEW" | "GRACE_PERIOD" | "CLOSED" | null;
   graceDays: number;
   message: string | null;
   loading: boolean;
@@ -40,7 +40,7 @@ export function useShopStatus(enabled = true): ShopStatus {
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
-    fetch('/api/shop/status')
+    fetch("/api/shop/status")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (cancelled) return;
@@ -58,7 +58,7 @@ export function useShopStatus(enabled = true): ShopStatus {
                 message: data.message ?? null,
                 loading: false,
               }
-            : { ...INITIAL, loading: false }
+            : { ...INITIAL, loading: false },
         );
       })
       .catch(() => {

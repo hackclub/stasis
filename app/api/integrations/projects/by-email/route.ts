@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from "next/server"
-import prisma from "@/lib/prisma"
-import { requireAnyBearerAuth } from "@/lib/integration-auth"
+import { NextRequest, NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import { requireAnyBearerAuth } from "@/lib/integration-auth";
 
 // Lookup-by-email export for sister programs (e.g. Fallout) ingesting a
 // shipper's Stasis projects. Returns each non-deleted project with its
@@ -8,22 +8,15 @@ import { requireAnyBearerAuth } from "@/lib/integration-auth"
 // ISO 8601 timestamps. Auth: Bearer FALLOUT_API_KEY (narrow, this route only)
 // or INTEGRATION_API_KEY (broad internal key).
 export async function GET(request: NextRequest) {
-  const authError = requireAnyBearerAuth(request, [
-    "FALLOUT_API_KEY",
-    "INTEGRATION_API_KEY",
-  ])
-  if (authError) return authError
+  const authError = requireAnyBearerAuth(request, ["FALLOUT_API_KEY", "INTEGRATION_API_KEY"]);
+  if (authError) return authError;
 
-  const email = request.nextUrl.searchParams.get("email")?.trim().toLowerCase()
+  const email = request.nextUrl.searchParams.get("email")?.trim().toLowerCase();
   if (!email) {
-    return NextResponse.json(
-      { error: "Missing required query parameter: email" },
-      { status: 400 }
-    )
+    return NextResponse.json({ error: "Missing required query parameter: email" }, { status: 400 });
   }
 
-  const includeDeleted =
-    request.nextUrl.searchParams.get("includeDeleted") === "true"
+  const includeDeleted = request.nextUrl.searchParams.get("includeDeleted") === "true";
 
   const user = await prisma.user.findUnique({
     where: { email },
@@ -56,10 +49,10 @@ export async function GET(request: NextRequest) {
         },
       },
     },
-  })
+  });
 
   if (!user) {
-    return NextResponse.json({ error: "User not found" }, { status: 404 })
+    return NextResponse.json({ error: "User not found" }, { status: 404 });
   }
 
   const projects = user.projects.map((p) => ({
@@ -77,10 +70,10 @@ export async function GET(request: NextRequest) {
         content: ws.content,
         createdAt: ws.createdAt,
       })),
-  }))
+  }));
 
   return NextResponse.json({
     user: { id: user.id, name: user.name, email: user.email },
     projects,
-  })
+  });
 }

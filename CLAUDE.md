@@ -8,7 +8,7 @@ Stasis is a hackathon platform (Hack Club) built with Next.js 16 (App Router) + 
 
 ## Commands
 
-Package manager: **yarn**. Local dev: `./dev.sh` (starts Postgres in Docker + dev server). Always run `yarn build` after code changes to verify no build errors. No test framework configured. Playwright screenshots go in `/tmp`.
+Package manager: **bun**. Local dev: `./dev.sh` (starts Postgres in Docker + dev server). Always run `bun run build` after code changes to verify no build errors. No test framework configured. Playwright screenshots go in `/tmp`.
 
 ## Deploy
 
@@ -19,13 +19,12 @@ Production runs on **Coolify**, deploying from the `prod` branch via the `Docker
 ### Structure
 
 - **Components**: Live under `app/components/`, not a top-level `components/` directory
-- **Sentry**: Configured in `instrumentation.ts`; production builds include Sentry plugin, local builds skip it
 
 ### Routing & API
 
 - **App Router**: All pages under `app/` using Next.js App Router conventions
 - **API routes**: RESTful under `app/api/` — key domains: `projects`, `discover`, `user`, `admin`, `currency`, `upload`, `rsvp`, `badges`
-- **Middleware** (`middleware.ts`): Adds security headers (CSP, X-Frame-Options) and optional basic auth for staging
+- **Middleware** (`proxy.ts`): Adds security headers (CSP, X-Frame-Options) and optional basic auth for staging
 
 ### Auth & Permissions
 

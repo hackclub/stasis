@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import HoldButton from '@/app/components/HoldButton';
-import { useToast } from '@/app/components/Toast';
-import type { OrderDetail } from './page';
+import { useState } from "react";
+import HoldButton from "@/app/components/HoldButton";
+import { useToast } from "@/app/components/Toast";
+import type { OrderDetail } from "./page";
 
 interface Props {
   order: OrderDetail;
@@ -12,28 +12,29 @@ interface Props {
 
 export default function ShopOrderActions({ order, onChange }: Readonly<Props>) {
   const { showToast } = useToast();
-  const [reason, setReason] = useState('');
+  const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const isTerminal = order.status === 'FULFILLED' || order.status === 'REJECTED' || order.status === 'CANCELLED';
-  const isOnHold = order.status === 'ON_HOLD';
+  const isTerminal =
+    order.status === "FULFILLED" || order.status === "REJECTED" || order.status === "CANCELLED";
+  const isOnHold = order.status === "ON_HOLD";
 
   const post = async (path: string, body?: Record<string, unknown>) => {
     setBusy(true);
     try {
       const res = await fetch(path, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: body ? JSON.stringify(body) : undefined,
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        showToast(data.error || 'Action failed', { variant: 'error' });
+        showToast(data.error || "Action failed", { variant: "error" });
         return false;
       }
       return true;
     } catch {
-      showToast('Network error', { variant: 'error' });
+      showToast("Network error", { variant: "error" });
       return false;
     } finally {
       setBusy(false);
@@ -43,10 +44,13 @@ export default function ShopOrderActions({ order, onChange }: Readonly<Props>) {
   const trimmedReason = reason.trim();
 
   const handleHold = async () => {
-    const ok = await post(`/api/admin/shop-orders/${order.id}/hold`, trimmedReason ? { reason: trimmedReason } : {});
+    const ok = await post(
+      `/api/admin/shop-orders/${order.id}/hold`,
+      trimmedReason ? { reason: trimmedReason } : {},
+    );
     if (ok) {
-      showToast('Order on hold', { variant: 'success' });
-      setReason('');
+      showToast("Order on hold", { variant: "success" });
+      setReason("");
       await onChange();
     }
   };
@@ -54,25 +58,36 @@ export default function ShopOrderActions({ order, onChange }: Readonly<Props>) {
   const handleUnhold = async () => {
     const ok = await post(`/api/admin/shop-orders/${order.id}/unhold`);
     if (ok) {
-      showToast('Hold removed', { variant: 'success' });
+      showToast("Hold removed", { variant: "success" });
       await onChange();
     }
   };
 
   const handleReject = async () => {
-    const ok = await post(`/api/admin/shop-orders/${order.id}/reject`, trimmedReason ? { reason: trimmedReason } : {});
+    const ok = await post(
+      `/api/admin/shop-orders/${order.id}/reject`,
+      trimmedReason ? { reason: trimmedReason } : {},
+    );
     if (ok) {
-      showToast(`Rejected · ${order.totalBitsCost.toLocaleString()} bits refunded`, { variant: 'success', durationMs: 5000 });
-      setReason('');
+      showToast(`Rejected · ${order.totalBitsCost.toLocaleString()} bits refunded`, {
+        variant: "success",
+        durationMs: 5000,
+      });
+      setReason("");
       await onChange();
     }
   };
 
   const handleRevert = async () => {
-    if (!confirm('Revert this order back to pending? If rejected, this will debit the refunded bits from the user.')) return;
+    if (
+      !confirm(
+        "Revert this order back to pending? If rejected, this will debit the refunded bits from the user.",
+      )
+    )
+      return;
     const ok = await post(`/api/admin/shop-orders/${order.id}/revert`);
     if (ok) {
-      showToast('Reverted to pending', { variant: 'success' });
+      showToast("Reverted to pending", { variant: "success" });
       await onChange();
     }
   };
@@ -82,7 +97,8 @@ export default function ShopOrderActions({ order, onChange }: Readonly<Props>) {
       <div className="bg-brown-800 border-2 border-cream-500/20 p-5 space-y-3">
         <h2 className="text-orange-500 text-sm uppercase tracking-wide">Actions</h2>
         <p className="text-cream-200 text-sm">
-          This order is {order.status.toLowerCase().replace('_', ' ')}. Revert to pending to reopen it.
+          This order is {order.status.toLowerCase().replace("_", " ")}. Revert to pending to reopen
+          it.
         </p>
         <button
           type="button"
@@ -90,7 +106,7 @@ export default function ShopOrderActions({ order, onChange }: Readonly<Props>) {
           disabled={busy}
           className="px-4 py-2 text-xs uppercase tracking-wide bg-brown-900 text-cream-200 border border-cream-500/20 hover:border-orange-500 hover:text-orange-500 cursor-pointer disabled:opacity-50 transition-colors"
         >
-          {busy ? 'Working…' : 'Revert to pending'}
+          {busy ? "Working…" : "Revert to pending"}
         </button>
       </div>
     );
@@ -119,7 +135,7 @@ export default function ShopOrderActions({ order, onChange }: Readonly<Props>) {
             disabled={busy}
             className="px-4 py-3 text-sm uppercase tracking-wide font-bold bg-yellow-500/20 text-yellow-500 border-2 border-yellow-500/50 hover:bg-yellow-500/30 cursor-pointer disabled:opacity-50 transition-colors"
           >
-            {busy ? 'Working…' : 'Remove hold'}
+            {busy ? "Working…" : "Remove hold"}
           </button>
         ) : (
           <button
@@ -128,7 +144,7 @@ export default function ShopOrderActions({ order, onChange }: Readonly<Props>) {
             disabled={busy}
             className="px-4 py-3 text-sm uppercase tracking-wide font-bold bg-yellow-500/20 text-yellow-500 border-2 border-yellow-500/50 hover:bg-yellow-500/30 cursor-pointer disabled:opacity-50 transition-colors"
           >
-            {busy ? 'Working…' : 'Put on hold'}
+            {busy ? "Working…" : "Put on hold"}
           </button>
         )}
 
@@ -143,7 +159,9 @@ export default function ShopOrderActions({ order, onChange }: Readonly<Props>) {
       </div>
 
       <p className="text-cream-500 text-xs">
-        Rejecting refunds <span className="text-cream-200 font-mono">{order.totalBitsCost.toLocaleString()}</span> bits and notifies the user.
+        Rejecting refunds{" "}
+        <span className="text-cream-200 font-mono">{order.totalBitsCost.toLocaleString()}</span>{" "}
+        bits and notifies the user.
       </p>
     </div>
   );

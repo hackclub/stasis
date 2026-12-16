@@ -1,18 +1,18 @@
-import { projects } from '@/app/starter-projects/projects';
+import { projects } from "@/app/starter-projects/projects";
 
 // Tier assignments for each starter project (hardcoded based on project complexity)
 const TIER_MAP: Record<string, number> = {
-  'blinky': 1,
-  'squeak': 1,
-  'spotify-display': 1,
-  'devboard': 2,
-  'split-keyboard': 3,
-  'pathfinder': 1,
-  'hermes': 1,
-  'meshtastic-lora': 2,
+  blinky: 1,
+  squeak: 1,
+  "spotify-display": 1,
+  devboard: 2,
+  "split-keyboard": 3,
+  pathfinder: 1,
+  hermes: 1,
+  "meshtastic-lora": 2,
 };
 
-export const STARTER_PROJECTS = projects.map(p => ({
+export const STARTER_PROJECTS = projects.map((p) => ({
   id: p.id,
   name: p.name,
   tier: TIER_MAP[p.id] ?? 2,
@@ -21,5 +21,5 @@ export const STARTER_PROJECTS = projects.map(p => ({
 }));
 
 export const STARTER_PROJECT_NAMES: Record<string, string> = Object.fromEntries(
-  STARTER_PROJECTS.map(p => [p.id, p.name])
+  STARTER_PROJECTS.map((p) => [p.id, p.name]),
 );

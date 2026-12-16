@@ -1,4 +1,4 @@
-export type EasyEdaDocumentKind = 'schematic' | 'pcb' | 'library' | 'project' | 'unknown';
+export type EasyEdaDocumentKind = "schematic" | "pcb" | "library" | "project" | "unknown";
 
 export interface EasyEdaJsonInspection {
   isEasyEda: boolean;
@@ -11,7 +11,7 @@ export interface EasyEdaArchiveEntryInspection {
   name: string;
   size: number;
   compressedSize: number;
-  compression: 'stored' | 'deflate' | 'unsupported';
+  compression: "stored" | "deflate" | "unsupported";
   isEasyEdaJson: boolean;
   easyEdaDocumentKind: EasyEdaDocumentKind | null;
 }
@@ -86,7 +86,7 @@ export function tryParseJsonContent(content: ArrayBuffer): ParsedJsonContent | n
   }
 
   const text = new TextDecoder().decode(content);
-  const trimmed = text.replace(/^\uFEFF/, '').trim();
+  const trimmed = text.replace(/^\uFEFF/, "").trim();
   if (trimmed.length === 0) {
     return null;
   }
@@ -101,43 +101,39 @@ export function tryParseJsonContent(content: ArrayBuffer): ParsedJsonContent | n
   }
 }
 
-export function analyzeEasyEdaJson(
-  value: unknown,
-  filename: string
-): EasyEdaJsonInspection {
+export function analyzeEasyEdaJson(value: unknown, filename: string): EasyEdaJsonInspection {
   const record = asRecord(value);
   const topLevelKeys = record ? Object.keys(record) : [];
   const lowerKeys = new Set(topLevelKeys.map((key) => key.toLowerCase()));
   const hints: string[] = [];
   const filenameLower = filename.toLowerCase();
-  const baseName = filenameLower.split('/').pop() ?? filenameLower;
-  const isEsch = baseName.endsWith('.esch');
-  const isEpcb = baseName.endsWith('.epcb');
-  const isProProjectJson = baseName === 'project.json';
-  const isProManifestJson = baseName === 'manifest.json';
+  const baseName = filenameLower.split("/").pop() ?? filenameLower;
+  const isEsch = baseName.endsWith(".esch");
+  const isEpcb = baseName.endsWith(".epcb");
+  const isProProjectJson = baseName === "project.json";
+  const isProManifestJson = baseName === "manifest.json";
 
   const head = asRecord(record?.head);
   if (head) {
-    hints.push('head');
+    hints.push("head");
   }
 
-  const hasCanvas =
-    typeof record?.canvas === 'string' || typeof record?.canvas === 'object';
+  const hasCanvas = typeof record?.canvas === "string" || typeof record?.canvas === "object";
   if (hasCanvas) {
-    hints.push('canvas');
+    hints.push("canvas");
   }
 
-  const hasShape = Array.isArray(record?.shape) || typeof record?.shape === 'string';
+  const hasShape = Array.isArray(record?.shape) || typeof record?.shape === "string";
   if (hasShape) {
-    hints.push('shape');
+    hints.push("shape");
   }
 
-  if (lowerKeys.has('doctype') || typeof head?.docType !== 'undefined') {
-    hints.push('docType');
+  if (lowerKeys.has("doctype") || typeof head?.docType !== "undefined") {
+    hints.push("docType");
   }
 
-  if (lowerKeys.has('editorversion') || typeof head?.editorVersion === 'string') {
-    hints.push('editorVersion');
+  if (lowerKeys.has("editorversion") || typeof head?.editorVersion === "string") {
+    hints.push("editorVersion");
   }
 
   const kindScores: Record<EasyEdaDocumentKind, number> = {
@@ -150,14 +146,14 @@ export function analyzeEasyEdaJson(
 
   if (
     hasAnyKey(lowerKeys, [
-      'schematic',
-      'schematics',
-      'sheet',
-      'sheets',
-      'netlabel',
-      'netlabels',
-      'wires',
-      'junctions',
+      "schematic",
+      "schematics",
+      "sheet",
+      "sheets",
+      "netlabel",
+      "netlabels",
+      "wires",
+      "junctions",
     ]) ||
     /(?:^|[._-])(sch|schematic)(?:[._-]|$)/.test(filenameLower)
   ) {
@@ -166,15 +162,15 @@ export function analyzeEasyEdaJson(
 
   if (
     hasAnyKey(lowerKeys, [
-      'pcb',
-      'board',
-      'boards',
-      'layers',
-      'routerrule',
-      'tracks',
-      'vias',
-      'copperarea',
-      'copperareas',
+      "pcb",
+      "board",
+      "boards",
+      "layers",
+      "routerrule",
+      "tracks",
+      "vias",
+      "copperarea",
+      "copperareas",
     ]) ||
     /(?:^|[._-])(pcb|board)(?:[._-]|$)/.test(filenameLower)
   ) {
@@ -183,16 +179,16 @@ export function analyzeEasyEdaJson(
 
   if (
     hasAnyKey(lowerKeys, [
-      'library',
-      'libraries',
-      'lib',
-      'symbol',
-      'symbols',
-      'footprint',
-      'footprints',
-      'packages',
-      'components',
-      'models',
+      "library",
+      "libraries",
+      "lib",
+      "symbol",
+      "symbols",
+      "footprint",
+      "footprints",
+      "packages",
+      "components",
+      "models",
     ]) ||
     /(?:^|[._-])(lib|library|symbol|footprint)(?:[._-]|$)/.test(filenameLower)
   ) {
@@ -200,7 +196,7 @@ export function analyzeEasyEdaJson(
   }
 
   if (
-    hasAnyKey(lowerKeys, ['project', 'documents', 'docs', 'schematics', 'pcbs']) ||
+    hasAnyKey(lowerKeys, ["project", "documents", "docs", "schematics", "pcbs"]) ||
     /(?:^|[._-])(project|pro)(?:[._-]|$)/.test(filenameLower)
   ) {
     kindScores.project += 2;
@@ -214,29 +210,29 @@ export function analyzeEasyEdaJson(
   // EasyEDA Pro filename signatures (.esch / .epcb / project.json / manifest.json)
   if (isEsch) {
     kindScores.schematic += 4;
-    hints.push('epro:.esch');
+    hints.push("epro:.esch");
   }
   if (isEpcb) {
     kindScores.pcb += 4;
-    hints.push('epro:.epcb');
+    hints.push("epro:.epcb");
   }
   if (isProProjectJson) {
     kindScores.project += 4;
-    hints.push('epro:project.json');
+    hints.push("epro:project.json");
   }
   if (isProManifestJson) {
     kindScores.project += 3;
-    hints.push('epro:manifest.json');
+    hints.push("epro:manifest.json");
   }
 
   const normalizedDocType = normalizeDocType(record, head);
-  if (normalizedDocType === 'schematic') {
+  if (normalizedDocType === "schematic") {
     kindScores.schematic += 2;
-  } else if (normalizedDocType === 'pcb') {
+  } else if (normalizedDocType === "pcb") {
     kindScores.pcb += 2;
-  } else if (normalizedDocType === 'library') {
+  } else if (normalizedDocType === "library") {
     kindScores.library += 2;
-  } else if (normalizedDocType === 'project') {
+  } else if (normalizedDocType === "project") {
     kindScores.project += 2;
   }
 
@@ -244,24 +240,20 @@ export function analyzeEasyEdaJson(
   const likelyByStructure = head !== null && hasCanvas && hasShape;
   const likelyByKeywords =
     hasAnyKey(lowerKeys, [
-      'canvas',
-      'shape',
-      'doctype',
-      'editorversion',
-      'routerrule',
-      'layers',
-      'schematics',
-      'pcbs',
+      "canvas",
+      "shape",
+      "doctype",
+      "editorversion",
+      "routerrule",
+      "layers",
+      "schematics",
+      "pcbs",
     ]) || /easyeda|(?:^|[._-])(sch|schematic|pcb|lib|project|epro)(?:[._-]|$)/.test(filenameLower);
-  const likelyByProSignature =
-    isEsch || isEpcb || isProProjectJson || isProManifestJson;
+  const likelyByProSignature = isEsch || isEpcb || isProProjectJson || isProManifestJson;
 
   return {
     isEasyEda:
-      likelyByStructure ||
-      likelyByKeywords ||
-      likelyByProSignature ||
-      documentKind !== 'unknown',
+      likelyByStructure || likelyByKeywords || likelyByProSignature || documentKind !== "unknown",
     documentKind,
     topLevelKeys,
     hints,
@@ -269,7 +261,7 @@ export function analyzeEasyEdaJson(
 }
 
 export async function inspectEasyEdaArchive(
-  content: ArrayBuffer
+  content: ArrayBuffer,
 ): Promise<EasyEdaArchiveInspection> {
   const entries = parseZipEntries(content);
   const contentBytes = new Uint8Array(content);
@@ -278,7 +270,7 @@ export async function inspectEasyEdaArchive(
   let skippedJsonEntries = 0;
 
   const jsonCandidates = entries.filter(
-    (entry) => !entry.name.endsWith('/') && hasInspectableJsonExtension(entry.name)
+    (entry) => !entry.name.endsWith("/") && hasInspectableJsonExtension(entry.name),
   );
 
   const rankedJsonCandidates = [...jsonCandidates].sort((a, b) => {
@@ -288,12 +280,12 @@ export async function inspectEasyEdaArchive(
   const selectedJsonCandidates = new Set(
     rankedJsonCandidates
       .slice(0, MAX_ARCHIVE_JSON_SCAN_ENTRIES)
-      .map((entry) => entry.localHeaderOffset)
+      .map((entry) => entry.localHeaderOffset),
   );
 
   for (const entry of entries) {
     const compression = mapCompressionMethod(entry.method);
-    if (compression === 'unsupported') {
+    if (compression === "unsupported") {
       unsupportedEntries += 1;
     }
 
@@ -306,7 +298,7 @@ export async function inspectEasyEdaArchive(
 
     if (shouldInspectJson) {
       if (
-        compression === 'unsupported' ||
+        compression === "unsupported" ||
         entry.uncompressedSize > MAX_ARCHIVE_JSON_SCAN_SIZE ||
         entry.uncompressedSize < 0
       ) {
@@ -344,13 +336,13 @@ export async function inspectEasyEdaArchive(
 }
 
 export async function extractPrimaryEasyEdaArchiveJsonDocument(
-  content: ArrayBuffer
+  content: ArrayBuffer,
 ): Promise<EasyEdaArchiveJsonDocument | null> {
   const entries = parseZipEntries(content);
   const contentBytes = new Uint8Array(content);
 
   const jsonCandidates = entries
-    .filter((entry) => !entry.name.endsWith('/') && hasInspectableJsonExtension(entry.name))
+    .filter((entry) => !entry.name.endsWith("/") && hasInspectableJsonExtension(entry.name))
     .sort((a, b) => rankEasyEdaName(b.name) - rankEasyEdaName(a.name))
     .slice(0, MAX_ARCHIVE_JSON_SCAN_ENTRIES);
 
@@ -359,7 +351,7 @@ export async function extractPrimaryEasyEdaArchiveJsonDocument(
   for (const entry of jsonCandidates) {
     const compression = mapCompressionMethod(entry.method);
     if (
-      compression === 'unsupported' ||
+      compression === "unsupported" ||
       entry.uncompressedSize > MAX_ARCHIVE_JSON_SCAN_SIZE ||
       entry.uncompressedSize < 0
     ) {
@@ -395,7 +387,7 @@ export async function extractPrimaryEasyEdaArchiveJsonDocument(
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
     return null;
   }
   return value as Record<string, unknown>;
@@ -405,11 +397,9 @@ function hasAnyKey(keys: Set<string>, candidates: string[]): boolean {
   return candidates.some((candidate) => keys.has(candidate));
 }
 
-function selectBestDocumentKind(
-  scores: Record<EasyEdaDocumentKind, number>
-): EasyEdaDocumentKind {
-  const candidates: EasyEdaDocumentKind[] = ['project', 'pcb', 'schematic', 'library'];
-  let selected: EasyEdaDocumentKind = 'unknown';
+function selectBestDocumentKind(scores: Record<EasyEdaDocumentKind, number>): EasyEdaDocumentKind {
+  const candidates: EasyEdaDocumentKind[] = ["project", "pcb", "schematic", "library"];
+  let selected: EasyEdaDocumentKind = "unknown";
   let bestScore = 0;
 
   for (const kind of candidates) {
@@ -425,25 +415,25 @@ function selectBestDocumentKind(
 
 function normalizeDocType(
   record: Record<string, unknown> | null,
-  head: Record<string, unknown> | null
+  head: Record<string, unknown> | null,
 ): EasyEdaDocumentKind | null {
   const rawDocType = head?.docType ?? record?.docType;
-  if (typeof rawDocType !== 'string' && typeof rawDocType !== 'number') {
+  if (typeof rawDocType !== "string" && typeof rawDocType !== "number") {
     return null;
   }
 
   const normalized = String(rawDocType).toLowerCase();
-  if (normalized.includes('schematic') || normalized === 'sch') {
-    return 'schematic';
+  if (normalized.includes("schematic") || normalized === "sch") {
+    return "schematic";
   }
-  if (normalized.includes('pcb') || normalized.includes('board')) {
-    return 'pcb';
+  if (normalized.includes("pcb") || normalized.includes("board")) {
+    return "pcb";
   }
-  if (normalized.includes('lib') || normalized.includes('symbol')) {
-    return 'library';
+  if (normalized.includes("lib") || normalized.includes("symbol")) {
+    return "library";
   }
-  if (normalized.includes('project') || normalized.includes('pro')) {
-    return 'project';
+  if (normalized.includes("project") || normalized.includes("pro")) {
+    return "project";
   }
   return null;
 }
@@ -456,7 +446,7 @@ export function parseEasyEdaZipEntries(content: ArrayBuffer): ZipEntry[] {
 
 export async function readEasyEdaZipEntry(
   archiveBytes: Uint8Array,
-  entry: ZipEntry
+  entry: ZipEntry,
 ): Promise<Uint8Array> {
   return extractZipEntryData(archiveBytes, entry);
 }
@@ -466,7 +456,7 @@ function parseZipEntries(content: ArrayBuffer): ZipEntry[] {
   const view = new DataView(content);
   const eocdOffset = findEocdOffset(bytes, view);
   if (eocdOffset < 0) {
-    throw new Error('Not a ZIP archive');
+    throw new Error("Not a ZIP archive");
   }
 
   const entryCount = view.getUint16(eocdOffset + 10, true);
@@ -478,11 +468,11 @@ function parseZipEntries(content: ArrayBuffer): ZipEntry[] {
     centralDirectorySize === 0xffffffff ||
     centralDirectoryOffset === 0xffffffff
   ) {
-    throw new Error('ZIP64 archives are not supported');
+    throw new Error("ZIP64 archives are not supported");
   }
 
   if (centralDirectoryOffset + centralDirectorySize > bytes.length) {
-    throw new Error('Invalid ZIP central directory');
+    throw new Error("Invalid ZIP central directory");
   }
 
   const entries: ZipEntry[] = [];
@@ -490,12 +480,12 @@ function parseZipEntries(content: ArrayBuffer): ZipEntry[] {
 
   for (let index = 0; index < entryCount; index += 1) {
     if (cursor + 46 > bytes.length) {
-      throw new Error('Invalid ZIP entry header');
+      throw new Error("Invalid ZIP entry header");
     }
 
     const signature = view.getUint32(cursor, true);
     if (signature !== ZIP_CENTRAL_DIRECTORY_SIGNATURE) {
-      throw new Error('Invalid ZIP central directory signature');
+      throw new Error("Invalid ZIP central directory signature");
     }
 
     const flags = view.getUint16(cursor + 8, true);
@@ -510,12 +500,12 @@ function parseZipEntries(content: ArrayBuffer): ZipEntry[] {
     const filenameStart = cursor + 46;
     const filenameEnd = filenameStart + filenameLength;
     if (filenameEnd > bytes.length) {
-      throw new Error('Invalid ZIP filename range');
+      throw new Error("Invalid ZIP filename range");
     }
 
     const name = decodeZipString(
       bytes.subarray(filenameStart, filenameEnd),
-      (flags & ZIP_UTF8_FLAG) !== 0
+      (flags & ZIP_UTF8_FLAG) !== 0,
     );
     const dataOffset = findLocalFileDataOffset(view, localHeaderOffset);
 
@@ -555,12 +545,12 @@ function findEocdOffset(bytes: Uint8Array, view: DataView): number {
 
 function findLocalFileDataOffset(view: DataView, localHeaderOffset: number): number {
   if (localHeaderOffset + 30 > view.byteLength) {
-    throw new Error('Invalid ZIP local header offset');
+    throw new Error("Invalid ZIP local header offset");
   }
 
   const signature = view.getUint32(localHeaderOffset, true);
   if (signature !== ZIP_LOCAL_FILE_HEADER_SIGNATURE) {
-    throw new Error('Invalid ZIP local file header');
+    throw new Error("Invalid ZIP local file header");
   }
 
   const filenameLength = view.getUint16(localHeaderOffset + 26, true);
@@ -570,23 +560,20 @@ function findLocalFileDataOffset(view: DataView, localHeaderOffset: number): num
 
 function decodeZipString(bytes: Uint8Array, isUtf8: boolean): string {
   if (isUtf8) {
-    return new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+    return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
   }
-  return new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+  return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
 }
 
-async function extractZipEntryData(
-  archiveBytes: Uint8Array,
-  entry: ZipEntry
-): Promise<Uint8Array> {
+async function extractZipEntryData(archiveBytes: Uint8Array, entry: ZipEntry): Promise<Uint8Array> {
   if ((entry.flags & ZIP_ENCRYPTED_FLAG) !== 0) {
-    throw new Error('Encrypted ZIP entries are not supported');
+    throw new Error("Encrypted ZIP entries are not supported");
   }
 
   const start = entry.dataOffset;
   const end = start + entry.compressedSize;
   if (start < 0 || end > archiveBytes.length || end < start) {
-    throw new Error('ZIP entry data range is invalid');
+    throw new Error("ZIP entry data range is invalid");
   }
 
   const compressed = archiveBytes.slice(start, end);
@@ -603,31 +590,31 @@ async function extractZipEntryData(
 }
 
 async function inflateDeflateRaw(compressed: Uint8Array): Promise<Uint8Array> {
-  if (typeof DecompressionStream === 'undefined') {
-    throw new Error('This browser does not support ZIP decompression');
+  if (typeof DecompressionStream === "undefined") {
+    throw new Error("This browser does not support ZIP decompression");
   }
 
   const stream = new Blob([toArrayBuffer(compressed)])
     .stream()
-    .pipeThrough(new DecompressionStream('deflate-raw'));
+    .pipeThrough(new DecompressionStream("deflate-raw"));
   const decompressedBuffer = await new Response(stream).arrayBuffer();
   return new Uint8Array(decompressedBuffer);
 }
 
-function mapCompressionMethod(method: number): 'stored' | 'deflate' | 'unsupported' {
-  if (method === 0) return 'stored';
-  if (method === 8) return 'deflate';
-  return 'unsupported';
+function mapCompressionMethod(method: number): "stored" | "deflate" | "unsupported" {
+  if (method === 0) return "stored";
+  if (method === 8) return "deflate";
+  return "unsupported";
 }
 
 function rankEasyEdaName(name: string): number {
   const lower = name.toLowerCase();
   let score = 0;
-  if (lower.includes('easyeda')) score += 5;
-  if (lower.endsWith('.epcb')) score += 6;
-  if (lower.endsWith('.esch')) score += 6;
-  if (lower.endsWith('/project.json') || lower === 'project.json') score += 5;
-  if (lower.endsWith('/manifest.json') || lower === 'manifest.json') score += 4;
+  if (lower.includes("easyeda")) score += 5;
+  if (lower.endsWith(".epcb")) score += 6;
+  if (lower.endsWith(".esch")) score += 6;
+  if (lower.endsWith("/project.json") || lower === "project.json") score += 5;
+  if (lower.endsWith("/manifest.json") || lower === "manifest.json") score += 4;
   if (/(?:^|[/_-])(sch|schematic)(?:[._/-]|$)/.test(lower)) score += 4;
   if (/(?:^|[/_-])(pcb|board)(?:[._/-]|$)/.test(lower)) score += 4;
   if (/(?:^|[/_-])(lib|library|symbol|footprint)(?:[._/-]|$)/.test(lower)) score += 3;
@@ -637,11 +624,7 @@ function rankEasyEdaName(name: string): number {
 
 function hasInspectableJsonExtension(name: string): boolean {
   const lower = name.toLowerCase();
-  return (
-    lower.endsWith('.json') ||
-    lower.endsWith('.esch') ||
-    lower.endsWith('.epcb')
-  );
+  return lower.endsWith(".json") || lower.endsWith(".esch") || lower.endsWith(".epcb");
 }
 
 function isWhitespaceByte(value: number): boolean {

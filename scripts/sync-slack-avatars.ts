@@ -1,6 +1,6 @@
-import 'dotenv/config';
-import { PrismaClient } from '../app/generated/prisma/client';
-import { PrismaPg } from '@prisma/adapter-pg';
+import "dotenv/config";
+import { PrismaClient } from "../app/generated/prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
 
 const adapter = new PrismaPg({
   connectionString: process.env.DATABASE_URL!,
@@ -11,7 +11,7 @@ const prisma = new PrismaClient({ adapter });
 async function getSlackProfilePicture(slackId: string): Promise<string | null> {
   const token = process.env.SLACK_BOT_TOKEN;
   if (!token) {
-    console.warn('SLACK_BOT_TOKEN not configured');
+    console.warn("SLACK_BOT_TOKEN not configured");
     return null;
   }
 
@@ -23,9 +23,9 @@ async function getSlackProfilePicture(slackId: string): Promise<string | null> {
     });
 
     const data = await response.json();
-    
+
     if (!data.ok) {
-      console.error('Slack API error:', data.error);
+      console.error("Slack API error:", data.error);
       return null;
     }
 
@@ -36,9 +36,9 @@ async function getSlackProfilePicture(slackId: string): Promise<string | null> {
       data.user?.profile?.image_72,
       data.user?.profile?.image_48,
     ];
-    return candidates.find((url) => url && !url.includes('gravatar.com')) || null;
+    return candidates.find((url) => url && !url.includes("gravatar.com")) || null;
   } catch (error) {
-    console.error('Failed to fetch Slack profile picture:', error);
+    console.error("Failed to fetch Slack profile picture:", error);
     return null;
   }
 }
@@ -47,7 +47,7 @@ async function syncSlackAvatars() {
   // Clear gravatar URLs — these are Slack default placeholders, not real profile pictures
   const gravatarUsers = await prisma.user.findMany({
     where: {
-      image: { contains: 'gravatar.com' },
+      image: { contains: "gravatar.com" },
     },
     select: { id: true, email: true },
   });
@@ -105,7 +105,7 @@ async function syncSlackAvatars() {
     }
 
     // Rate limit: Slack allows ~50 requests/minute for users.info
-    await new Promise(resolve => setTimeout(resolve, 100));
+    await new Promise((resolve) => setTimeout(resolve, 100));
   }
 
   console.log(`\nDone! Cleared: ${gravatarUsers.length}, Updated: ${updated}, Failed: ${failed}`);

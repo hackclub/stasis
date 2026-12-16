@@ -1,8 +1,8 @@
 // Tamagotchi Streak Challenge — event configuration and helpers
 
 export const TAMAGOTCHI_EVENT = {
-  START: '2026-03-27',
-  END: '2026-04-13',
+  START: "2026-03-27",
+  END: "2026-04-13",
   STREAK_GOAL: 7,
   TOTAL_DAYS: 18,
   // Show UI for 7 days after event ends so winners can see completion state
@@ -12,8 +12,8 @@ export const TAMAGOTCHI_EVENT = {
 } as const;
 
 export interface TamagotchiDay {
-  date: string;        // YYYY-MM-DD
-  completed: boolean;  // has journal entry
+  date: string; // YYYY-MM-DD
+  completed: boolean; // has journal entry
   hasJournal: boolean;
   sessions: number;
   isToday: boolean;
@@ -56,11 +56,11 @@ export interface TamagotchiStatus {
 
 /** Get YYYY-MM-DD string for a Date in a given IANA timezone */
 export function getLocalDateStr(date: Date, tz: string): string {
-  return new Intl.DateTimeFormat('en-CA', {
+  return new Intl.DateTimeFormat("en-CA", {
     timeZone: tz,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
   }).format(date);
 }
 
@@ -69,19 +69,21 @@ export function getLocalDateStr(date: Date, tz: string): string {
  * Sessions created within GRACE_MINUTES after midnight count for the previous day.
  */
 export function getEffectiveDate(sessionCreatedAt: Date, tz: string): string {
-  const parts = new Intl.DateTimeFormat('en-US', {
+  const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: tz,
-    hour: 'numeric',
-    minute: 'numeric',
+    hour: "numeric",
+    minute: "numeric",
     hour12: false,
   }).formatToParts(sessionCreatedAt);
 
-  const hour = parseInt(parts.find(p => p.type === 'hour')?.value ?? '12', 10);
-  const minute = parseInt(parts.find(p => p.type === 'minute')?.value ?? '0', 10);
+  const hour = parseInt(parts.find((p) => p.type === "hour")?.value ?? "12", 10);
+  const minute = parseInt(parts.find((p) => p.type === "minute")?.value ?? "0", 10);
 
   // Within grace period after midnight? Count for previous day.
   if (hour === 0 && minute < TAMAGOTCHI_EVENT.GRACE_MINUTES) {
-    const shifted = new Date(sessionCreatedAt.getTime() - TAMAGOTCHI_EVENT.GRACE_MINUTES * 60 * 1000);
+    const shifted = new Date(
+      sessionCreatedAt.getTime() - TAMAGOTCHI_EVENT.GRACE_MINUTES * 60 * 1000,
+    );
     return getLocalDateStr(shifted, tz);
   }
 
@@ -90,12 +92,12 @@ export function getEffectiveDate(sessionCreatedAt: Date, tz: string): string {
 
 /** Validate an IANA timezone string. Returns the string if valid, fallback otherwise. */
 export function validateTimezone(tz: string | null | undefined): string {
-  if (!tz) return 'America/New_York';
+  if (!tz) return "America/New_York";
   try {
     Intl.DateTimeFormat(undefined, { timeZone: tz });
     return tz;
   } catch {
-    return 'America/New_York';
+    return "America/New_York";
   }
 }
 
@@ -104,7 +106,7 @@ export function validateTimezone(tz: string | null | undefined): string {
 /** Get all 14 event day date strings (YYYY-MM-DD) */
 export function getEventDayDates(): string[] {
   const dates: string[] = [];
-  const start = new Date(TAMAGOTCHI_EVENT.START + 'T00:00:00Z');
+  const start = new Date(TAMAGOTCHI_EVENT.START + "T00:00:00Z");
   for (let i = 0; i < TAMAGOTCHI_EVENT.TOTAL_DAYS; i++) {
     const d = new Date(start);
     d.setUTCDate(d.getUTCDate() + i);
@@ -116,7 +118,7 @@ export function getEventDayDates(): string[] {
 /** Get the window dates: 7 non-grace dates starting from streakStart, skipping grace days */
 export function getWindowDates(streakStart: string, graceDayDates?: Set<string>): string[] {
   const dates: string[] = [];
-  const start = new Date(streakStart + 'T12:00:00Z');
+  const start = new Date(streakStart + "T12:00:00Z");
   const graceSet = graceDayDates ?? new Set<string>();
   const maxCalendarDays = TAMAGOTCHI_EVENT.STREAK_GOAL + graceSet.size + 1;
 
@@ -139,7 +141,7 @@ export function getWindowDates(streakStart: string, graceDayDates?: Set<string>)
  * If no streak, returns today (fresh attempt).
  */
 export function findStreakStart(days: TamagotchiDay[], today: string): string {
-  const todayIdx = days.findIndex(d => d.date === today);
+  const todayIdx = days.findIndex((d) => d.date === today);
   if (todayIdx < 0) return today;
 
   // Start from today if it's complete/grace, or yesterday if not
@@ -175,7 +177,7 @@ export function isEventActive(today?: string): boolean {
 /** Should the Tamagotchi UI be visible? (active + grace period) */
 export function isEventVisible(today?: string): boolean {
   const t = today ?? new Date().toISOString().slice(0, 10);
-  const graceEnd = new Date(TAMAGOTCHI_EVENT.END + 'T00:00:00Z');
+  const graceEnd = new Date(TAMAGOTCHI_EVENT.END + "T00:00:00Z");
   graceEnd.setUTCDate(graceEnd.getUTCDate() + TAMAGOTCHI_EVENT.GRACE_DAYS);
   const graceEndStr = graceEnd.toISOString().slice(0, 10);
   return t >= TAMAGOTCHI_EVENT.START && t <= graceEndStr;
@@ -183,9 +185,10 @@ export function isEventVisible(today?: string): boolean {
 
 /** Can the user still complete a 7-day streak before the event ends, given their current streak? */
 export function canStillComplete(today: string, currentStreak: number = 0): boolean {
-  const todayDate = new Date(today + 'T12:00:00Z');
-  const endDate = new Date(TAMAGOTCHI_EVENT.END + 'T12:00:00Z');
-  const daysRemaining = Math.floor((endDate.getTime() - todayDate.getTime()) / (24 * 60 * 60 * 1000)) + 1;
+  const todayDate = new Date(today + "T12:00:00Z");
+  const endDate = new Date(TAMAGOTCHI_EVENT.END + "T12:00:00Z");
+  const daysRemaining =
+    Math.floor((endDate.getTime() - todayDate.getTime()) / (24 * 60 * 60 * 1000)) + 1;
   const daysNeeded = Math.max(0, TAMAGOTCHI_EVENT.STREAK_GOAL - currentStreak);
   return daysRemaining >= daysNeeded;
 }
@@ -197,9 +200,11 @@ export function canStillComplete(today: string, currentStreak: number = 0): bool
  * A day is "completed" if hasJournal is true.
  * Grace days bridge the streak without counting toward the goal.
  */
-export function computeStreaks(
-  days: TamagotchiDay[],
-): { currentStreak: number; bestStreak: number; challengeComplete: boolean } {
+export function computeStreaks(days: TamagotchiDay[]): {
+  currentStreak: number;
+  bestStreak: number;
+  challengeComplete: boolean;
+} {
   let currentStreak = 0;
   let bestStreak = 0;
   let tempStreak = 0;

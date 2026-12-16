@@ -1,5 +1,5 @@
-import { NextResponse } from "next/server"
-import prisma from "@/lib/prisma"
+import { NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
 
 /**
  * GET /api/shop/items
@@ -9,10 +9,7 @@ import prisma from "@/lib/prisma"
 export async function GET() {
   const items = await prisma.shopItem.findMany({
     where: { active: true },
-    orderBy: [
-      { sortOrder: "asc" },
-      { price: "asc" },
-    ],
+    orderBy: [{ sortOrder: "asc" }, { price: "asc" }],
     select: {
       id: true,
       name: true,
@@ -23,7 +20,7 @@ export async function GET() {
       discountPrice: true,
       maxPerUser: true,
     },
-  })
+  });
 
-  return NextResponse.json({ items })
+  return NextResponse.json({ items });
 }

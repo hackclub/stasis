@@ -1,17 +1,17 @@
-import type { Metadata } from 'next';
-import prisma from '@/lib/prisma';
-import DiscoverProjectView from '@/app/components/discover/DiscoverProjectView';
+import type { Metadata } from "next";
+import prisma from "@/lib/prisma";
+import DiscoverProjectView from "@/app/components/discover/DiscoverProjectView";
 
 type Params = { params: Promise<{ id: string }> };
 
 // Project descriptions are markdown; link previews want a plain sentence or two.
 function plainText(markdown: string): string {
   return markdown
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/<[^>]+>/g, '')
-    .replace(/[#*_`>~|]/g, '')
-    .replace(/\s+/g, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/<[^>]+>/g, "")
+    .replace(/[#*_`>~|]/g, "")
+    .replace(/\s+/g, " ")
     .trim();
 }
 
@@ -36,10 +36,12 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   }
 
   const author = project.user.slackDisplayName || project.user.name;
-  const title = `${project.title}${author ? ` by ${author}` : ''} | Stasis`;
-  const text = project.description ? plainText(project.description) : '';
+  const title = `${project.title}${author ? ` by ${author}` : ""} | Stasis`;
+  const text = project.description ? plainText(project.description) : "";
   const description = text
-    ? text.length > 160 ? `${text.slice(0, 157)}...` : text
+    ? text.length > 160
+      ? `${text.slice(0, 157)}...`
+      : text
     : `A hardware project built for Stasis, a Hack Club hackathon.`;
   const images = project.coverImage ? [project.coverImage] : ["/og-image.jpg"];
 
@@ -54,5 +56,12 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function ExploreProjectPage({ params }: Params) {
   const { id } = await params;
-  return <DiscoverProjectView projectId={id} basePath="/explore" backLabel="Back to Explore" publicView />;
+  return (
+    <DiscoverProjectView
+      projectId={id}
+      basePath="/explore"
+      backLabel="Back to Explore"
+      publicView
+    />
+  );
 }

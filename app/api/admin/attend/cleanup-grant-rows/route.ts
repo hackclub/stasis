@@ -1,8 +1,8 @@
-import { NextResponse } from "next/server"
-import prisma from "@/lib/prisma"
-import { requirePermission } from "@/lib/admin-auth"
-import { Permission } from "@/lib/permissions"
-import { SHOP_ITEM_IDS } from "@/lib/shop"
+import { NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import { requirePermission } from "@/lib/admin-auth";
+import { Permission } from "@/lib/permissions";
+import { SHOP_ITEM_IDS } from "@/lib/shop";
 
 /**
  * Delete the historical zero-amount admin-grant rows for the Stasis Event
@@ -16,11 +16,11 @@ import { SHOP_ITEM_IDS } from "@/lib/shop"
  * Body: { dryRun?: boolean }
  */
 export async function POST(request: Request) {
-  const authCheck = await requirePermission(Permission.MANAGE_USERS)
-  if (authCheck.error) return authCheck.error
+  const authCheck = await requirePermission(Permission.MANAGE_USERS);
+  if (authCheck.error) return authCheck.error;
 
-  const body = await request.json().catch(() => ({}))
-  const dryRun: boolean = !!body?.dryRun
+  const body = await request.json().catch(() => ({}));
+  const dryRun: boolean = !!body?.dryRun;
 
   const candidates = await prisma.currencyTransaction.findMany({
     where: {
@@ -35,13 +35,13 @@ export async function POST(request: Request) {
       createdAt: true,
       user: { select: { id: true, email: true, attendRegisteredAt: true } },
     },
-  })
+  });
 
-  const safe = candidates.filter((c) => !!c.user.attendRegisteredAt)
-  const skipped = candidates.filter((c) => !c.user.attendRegisteredAt)
+  const safe = candidates.filter((c) => !!c.user.attendRegisteredAt);
+  const skipped = candidates.filter((c) => !c.user.attendRegisteredAt);
 
-  let backfilledTimestamps = 0
-  let deleted = 0
+  let backfilledTimestamps = 0;
+  let deleted = 0;
 
   if (!dryRun && safe.length > 0) {
     await prisma.$transaction(async (tx) => {
@@ -53,15 +53,15 @@ export async function POST(request: Request) {
           await tx.user.update({
             where: { id: row.userId },
             data: { attendRegisteredAt: row.createdAt },
-          })
-          backfilledTimestamps++
+          });
+          backfilledTimestamps++;
         }
       }
       const result = await tx.currencyTransaction.deleteMany({
         where: { id: { in: safe.map((r) => r.id) } },
-      })
-      deleted = result.count
-    })
+      });
+      deleted = result.count;
+    });
   }
 
   return NextResponse.json({
@@ -76,5 +76,5 @@ export async function POST(request: Request) {
       transactionId: c.id,
       transactionCreatedAt: c.createdAt,
     })),
-  })
+  });
 }

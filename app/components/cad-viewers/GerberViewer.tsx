@@ -1,17 +1,22 @@
-'use client';
+"use client";
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { fetchCadFileContent } from '@/lib/cad-fetch';
+import { useCallback, useEffect, useRef, useState } from "react";
+import { fetchCadFileContent } from "@/lib/cad-fetch";
 
 const GERBER_EXTENSIONS = /\.(gbr|ger|gtl|gbl|gts|gbs|gto|gbo|gtp|gbp|gm1|gm2|gko|drl|xln)$/i;
 
-async function extractZipTextEntries(buffer: ArrayBuffer): Promise<{ name: string; text: string }[]> {
+async function extractZipTextEntries(
+  buffer: ArrayBuffer,
+): Promise<{ name: string; text: string }[]> {
   const bytes = new Uint8Array(buffer);
   const view = new DataView(buffer);
   const entries: { name: string; text: string }[] = [];
   let eocdOffset = -1;
   for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
-    if (view.getUint32(i, true) === 0x06054b50) { eocdOffset = i; break; }
+    if (view.getUint32(i, true) === 0x06054b50) {
+      eocdOffset = i;
+      break;
+    }
   }
   if (eocdOffset < 0) return entries;
   const entryCount = view.getUint16(eocdOffset + 10, true);
@@ -26,27 +31,36 @@ async function extractZipTextEntries(buffer: ArrayBuffer): Promise<{ name: strin
     const localHeaderOffset = view.getUint32(cursor + 42, true);
     const name = new TextDecoder().decode(bytes.subarray(cursor + 46, cursor + 46 + filenameLen));
     cursor = cursor + 46 + filenameLen + extraLen + commentLen;
-    if (name.endsWith('/') || !GERBER_EXTENSIONS.test(name)) continue;
+    if (name.endsWith("/") || !GERBER_EXTENSIONS.test(name)) continue;
     if (localHeaderOffset + 30 > bytes.length) continue;
     const localFilenameLen = view.getUint16(localHeaderOffset + 26, true);
     const localExtraLen = view.getUint16(localHeaderOffset + 28, true);
     const dataOffset = localHeaderOffset + 30 + localFilenameLen + localExtraLen;
     const raw = bytes.subarray(dataOffset, dataOffset + compressedSize);
     let data: Uint8Array;
-    if (method === 0) { data = raw; }
-    else if (method === 8) {
+    if (method === 0) {
+      data = raw;
+    } else if (method === 8) {
       try {
         const stream = new Blob([raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength)])
-          .stream().pipeThrough(new DecompressionStream('deflate-raw'));
+          .stream()
+          .pipeThrough(new DecompressionStream("deflate-raw"));
         data = new Uint8Array(await new Response(stream).arrayBuffer());
-      } catch { continue; }
-    } else { continue; }
-    entries.push({ name: name.split('/').pop()!, text: new TextDecoder().decode(data) });
+      } catch {
+        continue;
+      }
+    } else {
+      continue;
+    }
+    entries.push({ name: name.split("/").pop()!, text: new TextDecoder().decode(data) });
   }
   return entries;
 }
 
-interface LayerInfo { type: string | null; side: string | null }
+interface LayerInfo {
+  type: string | null;
+  side: string | null;
+}
 
 interface GerberLayer {
   name: string;
@@ -61,38 +75,51 @@ interface GerberLayer {
 type ViewBox = [number, number, number, number];
 
 const COLOR_BY_TYPE: Record<string, string> = {
-  copper: '#f39c12', mask: '#2ecc71', silkscreen: '#f2f2f2',
-  paste: '#a6c8ff', drill: '#66d9ef', mechanical: '#ffd166', outline: '#ffd166',
+  copper: "#f39c12",
+  mask: "#2ecc71",
+  silkscreen: "#f2f2f2",
+  paste: "#a6c8ff",
+  drill: "#66d9ef",
+  mechanical: "#ffd166",
+  outline: "#ffd166",
 };
 
 function formatLayerInfo(info: LayerInfo): string {
-  const side = info.side ? info.side.charAt(0).toUpperCase() + info.side.slice(1) : '';
-  const type = info.type ? info.type.charAt(0).toUpperCase() + info.type.slice(1) : '';
+  const side = info.side ? info.side.charAt(0).toUpperCase() + info.side.slice(1) : "";
+  const type = info.type ? info.type.charAt(0).toUpperCase() + info.type.slice(1) : "";
   if (side && type) return `${side} ${type}`;
-  return type || side || 'Unknown Layer';
+  return type || side || "Unknown Layer";
 }
 
 function getTone(info: LayerInfo | null, name: string): string {
-  const type = (info?.type ?? '').toLowerCase();
+  const type = (info?.type ?? "").toLowerCase();
   if (type in COLOR_BY_TYPE) return type;
   const lower = name.toLowerCase();
-  if (lower.includes('edge') || lower.includes('outline') || lower.includes('cuts')) return 'outline';
-  if (lower.endsWith('.drl') || lower.endsWith('.xln')) return 'drill';
-  return 'default';
+  if (lower.includes("edge") || lower.includes("outline") || lower.includes("cuts"))
+    return "outline";
+  if (lower.endsWith(".drl") || lower.endsWith(".xln")) return "drill";
+  return "default";
 }
 
 function getColor(info: LayerInfo | null, name: string): string {
   const tone = getTone(info, name);
-  return COLOR_BY_TYPE[tone] ?? '#9aa6c1';
+  return COLOR_BY_TYPE[tone] ?? "#9aa6c1";
 }
 
 function unionViewBoxes(vbs: ViewBox[]): ViewBox | null {
   if (!vbs.length) return null;
-  let [minX, minY, maxX, maxY] = [vbs[0][0], vbs[0][1], vbs[0][0] + vbs[0][2], vbs[0][1] + vbs[0][3]];
+  let [minX, minY, maxX, maxY] = [
+    vbs[0][0],
+    vbs[0][1],
+    vbs[0][0] + vbs[0][2],
+    vbs[0][1] + vbs[0][3],
+  ];
   for (let i = 1; i < vbs.length; i++) {
     const [x, y, w, h] = vbs[i];
-    minX = Math.min(minX, x); minY = Math.min(minY, y);
-    maxX = Math.max(maxX, x + w); maxY = Math.max(maxY, y + h);
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x + w);
+    maxY = Math.max(maxY, y + h);
   }
   return [minX, minY, maxX - minX, maxY - minY];
 }
@@ -101,9 +128,9 @@ async function renderGerberLayer(
   text: string,
   idPrefix: string,
 ): Promise<{ innerSvg: string; viewBox: ViewBox | null }> {
-  const { parse } = await import('@/lib/gerber/parser');
-  const { compile } = await import('@/lib/gerber/compiler');
-  const { renderToSvgInner } = await import('@/lib/gerber/renderer-svg');
+  const { parse } = await import("@/lib/gerber/parser");
+  const { compile } = await import("@/lib/gerber/compiler");
+  const { renderToSvgInner } = await import("@/lib/gerber/renderer-svg");
   const ast = parse(text);
   const compiled = compile(ast);
   return renderToSvgInner(compiled, idPrefix);
@@ -122,30 +149,35 @@ export default function GerberViewer({
   useEffect(() => {
     let cancelled = false;
     const ctrl = new AbortController();
-    setLoading(true); setError(null); setLayers([]); setBaseVB(null);
+    setLoading(true);
+    setError(null);
+    setLayers([]);
+    setBaseVB(null);
 
     (async () => {
       try {
-        const whatsThatGerber = (await import('whats-that-gerber')).default;
+        const whatsThatGerber = (await import("whats-that-gerber")).default;
         let filesToRender: { name: string; text: string }[] = [];
 
         if (zipUrl) {
           const buf = await fetchCadFileContent(zipUrl, ctrl.signal);
           if (cancelled) return;
           filesToRender = await extractZipTextEntries(buf);
-          if (!filesToRender.length) throw new Error('No Gerber files found in ZIP');
+          if (!filesToRender.length) throw new Error("No Gerber files found in ZIP");
         } else if (files) {
           for (const file of files) {
             if (cancelled) return;
             try {
               const buf = await fetchCadFileContent(file.url, ctrl.signal);
               filesToRender.push({ name: file.name, text: new TextDecoder().decode(buf) });
-            } catch { /* skip */ }
+            } catch {
+              /* skip */
+            }
           }
         }
 
         if (cancelled) return;
-        if (!filesToRender.length) throw new Error('No Gerber files to render');
+        if (!filesToRender.length) throw new Error("No Gerber files to render");
 
         const layerMap = whatsThatGerber(filesToRender.map((f) => f.name));
         const rendered: GerberLayer[] = [];
@@ -164,28 +196,38 @@ export default function GerberViewer({
 
             if (viewBox && innerSvg.trim()) {
               viewBoxes.push(viewBox);
-              if (!outlineVB && (tone === 'outline' || tone === 'mechanical')) outlineVB = viewBox;
+              if (!outlineVB && (tone === "outline" || tone === "mechanical")) outlineVB = viewBox;
             }
             rendered.push({
-              name: entry.name, innerSvg, viewBox, info, color, tone,
+              name: entry.name,
+              innerSvg,
+              viewBox,
+              info,
+              color,
+              tone,
               visible: true,
             });
-          } catch { /* skip unrenderable */ }
+          } catch {
+            /* skip unrenderable */
+          }
         }
         if (cancelled) return;
-        if (!rendered.length) throw new Error('No Gerber layers could be rendered');
+        if (!rendered.length) throw new Error("No Gerber layers could be rendered");
 
         const merged = outlineVB ?? unionViewBoxes(viewBoxes);
         setBaseVB(merged);
         setLayers(rendered);
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : 'Failed to render');
+        if (!cancelled) setError(e instanceof Error ? e.message : "Failed to render");
       } finally {
         if (!cancelled) setLoading(false);
       }
     })();
 
-    return () => { cancelled = true; ctrl.abort(); };
+    return () => {
+      cancelled = true;
+      ctrl.abort();
+    };
   }, [files, zipUrl]);
 
   const toggleLayer = (i: number) =>
@@ -194,13 +236,19 @@ export default function GerberViewer({
 
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
-  const dragRef = useRef<{ startX: number; startY: number; startPan: { x: number; y: number }; scale: number } | null>(null);
+  const dragRef = useRef<{
+    startX: number;
+    startY: number;
+    startPan: { x: number; y: number };
+    scale: number;
+  } | null>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
 
   const getScale = useCallback(() => {
     if (!canvasRef.current || !baseVB) return 1;
     const rect = canvasRef.current.getBoundingClientRect();
-    const vbW = baseVB[2] / zoom, vbH = baseVB[3] / zoom;
+    const vbW = baseVB[2] / zoom,
+      vbH = baseVB[3] / zoom;
     return Math.min(rect.width / vbW, rect.height / vbH);
   }, [baseVB, zoom]);
 
@@ -227,16 +275,19 @@ export default function GerberViewer({
         return nz;
       });
     };
-    el.addEventListener('wheel', handler, { passive: false });
-    return () => el.removeEventListener('wheel', handler);
+    el.addEventListener("wheel", handler, { passive: false });
+    return () => el.removeEventListener("wheel", handler);
   }, [loading, baseVB]);
 
-  const onPointerDown = useCallback((e: React.PointerEvent) => {
-    if (e.button !== 0) return;
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
-    const scale = getScale();
-    dragRef.current = { startX: e.clientX, startY: e.clientY, startPan: { ...pan }, scale };
-  }, [pan, getScale]);
+  const onPointerDown = useCallback(
+    (e: React.PointerEvent) => {
+      if (e.button !== 0) return;
+      (e.target as HTMLElement).setPointerCapture(e.pointerId);
+      const scale = getScale();
+      dragRef.current = { startX: e.clientX, startY: e.clientY, startPan: { ...pan }, scale };
+    },
+    [pan, getScale],
+  );
 
   const onPointerMove = useCallback((e: React.PointerEvent) => {
     if (!dragRef.current) return;
@@ -247,20 +298,31 @@ export default function GerberViewer({
     });
   }, []);
 
-  const onPointerUp = useCallback(() => { dragRef.current = null; }, []);
+  const onPointerUp = useCallback(() => {
+    dragRef.current = null;
+  }, []);
 
-  const resetView = useCallback(() => { setZoom(1); setPan({ x: 0, y: 0 }); }, []);
+  const resetView = useCallback(() => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  }, []);
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center text-cream-200 text-xs" style={height ? { height } : { height: '100%' }}>
+      <div
+        className="flex items-center justify-center text-cream-200 text-xs"
+        style={height ? { height } : { height: "100%" }}
+      >
         Rendering Gerber layers...
       </div>
     );
   }
   if (error) {
     return (
-      <div className="flex items-center justify-center text-red-400 text-xs p-4" style={height ? { height } : { height: '100%' }}>
+      <div
+        className="flex items-center justify-center text-red-400 text-xs p-4"
+        style={height ? { height } : { height: "100%" }}
+      >
         {error}
       </div>
     );
@@ -279,15 +341,33 @@ export default function GerberViewer({
   }
 
   return (
-    <div style={height ? { height } : { height: '100%' }} className="flex flex-col bg-brown-900 overflow-hidden">
+    <div
+      style={height ? { height } : { height: "100%" }}
+      className="flex flex-col bg-brown-900 overflow-hidden"
+    >
       <div className="flex items-center justify-between px-3 py-1.5 border-b border-cream-200/10 shrink-0">
         <span className="text-cream-300 text-[10px] uppercase tracking-widest font-medium tabular-nums">
           {visible.length}/{layers.length} layers
         </span>
         <div className="flex gap-1">
-          <button onClick={resetView} className="text-xs uppercase tracking-widest font-medium text-cream-300 hover:text-cream-50 px-2 py-0.5 cursor-pointer transition-[color,background-color,transform] duration-150 active:scale-[0.97] hover:bg-brown-700/40 focus-visible:ring-2 focus-visible:ring-orange-500/60 focus-visible:ring-inset">fit</button>
-          <button onClick={() => setAll(true)} className="text-xs uppercase tracking-widest font-medium text-cream-300 hover:text-cream-50 px-2 py-0.5 cursor-pointer transition-[color,background-color,transform] duration-150 active:scale-[0.97] hover:bg-brown-700/40 focus-visible:ring-2 focus-visible:ring-orange-500/60 focus-visible:ring-inset">all</button>
-          <button onClick={() => setAll(false)} className="text-xs uppercase tracking-widest font-medium text-cream-300 hover:text-cream-50 px-2 py-0.5 cursor-pointer transition-[color,background-color,transform] duration-150 active:scale-[0.97] hover:bg-brown-700/40 focus-visible:ring-2 focus-visible:ring-orange-500/60 focus-visible:ring-inset">none</button>
+          <button
+            onClick={resetView}
+            className="text-xs uppercase tracking-widest font-medium text-cream-300 hover:text-cream-50 px-2 py-0.5 cursor-pointer transition-[color,background-color,transform] duration-150 active:scale-[0.97] hover:bg-brown-700/40 focus-visible:ring-2 focus-visible:ring-orange-500/60 focus-visible:ring-inset"
+          >
+            fit
+          </button>
+          <button
+            onClick={() => setAll(true)}
+            className="text-xs uppercase tracking-widest font-medium text-cream-300 hover:text-cream-50 px-2 py-0.5 cursor-pointer transition-[color,background-color,transform] duration-150 active:scale-[0.97] hover:bg-brown-700/40 focus-visible:ring-2 focus-visible:ring-orange-500/60 focus-visible:ring-inset"
+          >
+            all
+          </button>
+          <button
+            onClick={() => setAll(false)}
+            className="text-xs uppercase tracking-widest font-medium text-cream-300 hover:text-cream-50 px-2 py-0.5 cursor-pointer transition-[color,background-color,transform] duration-150 active:scale-[0.97] hover:bg-brown-700/40 focus-visible:ring-2 focus-visible:ring-orange-500/60 focus-visible:ring-inset"
+          >
+            none
+          </button>
         </div>
       </div>
       <div className="flex flex-1 min-h-0">
@@ -297,9 +377,13 @@ export default function GerberViewer({
               <button
                 key={l.name}
                 onClick={() => toggleLayer(i)}
-                className={`w-full flex items-center gap-1.5 px-2 py-1 text-[10px] text-left cursor-pointer hover:bg-brown-700/40 focus-visible:ring-2 focus-visible:ring-orange-500/60 focus-visible:ring-inset ${l.visible ? 'text-cream-50' : 'text-cream-400 line-through'}`}
+                className={`w-full flex items-center gap-1.5 px-2 py-1 text-[10px] text-left cursor-pointer hover:bg-brown-700/40 focus-visible:ring-2 focus-visible:ring-orange-500/60 focus-visible:ring-inset ${l.visible ? "text-cream-50" : "text-cream-400 line-through"}`}
               >
-                <span aria-hidden="true" className="w-2 h-2 shrink-0" style={{ background: l.color, opacity: l.visible ? 1 : 0.3 }} />
+                <span
+                  aria-hidden="true"
+                  className="w-2 h-2 shrink-0"
+                  style={{ background: l.color, opacity: l.visible ? 1 : 0.3 }}
+                />
                 <span className="truncate">{l.info ? formatLayerInfo(l.info) : l.name}</span>
               </button>
             ))}
@@ -307,7 +391,7 @@ export default function GerberViewer({
         )}
         <div
           ref={canvasRef}
-          className={`flex-1 relative bg-brown-950 overflow-hidden ${dragRef.current ? 'cursor-grabbing' : 'cursor-grab'}`}
+          className={`flex-1 relative bg-brown-950 overflow-hidden ${dragRef.current ? "cursor-grabbing" : "cursor-grab"}`}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
@@ -330,7 +414,7 @@ export default function GerberViewer({
                   key={l.name}
                   fill={l.color}
                   stroke={l.color}
-                  opacity={l.tone === 'mask' ? 0.5 : 1}
+                  opacity={l.tone === "mask" ? 0.5 : 1}
                   dangerouslySetInnerHTML={{ __html: l.innerSvg }}
                 />
               ))}

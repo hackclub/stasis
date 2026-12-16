@@ -1,9 +1,9 @@
-import { NextResponse } from "next/server"
-import prisma from "@/lib/prisma"
-import { requirePermission } from "@/lib/admin-auth"
-import { Permission } from "@/lib/permissions"
-import { appendLedgerEntry, CurrencyTransactionType } from "@/lib/currency"
-import { PENDING_BITS_ELIGIBLE_IDS } from "@/lib/shop"
+import { NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import { requirePermission } from "@/lib/admin-auth";
+import { Permission } from "@/lib/permissions";
+import { appendLedgerEntry, CurrencyTransactionType } from "@/lib/currency";
+import { PENDING_BITS_ELIGIBLE_IDS } from "@/lib/shop";
 
 /**
  * POST /api/admin/shop/repair-pending-pool
@@ -23,13 +23,13 @@ import { PENDING_BITS_ELIGIBLE_IDS } from "@/lib/shop"
  *   commit !== true → dry-run report only.
  */
 export async function POST(request: Request) {
-  const authCheck = await requirePermission(Permission.MANAGE_CURRENCY)
-  if (authCheck.error) return authCheck.error
+  const authCheck = await requirePermission(Permission.MANAGE_CURRENCY);
+  if (authCheck.error) return authCheck.error;
 
-  const body = await request.json().catch(() => ({}))
-  const commit = body.commit === true
+  const body = await request.json().catch(() => ({}));
+  const commit = body.commit === true;
 
-  const pendingEligible = PENDING_BITS_ELIGIBLE_IDS as readonly string[]
+  const pendingEligible = PENDING_BITS_ELIGIBLE_IDS as readonly string[];
 
   const affectedUsers = await prisma.currencyTransaction.findMany({
     where: {
@@ -38,19 +38,19 @@ export async function POST(request: Request) {
     },
     select: { userId: true },
     distinct: ["userId"],
-  })
+  });
 
   type Report = {
-    userId: string
-    email: string | null
-    currentPending: number
-    simulatedPending: number
-    drainAmount: number
-    applied: boolean
-    skipReason?: string
-  }
+    userId: string;
+    email: string | null;
+    currentPending: number;
+    simulatedPending: number;
+    drainAmount: number;
+    applied: boolean;
+    skipReason?: string;
+  };
 
-  const reports: Report[] = []
+  const reports: Report[] = [];
 
   for (const { userId } of affectedUsers) {
     const [user, txs] = await Promise.all([
@@ -60,36 +60,36 @@ export async function POST(request: Request) {
         orderBy: { createdAt: "asc" },
         select: { type: true, amount: true, shopItemId: true },
       }),
-    ])
+    ]);
 
-    let simPending = 0
-    const drainStack: Record<string, number[]> = {}
+    let simPending = 0;
+    const drainStack: Record<string, number[]> = {};
 
     for (const tx of txs) {
       if (tx.type === "DESIGN_APPROVED") {
-        simPending += tx.amount
-        continue
+        simPending += tx.amount;
+        continue;
       }
-      if (!tx.shopItemId || !pendingEligible.includes(tx.shopItemId)) continue
+      if (!tx.shopItemId || !pendingEligible.includes(tx.shopItemId)) continue;
 
       if (tx.type === "SHOP_PURCHASE") {
-        const cost = -tx.amount
-        const drain = Math.max(0, Math.min(cost, simPending))
-        simPending -= drain
-        ;(drainStack[tx.shopItemId] ??= []).push(drain)
+        const cost = -tx.amount;
+        const drain = Math.max(0, Math.min(cost, simPending));
+        simPending -= drain;
+        (drainStack[tx.shopItemId] ??= []).push(drain);
       } else if (tx.type === "SHOP_REFUND") {
-        const stack = drainStack[tx.shopItemId]
-        const undo = stack?.pop() ?? 0
-        simPending += undo
+        const stack = drainStack[tx.shopItemId];
+        const undo = stack?.pop() ?? 0;
+        simPending += undo;
       }
     }
 
     const currentPendingAgg = await prisma.currencyTransaction.aggregate({
       where: { userId, type: "DESIGN_APPROVED" },
       _sum: { amount: true },
-    })
-    const currentPending = currentPendingAgg._sum.amount ?? 0
-    const drainAmount = currentPending - simPending
+    });
+    const currentPending = currentPendingAgg._sum.amount ?? 0;
+    const drainAmount = currentPending - simPending;
 
     const base: Omit<Report, "applied" | "skipReason"> = {
       userId,
@@ -97,15 +97,15 @@ export async function POST(request: Request) {
       currentPending,
       simulatedPending: simPending,
       drainAmount,
-    }
+    };
 
     if (drainAmount <= 0) {
-      reports.push({ ...base, applied: false, skipReason: "no correction needed" })
-      continue
+      reports.push({ ...base, applied: false, skipReason: "no correction needed" });
+      continue;
     }
     if (drainAmount > currentPending) {
-      reports.push({ ...base, applied: false, skipReason: "drain exceeds current pending" })
-      continue
+      reports.push({ ...base, applied: false, skipReason: "drain exceeds current pending" });
+      continue;
     }
 
     if (commit) {
@@ -116,22 +116,22 @@ export async function POST(request: Request) {
           type: CurrencyTransactionType.DESIGN_APPROVED,
           note: "Backfill: pending bits used on pending-eligible items (drained retroactively)",
           createdBy: authCheck.session.user.id,
-        })
+        });
         await appendLedgerEntry(tx, {
           userId,
           amount: drainAmount,
           type: CurrencyTransactionType.SHOP_REFUND,
           note: "Backfill: confirmed bits returned — pending pool drained instead (pre-fix purchase)",
           createdBy: authCheck.session.user.id,
-        })
-      })
+        });
+      });
     }
 
-    reports.push({ ...base, applied: commit })
+    reports.push({ ...base, applied: commit });
   }
 
-  const corrected = reports.filter((r) => r.applied)
-  const skipped = reports.filter((r) => !r.applied)
+  const corrected = reports.filter((r) => r.applied);
+  const skipped = reports.filter((r) => !r.applied);
 
   return NextResponse.json({
     commit,
@@ -140,5 +140,5 @@ export async function POST(request: Request) {
     skippedCount: skipped.length,
     totalBitsDrained: corrected.reduce((acc, r) => acc + r.drainAmount, 0),
     details: reports,
-  })
+  });
 }

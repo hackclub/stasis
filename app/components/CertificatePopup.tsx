@@ -1,20 +1,24 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { CERTIFICATE_BITS_THRESHOLD } from '@/lib/tiers';
+import { useState, useEffect } from "react";
+import { CERTIFICATE_BITS_THRESHOLD } from "@/lib/tiers";
 
-const DISMISSED_KEY = 'stasis_certificate_popup_dismissed';
+const DISMISSED_KEY = "stasis_certificate_popup_dismissed";
 
 const certLogos = [
-  { src: '/mit-orange.png', alt: 'MIT', href: 'https://www.mit.edu' },
-  { src: '/github-orange.png', alt: 'GitHub', href: 'https://github.com' },
-  { src: '/amd-orange.png', alt: 'AMD', href: 'https://www.amd.com' },
-  { src: '/gwc-orange.png', alt: 'Girls Who Code', href: 'https://girlswhocode.com' },
-  { src: '/CAC-orange.png', alt: 'Congressional App Challenge', href: 'https://www.congressionalappchallenge.us' },
+  { src: "/mit-orange.png", alt: "MIT", href: "https://www.mit.edu" },
+  { src: "/github-orange.png", alt: "GitHub", href: "https://github.com" },
+  { src: "/amd-orange.png", alt: "AMD", href: "https://www.amd.com" },
+  { src: "/gwc-orange.png", alt: "Girls Who Code", href: "https://girlswhocode.com" },
+  {
+    src: "/CAC-orange.png",
+    alt: "Congressional App Challenge",
+    href: "https://www.congressionalappchallenge.us",
+  },
 ];
 
 interface ProjectData {
-  stage: 'DESIGN' | 'BUILD';
+  stage: "DESIGN" | "BUILD";
   buildStatus: string;
   designStatus: string;
 }
@@ -30,14 +34,15 @@ function useProgress() {
     // certificate page agree; the project list only drives the "keep going"
     // copy below the threshold.
     Promise.all([
-      fetch('/api/projects').then(res => res.ok ? res.json() : []),
-      fetch('/api/certificate').then(res => res.ok ? res.json() : { qualified: false }),
+      fetch("/api/projects").then((res) => (res.ok ? res.json() : [])),
+      fetch("/api/certificate").then((res) => (res.ok ? res.json() : { qualified: false })),
     ])
       .then(([projects, cert]: [ProjectData[], { qualified?: boolean }]) => {
-        let b = 0, d = 0;
+        let b = 0,
+          d = 0;
         for (const p of projects) {
-          if (p.stage === 'BUILD' && p.buildStatus === 'approved') b++;
-          else if (p.stage === 'BUILD') d++;
+          if (p.stage === "BUILD" && p.buildStatus === "approved") b++;
+          else if (p.stage === "BUILD") d++;
         }
         setBuilt(b);
         setDesigned(d);
@@ -54,11 +59,14 @@ function getProgressText(built: number, designed: number, qualified: boolean): s
   if (qualified) return "You've earned your certificate!";
   // Builds can outnumber three and still fall short: qualification is bits, and
   // low-tier builds are worth less. Don't promise the certificate is done.
-  if (built >= 3) return `You've built ${built} projects - keep building to reach ${CERTIFICATE_BITS_THRESHOLD} bits.`;
+  if (built >= 3)
+    return `You've built ${built} projects - keep building to reach ${CERTIFICATE_BITS_THRESHOLD} bits.`;
   if (built === 2) return "You've already built 2 projects - just 1 more to go.";
-  if (built === 1 && designed > 0) return `You've already built 1 project and designed ${designed} more - keep going!`;
+  if (built === 1 && designed > 0)
+    return `You've already built 1 project and designed ${designed} more - keep going!`;
   if (built === 1) return "You've already built 1 project - 2 more to go.";
-  if (designed >= 2) return `You've already designed ${designed} projects - finish building them to earn your certificate.`;
+  if (designed >= 2)
+    return `You've already designed ${designed} projects - finish building them to earn your certificate.`;
   if (designed === 1) return "You've already designed 1 project, you're on your way.";
   return null;
 }
@@ -85,14 +93,14 @@ export function CertificatePopup({ onDismiss }: Readonly<CertificatePopupProps>)
   useEffect(() => {
     if (!shouldShow) return;
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') dismiss();
+      if (e.key === "Escape") dismiss();
     };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
   }, [shouldShow]);
 
   const dismiss = () => {
-    localStorage.setItem(DISMISSED_KEY, '1');
+    localStorage.setItem(DISMISSED_KEY, "1");
     setAnimated(false);
     setTimeout(() => {
       setShouldShow(false);
@@ -113,7 +121,7 @@ export function CertificatePopup({ onDismiss }: Readonly<CertificatePopupProps>)
         className="relative bg-cream-100 border-2 border-orange-500 max-w-md w-full shadow-2xl transition-all duration-300 ease-out"
         style={{
           opacity: animated ? 1 : 0,
-          transform: animated ? 'translateY(0)' : 'translateY(-40px)',
+          transform: animated ? "translateY(0)" : "translateY(-40px)",
         }}
       >
         {/* Close button */}
@@ -136,7 +144,8 @@ export function CertificatePopup({ onDismiss }: Readonly<CertificatePopupProps>)
           </h2>
 
           <p className="text-sm leading-relaxed text-brown-800/80">
-            Build <strong className="text-brown-800">3 projects</strong> and we&apos;ll send you a certificate proving your hardware skills.
+            Build <strong className="text-brown-800">3 projects</strong> and we&apos;ll send you a
+            certificate proving your hardware skills.
           </p>
         </div>
 
@@ -145,7 +154,9 @@ export function CertificatePopup({ onDismiss }: Readonly<CertificatePopupProps>)
           <div className="relative">
             <div className="absolute -top-[12px] left-0 right-0 flex items-center justify-center gap-3 z-10">
               <div className="w-[20px] h-px bg-[#d95d39]" />
-              <span className="text-sm uppercase tracking-wider text-[#d95d39] bg-cream-100 px-2">Recognized by</span>
+              <span className="text-sm uppercase tracking-wider text-[#d95d39] bg-cream-100 px-2">
+                Recognized by
+              </span>
               <div className="w-[20px] h-px bg-[#d95d39]" />
             </div>
             <div className="absolute left-0 top-0 w-[14px] h-[14px] border-l-[2px] border-t-[2px] border-[#d95d39]" />
@@ -155,7 +166,12 @@ export function CertificatePopup({ onDismiss }: Readonly<CertificatePopupProps>)
             <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-4 px-5 py-4 pt-6 min-h-[60px]">
               {certLogos.map((logo, i) => (
                 <a key={i} href={logo.href} target="_blank" rel="noopener noreferrer">
-                  <img src={logo.src} alt={logo.alt} className="h-7 md:h-8 w-auto object-contain transition-opacity duration-150 hover:opacity-70" loading="eager" />
+                  <img
+                    src={logo.src}
+                    alt={logo.alt}
+                    className="h-7 md:h-8 w-auto object-contain transition-opacity duration-150 hover:opacity-70"
+                    loading="eager"
+                  />
                 </a>
               ))}
             </div>
@@ -163,15 +179,12 @@ export function CertificatePopup({ onDismiss }: Readonly<CertificatePopupProps>)
         </div>
 
         {/* Progress */}
-        {loaded && (() => {
-          const text = getProgressText(built, designed, qualified);
-          if (!text) return null;
-          return (
-            <div className="mx-6 mb-5 text-sm text-brown-800/70 text-center">
-              {text}
-            </div>
-          );
-        })()}
+        {loaded &&
+          (() => {
+            const text = getProgressText(built, designed, qualified);
+            if (!text) return null;
+            return <div className="mx-6 mb-5 text-sm text-brown-800/70 text-center">{text}</div>;
+          })()}
 
         {/* CTA */}
         <div className="px-6 pb-7">

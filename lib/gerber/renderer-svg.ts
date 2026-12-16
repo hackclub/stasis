@@ -1,5 +1,5 @@
-import type { CompilationResult, DrawCmd, PathSeg, CompiledAperture, BBox } from './types';
-import { bboxValid } from './types';
+import type { CompilationResult, DrawCmd, PathSeg, CompiledAperture, BBox } from "./types";
+import { bboxValid } from "./types";
 
 const { PI, atan2, sqrt, abs } = Math;
 
@@ -9,10 +9,10 @@ function n(v: number): string {
   // Fixed precision, trim trailing zeros
   const s = v.toFixed(6);
   // strip trailing zeros after decimal point
-  if (s.includes('.')) {
+  if (s.includes(".")) {
     let end = s.length;
-    while (s[end - 1] === '0') end--;
-    if (s[end - 1] === '.') end--;
+    while (s[end - 1] === "0") end--;
+    if (s[end - 1] === ".") end--;
     return s.slice(0, end);
   }
   return s;
@@ -27,10 +27,7 @@ function arcToSvgA(seg: {
   center: [number, number];
   clockwise: boolean;
 }): string {
-  const r = sqrt(
-    (seg.start[0] - seg.center[0]) ** 2 +
-    (seg.start[1] - seg.center[1]) ** 2,
-  );
+  const r = sqrt((seg.start[0] - seg.center[0]) ** 2 + (seg.start[1] - seg.center[1]) ** 2);
 
   if (r < 1e-10) {
     return `L${n(seg.end[0])} ${n(-seg.end[1])}`;
@@ -54,16 +51,18 @@ function arcToSvgA(seg: {
 // --- Path segment to SVG path data ---
 
 function segsToPathD(segs: ReadonlyArray<PathSeg>): string {
-  if (segs.length === 0) return '';
+  if (segs.length === 0) return "";
   const parts: string[] = [];
-  let lastX = NaN, lastY = NaN;
+  let lastX = NaN,
+    lastY = NaN;
 
   for (const seg of segs) {
-    const sx = seg.start[0], sy = seg.start[1];
+    const sx = seg.start[0],
+      sy = seg.start[1];
     if (sx !== lastX || sy !== lastY) {
       parts.push(`M${n(sx)} ${n(-sy)}`);
     }
-    if (seg.kind === 'line') {
+    if (seg.kind === "line") {
       parts.push(`L${n(seg.end[0])} ${n(-seg.end[1])}`);
     } else {
       parts.push(arcToSvgA(seg));
@@ -72,8 +71,8 @@ function segsToPathD(segs: ReadonlyArray<PathSeg>): string {
     lastY = seg.end[1];
   }
 
-  parts.push('Z');
-  return parts.join('');
+  parts.push("Z");
+  return parts.join("");
 }
 
 // --- Aperture to SVG defs ---
@@ -81,7 +80,7 @@ function segsToPathD(segs: ReadonlyArray<PathSeg>): string {
 function apertureToSvgDef(ap: CompiledAperture, pfx: string): string {
   const parts: string[] = [];
   const prefixedId = `${pfx}${ap.id}`;
-  const hasClear = ap.commands.some(c => c.kind === 'shape' && c.negative);
+  const hasClear = ap.commands.some((c) => c.kind === "shape" && c.negative);
 
   if (hasClear) {
     let clipId = 0;
@@ -89,7 +88,7 @@ function apertureToSvgDef(ap: CompiledAperture, pfx: string): string {
     const clearGroups: { clipPathId: string; paths: string[] }[] = [];
 
     for (const cmd of ap.commands) {
-      if (cmd.kind !== 'shape') continue;
+      if (cmd.kind !== "shape") continue;
       if (cmd.negative) {
         const id = `${prefixedId}-clip-${clipId++}`;
         clearGroups.push({ clipPathId: id, paths: [segsToPathD(cmd.segments)] });
@@ -102,33 +101,35 @@ function apertureToSvgDef(ap: CompiledAperture, pfx: string): string {
       const b = ap.bounds;
       const pad = 1;
       const clipRect = `M${n(b.minX - pad)} ${n(-(b.minY - pad))}h${n(b.maxX - b.minX + 2 * pad)}v${n(-(b.maxY - b.minY + 2 * pad))}h${n(-(b.maxX - b.minX + 2 * pad))}Z`;
-      parts.push(`<clipPath id="${cg.clipPathId}"><path d="${clipRect}${cg.paths.join('')}" fill-rule="evenodd"/></clipPath>`);
+      parts.push(
+        `<clipPath id="${cg.clipPathId}"><path d="${clipRect}${cg.paths.join("")}" fill-rule="evenodd"/></clipPath>`,
+      );
     }
 
-    let inner = darkPaths.map(d => `<path d="${d}"/>`).join('');
+    let inner = darkPaths.map((d) => `<path d="${d}"/>`).join("");
     for (const cg of clearGroups) {
       inner = `<g clip-path="url(#${cg.clipPathId})">${inner}</g>`;
     }
     parts.push(`<g id="${prefixedId}">${inner}</g>`);
   } else {
     const paths = ap.commands
-      .filter((c): c is DrawCmd & { kind: 'shape' } => c.kind === 'shape')
-      .map(c => `<path d="${segsToPathD(c.segments)}"/>`)
-      .join('');
+      .filter((c): c is DrawCmd & { kind: "shape" } => c.kind === "shape")
+      .map((c) => `<path d="${segsToPathD(c.segments)}"/>`)
+      .join("");
     parts.push(`<g id="${prefixedId}">${paths}</g>`);
   }
 
-  return parts.join('');
+  return parts.join("");
 }
 
 // --- Main renderer ---
 
 export function renderToSvgInner(
   result: CompilationResult,
-  idPrefix = '',
+  idPrefix = "",
 ): { innerSvg: string; viewBox: [number, number, number, number] | null } {
   if (!bboxValid(result.bounds) || result.commands.length === 0) {
-    return { innerSvg: '', viewBox: null };
+    return { innerSvg: "", viewBox: null };
   }
 
   const out: string[] = [];
@@ -136,10 +137,10 @@ export function renderToSvgInner(
   // Build defs for all apertures that are actually used
   const usedApertures = new Set<string>();
   for (const cmd of result.commands) {
-    if (cmd.kind === 'flash') usedApertures.add(cmd.apertureId);
+    if (cmd.kind === "flash") usedApertures.add(cmd.apertureId);
   }
 
-  const pfx = idPrefix ? `${idPrefix}-` : '';
+  const pfx = idPrefix ? `${idPrefix}-` : "";
 
   const defs: string[] = [];
   for (const [id, ap] of result.apertures) {
@@ -187,22 +188,22 @@ export function renderToSvgInner(
       const clearSvg = renderCommandGroup(group.commands, result.apertures, pfx);
       maskDefs.push(
         `<mask id="${maskId}" maskUnits="userSpaceOnUse" x="${maskBounds.x}" y="${maskBounds.y}" width="${maskBounds.w}" height="${maskBounds.h}">` +
-        `<rect x="${maskBounds.x}" y="${maskBounds.y}" width="${maskBounds.w}" height="${maskBounds.h}" fill="white"/>` +
-        `<g fill="black" stroke="black">${clearSvg}</g>` +
-        `</mask>`,
+          `<rect x="${maskBounds.x}" y="${maskBounds.y}" width="${maskBounds.w}" height="${maskBounds.h}" fill="white"/>` +
+          `<g fill="black" stroke="black">${clearSvg}</g>` +
+          `</mask>`,
       );
 
-      const accumulated = darkAccum.join('');
+      const accumulated = darkAccum.join("");
       darkAccum = [`<g mask="url(#${maskId})">${accumulated}</g>`];
     }
   }
 
   // Emit
   if (defs.length > 0 || maskDefs.length > 0) {
-    out.push('<defs>');
+    out.push("<defs>");
     out.push(...defs);
     out.push(...maskDefs);
-    out.push('</defs>');
+    out.push("</defs>");
   }
   out.push(...darkAccum);
 
@@ -214,7 +215,7 @@ export function renderToSvgInner(
     b.maxY - b.minY + 2 * pad,
   ];
 
-  return { innerSvg: out.join(''), viewBox };
+  return { innerSvg: out.join(""), viewBox };
 }
 
 function renderCommandGroup(
@@ -226,44 +227,48 @@ function renderCommandGroup(
 
   for (const cmd of commands) {
     switch (cmd.kind) {
-      case 'flash': {
+      case "flash": {
         const ap = apertures.get(cmd.apertureId);
         if (ap) {
           parts.push(`<use href="#${pfx}${ap.id}" x="${n(cmd.x)}" y="${n(-cmd.y)}"/>`);
         }
         break;
       }
-      case 'shape': {
+      case "shape": {
         const d = segsToPathD(cmd.segments);
         if (d) {
           parts.push(`<path d="${d}" fill-rule="evenodd"/>`);
         }
         break;
       }
-      case 'stroke': {
+      case "stroke": {
         const d = strokeSegsToPathD(cmd.segments);
         if (d) {
-          parts.push(`<path d="${d}" fill="none" stroke-width="${n(cmd.width)}" stroke-linecap="round" stroke-linejoin="round"/>`);
+          parts.push(
+            `<path d="${d}" fill="none" stroke-width="${n(cmd.width)}" stroke-linecap="round" stroke-linejoin="round"/>`,
+          );
         }
         break;
       }
     }
   }
 
-  return parts.join('');
+  return parts.join("");
 }
 
 function strokeSegsToPathD(segs: ReadonlyArray<PathSeg>): string {
-  if (segs.length === 0) return '';
+  if (segs.length === 0) return "";
   const parts: string[] = [];
-  let lastX = NaN, lastY = NaN;
+  let lastX = NaN,
+    lastY = NaN;
 
   for (const seg of segs) {
-    const sx = seg.start[0], sy = seg.start[1];
+    const sx = seg.start[0],
+      sy = seg.start[1];
     if (sx !== lastX || sy !== lastY) {
       parts.push(`M${n(sx)} ${n(-sy)}`);
     }
-    if (seg.kind === 'line') {
+    if (seg.kind === "line") {
       parts.push(`L${n(seg.end[0])} ${n(-seg.end[1])}`);
     } else {
       parts.push(arcToSvgA(seg));
@@ -273,5 +278,5 @@ function strokeSegsToPathD(segs: ReadonlyArray<PathSeg>): string {
   }
 
   // Strokes are open paths — no Z
-  return parts.join('');
+  return parts.join("");
 }

@@ -1,9 +1,10 @@
 # AGENTS.md
 
 ## Commands
-- `yarn dev` - Start development server
-- `yarn build` - Production build (also runs type checking)
-- `yarn lint` - Run ESLint
+- `bun run dev` - Start development server
+- `bun run build` - Production build (also runs type checking)
+- `bun run lint` - Run oxlint
+- `bun run format` - Format with oxfmt
 - No test framework configured yet
 
 ## Architecture
@@ -30,7 +31,7 @@
 
 ## Security
 - **Input Sanitization**: All user text inputs are sanitized using `sanitize()` from `lib/sanitize.ts` before saving to database
-- **CSP Headers**: Content-Security-Policy and security headers are set in `middleware.ts`
+- **CSP Headers**: Content-Security-Policy and security headers are set in `proxy.ts`
 - When adding new API routes that accept user input, always sanitize string fields:
   ```typescript
   import { sanitize } from "@/lib/sanitize"

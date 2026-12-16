@@ -21,7 +21,10 @@ const SUPPORT_CHANNEL_URL = "https://hackclub.enterprise.slack.com/archives/C09J
 const SUPPORT_CHANNEL_LINK = `<${SUPPORT_CHANNEL_URL}|#stasis-support>`;
 
 export class ShopOrderError extends Error {
-  constructor(public code: ShopOrderErrorCode, message?: string) {
+  constructor(
+    public code: ShopOrderErrorCode,
+    message?: string,
+  ) {
     super(message ?? code);
     this.name = "ShopOrderError";
   }
@@ -67,7 +70,15 @@ export async function placeShopOrder(params: PlaceShopOrderParams): Promise<Plac
 
   const item = await prisma.shopItem.findUnique({
     where: { id: params.shopItemId },
-    select: { id: true, name: true, price: true, discountPrice: true, maxPerUser: true, active: true, imageUrl: true },
+    select: {
+      id: true,
+      name: true,
+      price: true,
+      discountPrice: true,
+      maxPerUser: true,
+      active: true,
+      imageUrl: true,
+    },
   });
   if (!item) throw new ShopOrderError("ITEM_NOT_FOUND");
   if (!item.active) throw new ShopOrderError("ITEM_INACTIVE");
@@ -162,7 +173,7 @@ export async function placeShopOrder(params: PlaceShopOrderParams): Promise<Plac
         itemImageUrl: item.imageUrl ?? null,
       };
     },
-    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }
+    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
   );
 
   sendOrderPlacedDm({
@@ -190,7 +201,7 @@ interface AdminActionParams {
 }
 
 export async function holdShopOrder(
-  params: AdminActionParams & { reason?: string }
+  params: AdminActionParams & { reason?: string },
 ): Promise<ShopOrder> {
   const reason = params.reason ? sanitize(params.reason) : null;
   const order = await prisma.shopOrder.findUnique({ where: { id: params.orderId } });
@@ -215,7 +226,7 @@ export async function holdShopOrder(
     params.adminEmail ?? undefined,
     "ShopOrder",
     order.id,
-    { reason: reason ?? null, orderNumber: order.orderNumber }
+    { reason: reason ?? null, orderNumber: order.orderNumber },
   );
 
   return updated;
@@ -244,14 +255,14 @@ export async function unholdShopOrder(params: AdminActionParams): Promise<ShopOr
     params.adminEmail ?? undefined,
     "ShopOrder",
     order.id,
-    { orderNumber: order.orderNumber }
+    { orderNumber: order.orderNumber },
   );
 
   return updated;
 }
 
 export async function rejectShopOrder(
-  params: AdminActionParams & { reason?: string }
+  params: AdminActionParams & { reason?: string },
 ): Promise<ShopOrder> {
   const reason = params.reason ? sanitize(params.reason) : null;
 
@@ -262,11 +273,11 @@ export async function rejectShopOrder(
         include: { shopItem: { select: { name: true } } },
       });
       if (!order) throw new ShopOrderError("NOT_FOUND");
-      if (
-        order.status !== ShopOrderStatus.PENDING &&
-        order.status !== ShopOrderStatus.ON_HOLD
-      ) {
-        throw new ShopOrderError("INVALID_STATE", `Cannot reject an order in state ${order.status}`);
+      if (order.status !== ShopOrderStatus.PENDING && order.status !== ShopOrderStatus.ON_HOLD) {
+        throw new ShopOrderError(
+          "INVALID_STATE",
+          `Cannot reject an order in state ${order.status}`,
+        );
       }
 
       const agg = await tx.currencyTransaction.aggregate({
@@ -299,9 +310,13 @@ export async function rejectShopOrder(
         },
       });
 
-      return { order: updated, itemName: order.shopItem.name, newBalance: balance + order.totalBitsCost };
+      return {
+        order: updated,
+        itemName: order.shopItem.name,
+        newBalance: balance + order.totalBitsCost,
+      };
     },
-    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }
+    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
   );
 
   await logAdminAction(
@@ -310,7 +325,11 @@ export async function rejectShopOrder(
     params.adminEmail ?? undefined,
     "ShopOrder",
     params.orderId,
-    { reason: reason ?? null, orderNumber: result.order.orderNumber, refundedBits: result.order.totalBitsCost }
+    {
+      reason: reason ?? null,
+      orderNumber: result.order.orderNumber,
+      refundedBits: result.order.totalBitsCost,
+    },
   );
 
   sendOrderRejectedDm({
@@ -325,7 +344,7 @@ export async function rejectShopOrder(
 }
 
 export async function fulfillShopOrder(
-  params: AdminActionParams & { fulfillmentUsdCents: number; trackingNumber?: string | null }
+  params: AdminActionParams & { fulfillmentUsdCents: number; trackingNumber?: string | null },
 ): Promise<ShopOrder> {
   if (!Number.isInteger(params.fulfillmentUsdCents) || params.fulfillmentUsdCents < 0) {
     throw new ShopOrderError("INVALID_INPUT", "fulfillmentUsdCents must be a non-negative integer");
@@ -339,10 +358,7 @@ export async function fulfillShopOrder(
       include: { shopItem: { select: { name: true, imageUrl: true } } },
     });
     if (!order) throw new ShopOrderError("NOT_FOUND");
-    if (
-      order.status !== ShopOrderStatus.PENDING &&
-      order.status !== ShopOrderStatus.ON_HOLD
-    ) {
+    if (order.status !== ShopOrderStatus.PENDING && order.status !== ShopOrderStatus.ON_HOLD) {
       throw new ShopOrderError("INVALID_STATE", `Cannot fulfill an order in state ${order.status}`);
     }
 
@@ -361,7 +377,11 @@ export async function fulfillShopOrder(
     // Keep the legacy CurrencyTransaction.fulfilledAt in sync for any dashboards
     // that still read it.
     await tx.currencyTransaction.updateMany({
-      where: { shopOrderId: order.id, type: CurrencyTransactionType.SHOP_PURCHASE, fulfilledAt: null },
+      where: {
+        shopOrderId: order.id,
+        type: CurrencyTransactionType.SHOP_PURCHASE,
+        fulfilledAt: null,
+      },
       data: { fulfilledAt: updated.fulfilledAt },
     });
 
@@ -379,7 +399,7 @@ export async function fulfillShopOrder(
       fulfillmentUsdCents: params.fulfillmentUsdCents,
       trackingNumber: tracking,
       trackingCarrier: carrier,
-    }
+    },
   );
 
   sendOrderFulfilledDm({
@@ -398,10 +418,7 @@ export async function revertShopOrder(params: AdminActionParams): Promise<ShopOr
   const result = await prisma.$transaction(async (tx) => {
     const order = await tx.shopOrder.findUnique({ where: { id: params.orderId } });
     if (!order) throw new ShopOrderError("NOT_FOUND");
-    if (
-      order.status !== ShopOrderStatus.FULFILLED &&
-      order.status !== ShopOrderStatus.REJECTED
-    ) {
+    if (order.status !== ShopOrderStatus.FULFILLED && order.status !== ShopOrderStatus.REJECTED) {
       throw new ShopOrderError("INVALID_STATE", `Cannot revert an order in state ${order.status}`);
     }
 
@@ -415,7 +432,7 @@ export async function revertShopOrder(params: AdminActionParams): Promise<ShopOr
       if (balance < order.totalBitsCost) {
         throw new ShopOrderError(
           "INSUFFICIENT_BITS",
-          "User has spent the refunded bits; cannot reverse refund"
+          "User has spent the refunded bits; cannot reverse refund",
         );
       }
 
@@ -465,14 +482,14 @@ export async function revertShopOrder(params: AdminActionParams): Promise<ShopOr
     params.adminEmail ?? undefined,
     "ShopOrder",
     params.orderId,
-    { orderNumber: result.orderNumber }
+    { orderNumber: result.orderNumber },
   );
 
   return result;
 }
 
 export async function addShopOrderNote(
-  params: AdminActionParams & { body: string }
+  params: AdminActionParams & { body: string },
 ): Promise<ShopOrderNote> {
   const body = sanitize(params.body).trim();
   if (!body) throw new ShopOrderError("INVALID_INPUT", "Note body is required");
@@ -497,7 +514,7 @@ export async function addShopOrderNote(
     params.adminEmail ?? undefined,
     "ShopOrder",
     order.id,
-    { orderNumber: order.orderNumber, noteId: note.id }
+    { orderNumber: order.orderNumber, noteId: note.id },
   );
 
   return note;
@@ -541,17 +558,14 @@ export async function editShopOrderShipping(
   params: AdminActionParams & {
     address?: Partial<Record<EditableAddressField, string | null>>;
     phone?: string;
-  }
+  },
 ): Promise<{ order: ShopOrder; address: HcaAddress | null; phone: string | null }> {
   const order = await prisma.shopOrder.findUnique({ where: { id: params.orderId } });
   if (!order) throw new ShopOrderError("NOT_FOUND");
-  if (
-    order.status !== ShopOrderStatus.PENDING &&
-    order.status !== ShopOrderStatus.ON_HOLD
-  ) {
+  if (order.status !== ShopOrderStatus.PENDING && order.status !== ShopOrderStatus.ON_HOLD) {
     throw new ShopOrderError(
       "INVALID_STATE",
-      `Cannot edit shipping info on an order in state ${order.status}`
+      `Cannot edit shipping info on an order in state ${order.status}`,
     );
   }
 
@@ -610,7 +624,7 @@ export async function editShopOrderShipping(
       params.adminEmail ?? undefined,
       "ShopOrder",
       order.id,
-      { orderNumber: order.orderNumber, changedFields }
+      { orderNumber: order.orderNumber, changedFields },
     );
   }
 
@@ -678,18 +692,21 @@ async function sendOrderPlacedDm(p: PlacedDmParams): Promise<void> {
         type: "mrkdwn",
         text: `*Order #${p.orderNumber}*\n${p.itemName}${p.quantity > 1 ? `  ·  Qty ${p.quantity}` : ""}`,
       },
-      ...(p.itemImageUrl ? { accessory: { type: "image", image_url: p.itemImageUrl, alt_text: p.itemName } } : {}),
+      ...(p.itemImageUrl
+        ? { accessory: { type: "image", image_url: p.itemImageUrl, alt_text: p.itemName } }
+        : {}),
     },
     {
       type: "section",
-      fields: [
-        { type: "mrkdwn", text: `*Total spent:*\n${p.totalBits.toLocaleString()} bits` },
-      ],
+      fields: [{ type: "mrkdwn", text: `*Total spent:*\n${p.totalBits.toLocaleString()} bits` }],
     },
     {
       type: "context",
       elements: [
-        { type: "mrkdwn", text: `We'll DM you again when it ships. Questions? Reach out in ${SUPPORT_CHANNEL_LINK}.` },
+        {
+          type: "mrkdwn",
+          text: `We'll DM you again when it ships. Questions? Reach out in ${SUPPORT_CHANNEL_LINK}.`,
+        },
       ],
     },
   ];
@@ -729,7 +746,9 @@ async function sendOrderFulfilledDm(p: FulfilledDmParams): Promise<void> {
         type: "mrkdwn",
         text: `*Order #${p.orderNumber}*\n${p.itemName}`,
       },
-      ...(p.itemImageUrl ? { accessory: { type: "image", image_url: p.itemImageUrl, alt_text: p.itemName } } : {}),
+      ...(p.itemImageUrl
+        ? { accessory: { type: "image", image_url: p.itemImageUrl, alt_text: p.itemName } }
+        : {}),
     },
   ];
 
@@ -752,9 +771,7 @@ async function sendOrderFulfilledDm(p: FulfilledDmParams): Promise<void> {
 
   blocks.push({
     type: "context",
-    elements: [
-      { type: "mrkdwn", text: `Questions? Reach out in ${SUPPORT_CHANNEL_LINK}.` },
-    ],
+    elements: [{ type: "mrkdwn", text: `Questions? Reach out in ${SUPPORT_CHANNEL_LINK}.` }],
   });
 
   await sendSlackDM(slackId, text, { blocks });
@@ -786,17 +803,12 @@ async function sendOrderRejectedDm(p: RejectedDmParams): Promise<void> {
     },
     {
       type: "section",
-      fields: [
-        { type: "mrkdwn", text: `*Refunded:*\n${p.refundedBits.toLocaleString()} bits` },
-      ],
+      fields: [{ type: "mrkdwn", text: `*Refunded:*\n${p.refundedBits.toLocaleString()} bits` }],
     },
     {
       type: "context",
-      elements: [
-        { type: "mrkdwn", text: `Questions? Reach out in ${SUPPORT_CHANNEL_LINK}.` },
-      ],
+      elements: [{ type: "mrkdwn", text: `Questions? Reach out in ${SUPPORT_CHANNEL_LINK}.` }],
     },
   ];
   await sendSlackDM(slackId, text, { blocks });
 }
-

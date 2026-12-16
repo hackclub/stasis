@@ -1,13 +1,7 @@
-import type { Metadata } from 'next';
-import { projects } from '../projects';
+import type { Metadata } from "next";
+import { projects } from "../projects";
 
-const projectModuleSlugs = [
-  'spotify-display',
-  'blinky',
-  'devboard',
-  'split-keyboard',
-  'squeak',
-];
+const projectModuleSlugs = ["spotify-display", "blinky", "devboard", "split-keyboard", "squeak"];
 
 export function generateStaticParams() {
   return projects
@@ -24,7 +18,7 @@ export async function generateMetadata({
   const project = projects.find((p) => p.id === slug);
 
   if (!project) {
-    return { title: 'Project Not Found - Stasis' };
+    return { title: "Project Not Found - Stasis" };
   }
 
   return {

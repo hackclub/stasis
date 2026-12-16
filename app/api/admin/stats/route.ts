@@ -1,16 +1,16 @@
-import { NextResponse } from "next/server"
-import prisma from "@/lib/prisma"
-import { requirePermission } from "@/lib/admin-auth"
-import { Permission } from "@/lib/permissions"
+import { NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import { requirePermission } from "@/lib/admin-auth";
+import { Permission } from "@/lib/permissions";
 
 export async function GET() {
-  const authCheck = await requirePermission(Permission.MANAGE_USERS)
-  if (authCheck.error) return authCheck.error
+  const authCheck = await requirePermission(Permission.MANAGE_USERS);
+  if (authCheck.error) return authCheck.error;
 
-  const twelveMonthsAgo = new Date()
-  twelveMonthsAgo.setMonth(twelveMonthsAgo.getMonth() - 12)
-  twelveMonthsAgo.setDate(1)
-  twelveMonthsAgo.setHours(0, 0, 0, 0)
+  const twelveMonthsAgo = new Date();
+  twelveMonthsAgo.setMonth(twelveMonthsAgo.getMonth() - 12);
+  twelveMonthsAgo.setDate(1);
+  twelveMonthsAgo.setHours(0, 0, 0, 0);
 
   const [
     // Projects
@@ -97,10 +97,12 @@ export async function GET() {
     // --- Users ---
     prisma.user.count(),
 
-    prisma.project.groupBy({
-      by: ["userId"],
-      where: { deletedAt: null },
-    }).then((rows) => rows.length),
+    prisma.project
+      .groupBy({
+        by: ["userId"],
+        where: { deletedAt: null },
+      })
+      .then((rows) => rows.length),
 
     prisma.user.count({ where: { fraudConvicted: true } }),
 
@@ -189,7 +191,9 @@ export async function GET() {
     `,
 
     // --- Qualification ---
-    prisma.$queryRaw<{ qualified_stasis: bigint; qualified_opensauce: bigint; total_with_bits: bigint }[]>`
+    prisma.$queryRaw<
+      { qualified_stasis: bigint; qualified_opensauce: bigint; total_with_bits: bigint }[]
+    >`
       SELECT
         COUNT(*) FILTER (WHERE balance >= 350)::bigint as qualified_stasis,
         COUNT(*) FILTER (WHERE balance >= 250)::bigint as qualified_opensauce,
@@ -257,7 +261,9 @@ export async function GET() {
     `,
 
     // --- Weekly Trends (last 12 weeks) ---
-    prisma.$queryRaw<{ week: string; projects: bigint; reviews: bigint; bits: bigint; hours: number }[]>`
+    prisma.$queryRaw<
+      { week: string; projects: bigint; reviews: bigint; bits: bigint; hours: number }[]
+    >`
       WITH weeks AS (
         SELECT generate_series(
           DATE_TRUNC('week', NOW() - INTERVAL '11 weeks'),
@@ -305,7 +311,14 @@ export async function GET() {
     `,
 
     // --- Review Turnaround (avg hours from submission to review) ---
-    prisma.$queryRaw<{ avg_design_hours: number; avg_build_hours: number; median_design_hours: number; median_build_hours: number }[]>`
+    prisma.$queryRaw<
+      {
+        avg_design_hours: number;
+        avg_build_hours: number;
+        median_design_hours: number;
+        median_build_hours: number;
+      }[]
+    >`
       WITH review_times AS (
         SELECT
           ps.stage,
@@ -355,7 +368,9 @@ export async function GET() {
     `,
 
     // --- Project Pipeline (avg days between stages) ---
-    prisma.$queryRaw<{ avg_to_design_review: number; avg_to_build_review: number; avg_total: number }[]>`
+    prisma.$queryRaw<
+      { avg_to_design_review: number; avg_to_build_review: number; avg_total: number }[]
+    >`
       SELECT
         COALESCE(AVG(EXTRACT(EPOCH FROM ("designReviewedAt" - "createdAt")) / 86400.0) FILTER (WHERE "designReviewedAt" IS NOT NULL), 0)::float AS avg_to_design_review,
         COALESCE(AVG(EXTRACT(EPOCH FROM ("buildReviewedAt" - "designReviewedAt")) / 86400.0) FILTER (WHERE "buildReviewedAt" IS NOT NULL AND "designReviewedAt" IS NOT NULL), 0)::float AS avg_to_build_review,
@@ -363,73 +378,78 @@ export async function GET() {
       FROM project
       WHERE "deletedAt" IS NULL
     `,
-  ])
+  ]);
 
   // Fetch reviewer names for top reviewers
-  const reviewerIds = topReviewers.map((r) => r.reviewerId)
-  const reviewerUsers = reviewerIds.length > 0
-    ? await prisma.user.findMany({
-        where: { id: { in: reviewerIds } },
-        select: { id: true, name: true, image: true },
-      })
-    : []
-  const reviewerMap = new Map(reviewerUsers.map((u) => [u.id, u]))
+  const reviewerIds = topReviewers.map((r) => r.reviewerId);
+  const reviewerUsers =
+    reviewerIds.length > 0
+      ? await prisma.user.findMany({
+          where: { id: { in: reviewerIds } },
+          select: { id: true, name: true, image: true },
+        })
+      : [];
+  const reviewerMap = new Map(reviewerUsers.map((u) => [u.id, u]));
 
   // Format response
-  const designStatusMap: Record<string, number> = {}
+  const designStatusMap: Record<string, number> = {};
   for (const row of projectsByDesignStatus) {
-    designStatusMap[row.designStatus] = row._count._all
+    designStatusMap[row.designStatus] = row._count._all;
   }
 
-  const buildStatusMap: Record<string, number> = {}
+  const buildStatusMap: Record<string, number> = {};
   for (const row of projectsByBuildStatus) {
-    buildStatusMap[row.buildStatus] = row._count._all
+    buildStatusMap[row.buildStatus] = row._count._all;
   }
 
-  const tierMap: Record<string, number> = {}
+  const tierMap: Record<string, number> = {};
   for (const row of projectsByTier) {
-    tierMap[row.tier?.toString() ?? "untiered"] = row._count._all
+    tierMap[row.tier?.toString() ?? "untiered"] = row._count._all;
   }
 
-  const categoryMap: Record<string, number> = {}
+  const categoryMap: Record<string, number> = {};
   for (const row of categoryBreakdown) {
-    categoryMap[row.category] = Number(row.count)
+    categoryMap[row.category] = Number(row.count);
   }
 
-  const economyTypeMap: Record<string, { sum: number; count: number }> = {}
+  const economyTypeMap: Record<string, { sum: number; count: number }> = {};
   for (const row of economyByType) {
     economyTypeMap[row.type] = {
       sum: row._sum.amount ?? 0,
       count: row._count._all,
-    }
+    };
   }
 
-  const badgeMap: Record<string, number> = {}
+  const badgeMap: Record<string, number> = {};
   for (const row of badgesByType) {
-    badgeMap[row.badge] = row._count._all
+    badgeMap[row.badge] = row._count._all;
   }
 
-  const decisionMap: Record<string, number> = {}
+  const decisionMap: Record<string, number> = {};
   for (const row of reviewsByDecision) {
-    decisionMap[row.decision] = row._count._all
+    decisionMap[row.decision] = row._count._all;
   }
 
-  const bomStatusMap: Record<string, number> = {}
+  const bomStatusMap: Record<string, number> = {};
   for (const row of bomByStatus) {
-    bomStatusMap[row.status] = row._count._all
+    bomStatusMap[row.status] = row._count._all;
   }
 
-  const balance = balanceStats[0] ?? { avg_balance: 0, median_balance: 0, total_users: BigInt(0) }
-  const qual = qualificationStats[0] ?? { qualified_stasis: BigInt(0), qualified_opensauce: BigInt(0), total_with_bits: BigInt(0) }
+  const balance = balanceStats[0] ?? { avg_balance: 0, median_balance: 0, total_users: BigInt(0) };
+  const qual = qualificationStats[0] ?? {
+    qualified_stasis: BigInt(0),
+    qualified_opensauce: BigInt(0),
+    total_with_bits: BigInt(0),
+  };
 
   const totalDistributed = Object.entries(economyTypeMap)
     .filter(([, v]) => v.sum > 0)
-    .reduce((acc, [, v]) => acc + v.sum, 0)
+    .reduce((acc, [, v]) => acc + v.sum, 0);
   const totalSpent = Math.abs(
     Object.entries(economyTypeMap)
       .filter(([, v]) => v.sum < 0)
-      .reduce((acc, [, v]) => acc + v.sum, 0)
-  )
+      .reduce((acc, [, v]) => acc + v.sum, 0),
+  );
 
   return NextResponse.json({
     projects: {
@@ -440,7 +460,7 @@ export async function GET() {
       pendingBuildReview: buildStatusMap["in_review"] ?? 0,
       byTier: tierMap,
       byTierDetailed: projectsByTierDetailed.map((r) => ({
-        tier: r.tier?.toString() ?? 'untiered',
+        tier: r.tier?.toString() ?? "untiered",
         approved: Number(r.approved),
         pending: Number(r.pending),
       })),
@@ -454,20 +474,19 @@ export async function GET() {
         count: Number(r.count),
       })),
       pronouns: Object.fromEntries(
-        pronounsByCount.map((r) => [r.pronouns ?? 'Not set', Number(r.count)])
+        pronounsByCount.map((r) => [r.pronouns ?? "Not set", Number(r.count)]),
       ),
-      goals: Object.fromEntries(
-        goalByCount.map((r) => [r.goal ?? 'Not set', Number(r.count)])
-      ),
+      goals: Object.fromEntries(goalByCount.map((r) => [r.goal ?? "Not set", Number(r.count)])),
     },
     time: {
       totalHoursClaimed: Math.round((timeAggregates._sum.hoursClaimed ?? 0) * 10) / 10,
       totalHoursApproved: Math.round((timeAggregates._sum.hoursApproved ?? 0) * 10) / 10,
       totalSessions: sessionCount,
       byCategory: categoryMap,
-      bitsPerHour: (timeAggregates._sum.hoursApproved ?? 0) > 0
-        ? Math.round((totalDistributed / (timeAggregates._sum.hoursApproved ?? 1)) * 10) / 10
-        : null,
+      bitsPerHour:
+        (timeAggregates._sum.hoursApproved ?? 0) > 0
+          ? Math.round((totalDistributed / (timeAggregates._sum.hoursApproved ?? 1)) * 10) / 10
+          : null,
     },
     economy: {
       totalDistributed,
@@ -485,20 +504,24 @@ export async function GET() {
       totalActions: Object.values(decisionMap).reduce((a, b) => a + b, 0),
       byDecision: decisionMap,
       topReviewers: topReviewers.map((r) => {
-        const user = reviewerMap.get(r.reviewerId)
+        const user = reviewerMap.get(r.reviewerId);
         return {
           name: user?.name ?? "Unknown",
           image: user?.image ?? null,
           count: Number(r.count),
-        }
+        };
       }),
     },
     bom: {
       totalItems: Object.values(bomStatusMap).reduce((a, b) => a + b, 0),
       totalApprovedCost: Math.round((bomApprovedCost[0]?.total_cost ?? 0) * 100) / 100,
-      costPerHour: (timeAggregates._sum.hoursApproved ?? 0) > 0
-        ? Math.round(((bomApprovedCost[0]?.total_cost ?? 0) / (timeAggregates._sum.hoursApproved ?? 1)) * 100) / 100
-        : null,
+      costPerHour:
+        (timeAggregates._sum.hoursApproved ?? 0) > 0
+          ? Math.round(
+              ((bomApprovedCost[0]?.total_cost ?? 0) / (timeAggregates._sum.hoursApproved ?? 1)) *
+                100,
+            ) / 100
+          : null,
       byStatus: bomStatusMap,
     },
     qualification: {
@@ -536,5 +559,5 @@ export async function GET() {
       avgDaysToBuildReview: Math.round((projectPipeline[0]?.avg_to_build_review ?? 0) * 10) / 10,
       avgDaysTotal: Math.round((projectPipeline[0]?.avg_total ?? 0) * 10) / 10,
     },
-  })
+  });
 }

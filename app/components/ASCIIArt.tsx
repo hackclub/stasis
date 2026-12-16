@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from "react";
 
 type Props = Readonly<{
   art: string;
@@ -8,7 +8,7 @@ type Props = Readonly<{
   verticalOffset?: string;
 }>;
 
-export function ASCIIArt({ art, horizontalPosition, verticalOffset = '0' }: Props) {
+export function ASCIIArt({ art, horizontalPosition, verticalOffset = "0" }: Props) {
   const [mouseX, setMouseX] = useState(0);
   const [mouseY, setMouseY] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -21,15 +21,15 @@ export function ASCIIArt({ art, horizontalPosition, verticalOffset = '0' }: Prop
       setMouseY(e.clientY - rect.top);
     };
 
-    window.addEventListener('mousemove', handleMouseMove);
-    return () => window.removeEventListener('mousemove', handleMouseMove);
+    window.addEventListener("mousemove", handleMouseMove);
+    return () => window.removeEventListener("mousemove", handleMouseMove);
   }, []);
 
   return (
     <div
       ref={containerRef}
       className="absolute max-sm:hidden pointer-events-none select-none -z-1"
-      style={{ left: `${horizontalPosition}%`, top: verticalOffset, transform: 'translateX(-50%)' }}
+      style={{ left: `${horizontalPosition}%`, top: verticalOffset, transform: "translateX(-50%)" }}
       aria-hidden="true"
     >
       <pre className="text-brown-800/12 text-[0.7rem] leading-[1.2] whitespace-pre font-mono text-left">

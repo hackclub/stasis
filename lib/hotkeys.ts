@@ -1,16 +1,13 @@
-'use client';
+"use client";
 
-import { useEffect } from 'react';
-// tinykeys ships types but doesn't expose them via package.json `exports`.
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-expect-error -- types resolved at runtime, see node_modules/tinykeys/dist/tinykeys.d.ts
-import { tinykeys } from 'tinykeys';
+import { useEffect } from "react";
+import { tinykeys } from "tinykeys";
 
 export interface HotkeyBinding {
-  key: string;            // tinykeys-style binding e.g. "$mod+Enter", "Shift+R", "j"
-  description: string;    // for the overlay
-  group?: string;         // overlay grouping label
-  runInInputs?: boolean;  // if true, fires even when an input/textarea is focused
+  key: string; // tinykeys-style binding e.g. "$mod+Enter", "Shift+R", "j"
+  description: string; // for the overlay
+  group?: string; // overlay grouping label
+  runInInputs?: boolean; // if true, fires even when an input/textarea is focused
   handler: () => void;
 }
 
@@ -35,9 +32,7 @@ export function useHotkeys(bindings: HotkeyBinding[], disabled?: boolean): void 
         const target = e.target as HTMLElement | null;
         const inInput =
           !!target &&
-          (target.tagName === 'INPUT' ||
-            target.tagName === 'TEXTAREA' ||
-            target.isContentEditable);
+          (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
         if (inInput && !alwaysRun) return;
         e.preventDefault();
         b.handler();

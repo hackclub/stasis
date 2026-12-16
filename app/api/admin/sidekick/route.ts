@@ -68,10 +68,7 @@ export async function GET() {
           createdAt: a.assignee.createdAt,
           assignedAt: a.assignedAt,
           journalCount: allSessions.length,
-          totalHours: allSessions.reduce(
-            (sum, s) => sum + (s.hoursApproved ?? 0),
-            0
-          ),
+          totalHours: allSessions.reduce((sum, s) => sum + (s.hoursApproved ?? 0), 0),
           projectCount: a.assignee.projects.length,
           lastActiveAt: lastSession?.toISOString() ?? null,
           projects: a.assignee.projects.map((p) => ({
@@ -91,7 +88,7 @@ export async function GET() {
         assigneeCount: assignees.length,
         assignees,
       };
-    })
+    }),
   );
 
   const unassignedUsers = await prisma.user.findMany({

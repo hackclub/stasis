@@ -1,12 +1,12 @@
-import Airtable from 'airtable';
+import Airtable from "airtable";
 
 // Source of truth for flight stipends, replacing the old per-candidate
 // `flightStipendCents` admin override. The "Need Based Stipends" view in the
 // prod base is curated by the team there; the attendance dashboard reads it
 // instead of letting admins type a number into our DB.
-const BASE_ID = 'appRMw1ya4lnaYsGv';
-const TABLE_ID = 'tblrekVLXlHMNWH53';
-const VIEW_ID = 'viwBFr8SRusYLWCxW';
+const BASE_ID = "appRMw1ya4lnaYsGv";
+const TABLE_ID = "tblrekVLXlHMNWH53";
+const VIEW_ID = "viwBFr8SRusYLWCxW";
 
 export interface NeedBasedStipend {
   recordId: string;
@@ -44,12 +44,14 @@ export async function getNeedBasedStipendLookup(): Promise<StipendLookup | null>
   const bySlackId = new Map<string, NeedBasedStipend>();
   const all: NeedBasedStipend[] = [];
   for (const r of records) {
-    const email = normalize(r.get('Email'))?.toLowerCase() ?? null;
-    const slackId = normalize(r.get('Slack ID')) ?? null;
-    const approvedRaw = r.get('Approved amount');
+    const email = normalize(r.get("Email"))?.toLowerCase() ?? null;
+    const slackId = normalize(r.get("Slack ID")) ?? null;
+    const approvedRaw = r.get("Approved amount");
     const approvedAmountCents =
-      typeof approvedRaw === 'number' && isFinite(approvedRaw) ? Math.round(approvedRaw * 100) : null;
-    const status = normalize(r.get('Stasus')) ?? null;
+      typeof approvedRaw === "number" && isFinite(approvedRaw)
+        ? Math.round(approvedRaw * 100)
+        : null;
+    const status = normalize(r.get("Stasus")) ?? null;
     const entry: NeedBasedStipend = { recordId: r.id, email, slackId, approvedAmountCents, status };
     all.push(entry);
     if (email) byEmail.set(email, entry);
@@ -78,7 +80,7 @@ export function findStipend(
 }
 
 function normalize(v: unknown): string | null {
-  if (typeof v !== 'string') return null;
+  if (typeof v !== "string") return null;
   const trimmed = v.trim();
   return trimmed.length > 0 ? trimmed : null;
 }

@@ -38,8 +38,20 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL("https://stasis.hackclub.com"),
   title: "Stasis | High School Hardware Hackathon in Austin, TX",
-  description: "A High School Hardware Hackathon in Austin, TX on May 15-18. Build hardware projects, earn badges, and qualify for up to $300 in funding.",
-  keywords: ["hackathon", "hardware", "high school", "Austin TX", "Hack Club", "electronics", "PCB", "maker", "engineering", "STEM"],
+  description:
+    "A High School Hardware Hackathon in Austin, TX on May 15-18. Build hardware projects, earn badges, and qualify for up to $300 in funding.",
+  keywords: [
+    "hackathon",
+    "hardware",
+    "high school",
+    "Austin TX",
+    "Hack Club",
+    "electronics",
+    "PCB",
+    "maker",
+    "engineering",
+    "STEM",
+  ],
   icons: {
     icon: "/favicon.svg",
   },
@@ -47,7 +59,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "https://stasis.hackclub.com" },
   openGraph: {
     title: "Stasis | High School Hardware Hackathon in Austin, TX",
-    description: "A High School Hardware Hackathon in Austin, TX on May 15-18. Build hardware projects, earn badges, and qualify for up to $300 in funding.",
+    description:
+      "A High School Hardware Hackathon in Austin, TX on May 15-18. Build hardware projects, earn badges, and qualify for up to $300 in funding.",
     siteName: "Stasis",
     type: "website",
     images: [
@@ -62,7 +75,8 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Stasis | High School Hardware Hackathon in Austin, TX",
-    description: "A High School Hardware Hackathon in Austin, TX on May 15-18. Build hardware projects, earn badges, and qualify for up to $300 in funding.",
+    description:
+      "A High School Hardware Hackathon in Austin, TX on May 15-18. Build hardware projects, earn badges, and qualify for up to $300 in funding.",
     images: ["/og-image.jpg"],
   },
 };
@@ -86,11 +100,11 @@ export default function RootLayout({
           {`window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};plausible.init()`}
         </Script>
       </head>
-      <body className={`antialiased ${departureMono.variable} ${spaceGrotesk.variable} ${libreBarcode128.variable} ${libreBarcode39.variable}`}>
+      <body
+        className={`antialiased ${departureMono.variable} ${spaceGrotesk.variable} ${libreBarcode128.variable} ${libreBarcode39.variable}`}
+      >
         <EventJsonLd />
-        <ToastProvider>
-          {children}
-        </ToastProvider>
+        <ToastProvider>{children}</ToastProvider>
         <AsteroidCatWrapper />
       </body>
     </html>

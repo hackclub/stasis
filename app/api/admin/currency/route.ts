@@ -1,11 +1,11 @@
-import { NextRequest, NextResponse } from "next/server"
-import prisma from "@/lib/prisma"
-import { requirePermission } from "@/lib/admin-auth"
-import { Permission } from "@/lib/permissions"
-import { appendLedgerEntry, CurrencyTransactionType } from "@/lib/currency"
-import { SHOP_ITEM_IDS } from "@/lib/shop"
+import { NextRequest, NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import { requirePermission } from "@/lib/admin-auth";
+import { Permission } from "@/lib/permissions";
+import { appendLedgerEntry, CurrencyTransactionType } from "@/lib/currency";
+import { SHOP_ITEM_IDS } from "@/lib/shop";
 
-const VALID_SHOP_ITEM_IDS = Object.values(SHOP_ITEM_IDS) as readonly string[]
+const VALID_SHOP_ITEM_IDS = Object.values(SHOP_ITEM_IDS) as readonly string[];
 
 /**
  * GET /api/admin/currency
@@ -17,21 +17,21 @@ const VALID_SHOP_ITEM_IDS = Object.values(SHOP_ITEM_IDS) as readonly string[]
  *   ?offset=<n>    for pagination
  */
 export async function GET(request: NextRequest) {
-  const authCheck = await requirePermission(Permission.MANAGE_CURRENCY)
-  if (authCheck.error) return authCheck.error
+  const authCheck = await requirePermission(Permission.MANAGE_CURRENCY);
+  if (authCheck.error) return authCheck.error;
 
-  const { searchParams } = new URL(request.url)
-  const limit = Math.min(500, Math.max(1, parseInt(searchParams.get("limit") ?? "100", 10)))
-  const offset = Math.max(0, parseInt(searchParams.get("offset") ?? "0", 10))
-  let userId = searchParams.get("userId") ?? undefined
+  const { searchParams } = new URL(request.url);
+  const limit = Math.min(500, Math.max(1, parseInt(searchParams.get("limit") ?? "100", 10)));
+  const offset = Math.max(0, parseInt(searchParams.get("offset") ?? "0", 10));
+  let userId = searchParams.get("userId") ?? undefined;
 
   // Allow filtering by email — resolve to userId
   if (userId && userId.includes("@")) {
-    const user = await prisma.user.findUnique({ where: { email: userId }, select: { id: true } })
+    const user = await prisma.user.findUnique({ where: { email: userId }, select: { id: true } });
     if (!user) {
-      return NextResponse.json({ entries: [], total: 0, limit, offset })
+      return NextResponse.json({ entries: [], total: 0, limit, offset });
     }
-    userId = user.id
+    userId = user.id;
   }
 
   const [entries, total] = await Promise.all([
@@ -47,9 +47,9 @@ export async function GET(request: NextRequest) {
     prisma.currencyTransaction.count({
       where: userId ? { userId } : undefined,
     }),
-  ])
+  ]);
 
-  return NextResponse.json({ entries, total, limit, offset })
+  return NextResponse.json({ entries, total, limit, offset });
 }
 
 const ALLOWED_TYPES = [
@@ -57,7 +57,7 @@ const ALLOWED_TYPES = [
   CurrencyTransactionType.ADMIN_DEDUCTION,
   CurrencyTransactionType.DESIGN_APPROVED,
   CurrencyTransactionType.SHOP_REFUND,
-] as const
+] as const;
 
 /**
  * POST /api/admin/currency
@@ -75,26 +75,26 @@ const ALLOWED_TYPES = [
  *                 purchases. Must be a known shop item id.
  */
 export async function POST(request: NextRequest) {
-  const authCheck = await requirePermission(Permission.MANAGE_CURRENCY)
-  if (authCheck.error) return authCheck.error
+  const authCheck = await requirePermission(Permission.MANAGE_CURRENCY);
+  if (authCheck.error) return authCheck.error;
 
-  const body = await request.json()
-  const { userId: userIdOrEmail, amount, note, type: typeOverride, shopItemId } = body
+  const body = await request.json();
+  const { userId: userIdOrEmail, amount, note, type: typeOverride, shopItemId } = body;
 
   if (typeof userIdOrEmail !== "string" || !userIdOrEmail) {
-    return NextResponse.json({ error: "userId or email is required" }, { status: 400 })
+    return NextResponse.json({ error: "userId or email is required" }, { status: 400 });
   }
   if (typeof amount !== "number" || !Number.isInteger(amount) || amount === 0) {
-    return NextResponse.json({ error: "amount must be a non-zero integer" }, { status: 400 })
+    return NextResponse.json({ error: "amount must be a non-zero integer" }, { status: 400 });
   }
   if (note !== undefined && typeof note !== "string") {
-    return NextResponse.json({ error: "note must be a string" }, { status: 400 })
+    return NextResponse.json({ error: "note must be a string" }, { status: 400 });
   }
   if (typeOverride !== undefined && !ALLOWED_TYPES.includes(typeOverride)) {
     return NextResponse.json(
       { error: `type must be one of: ${ALLOWED_TYPES.join(", ")}` },
-      { status: 400 }
-    )
+      { status: 400 },
+    );
   }
   if (
     shopItemId !== undefined &&
@@ -102,26 +102,26 @@ export async function POST(request: NextRequest) {
   ) {
     return NextResponse.json(
       { error: `shopItemId must be one of: ${VALID_SHOP_ITEM_IDS.join(", ")}` },
-      { status: 400 }
-    )
+      { status: 400 },
+    );
   }
 
   // Resolve email to user ID if input contains @
   const user = userIdOrEmail.includes("@")
     ? await prisma.user.findUnique({ where: { email: userIdOrEmail }, select: { id: true } })
-    : await prisma.user.findUnique({ where: { id: userIdOrEmail }, select: { id: true } })
+    : await prisma.user.findUnique({ where: { id: userIdOrEmail }, select: { id: true } });
   if (!user) {
-    return NextResponse.json({ error: "User not found" }, { status: 404 })
+    return NextResponse.json({ error: "User not found" }, { status: 404 });
   }
-  const userId = user.id
+  const userId = user.id;
 
   const type =
     typeOverride ??
-    (amount > 0 ? CurrencyTransactionType.ADMIN_GRANT : CurrencyTransactionType.ADMIN_DEDUCTION)
+    (amount > 0 ? CurrencyTransactionType.ADMIN_GRANT : CurrencyTransactionType.ADMIN_DEDUCTION);
 
-  const trimmedNote = typeof note === "string" ? note.trim() : ""
-  const notePrefix = type === CurrencyTransactionType.SHOP_REFUND ? "ADMIN REFUND" : "ADMIN GRANT"
-  const finalNote = trimmedNote ? `${notePrefix}: ${trimmedNote}` : notePrefix
+  const trimmedNote = typeof note === "string" ? note.trim() : "";
+  const notePrefix = type === CurrencyTransactionType.SHOP_REFUND ? "ADMIN REFUND" : "ADMIN GRANT";
+  const finalNote = trimmedNote ? `${notePrefix}: ${trimmedNote}` : notePrefix;
 
   const entry = await prisma.$transaction(async (tx) => {
     return appendLedgerEntry(tx, {
@@ -131,8 +131,8 @@ export async function POST(request: NextRequest) {
       note: finalNote,
       createdBy: authCheck.session.user.id,
       shopItemId,
-    })
-  })
+    });
+  });
 
-  return NextResponse.json(entry, { status: 201 })
+  return NextResponse.json(entry, { status: 201 });
 }

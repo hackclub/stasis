@@ -42,10 +42,7 @@ function checkBasicAuth(request: NextRequest): boolean {
 
   const decoded = atob(encoded);
   const [username, password] = decoded.split(":");
-  return (
-    username === process.env.BASICAUTH_USERNAME &&
-    password === process.env.BASICAUTH_PASSWORD
-  );
+  return username === process.env.BASICAUTH_USERNAME && password === process.env.BASICAUTH_PASSWORD;
 }
 
 function requireAuth(): NextResponse {
@@ -57,7 +54,7 @@ function requireAuth(): NextResponse {
   });
 }
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   // Permanent redirect from the old Purchases tab to the new Shop Orders route.
   if (
     request.nextUrl.pathname === "/admin/purchases" ||
@@ -83,7 +80,9 @@ export function middleware(request: NextRequest) {
 
   // Redirect logged-in users from / to /dashboard immediately (no flash)
   if (request.nextUrl.pathname === "/") {
-    const hasSession = request.cookies.has("better-auth.session_token") || request.cookies.has("__Secure-better-auth.session_token");
+    const hasSession =
+      request.cookies.has("better-auth.session_token") ||
+      request.cookies.has("__Secure-better-auth.session_token");
     if (hasSession) {
       const baseUrl = process.env.BETTER_AUTH_URL;
       if (baseUrl) {
@@ -99,7 +98,9 @@ export function middleware(request: NextRequest) {
   // get the public gallery instead of the dashboard login wall.
   const discoverMatch = request.nextUrl.pathname.match(/^\/dashboard\/discover(\/[^/]+)?\/?$/);
   if (discoverMatch) {
-    const hasSession = request.cookies.has("better-auth.session_token") || request.cookies.has("__Secure-better-auth.session_token");
+    const hasSession =
+      request.cookies.has("better-auth.session_token") ||
+      request.cookies.has("__Secure-better-auth.session_token");
     if (!hasSession) {
       const url = request.nextUrl.clone();
       url.pathname = `/explore${discoverMatch[1] ?? ""}`;
@@ -110,7 +111,7 @@ export function middleware(request: NextRequest) {
   // Rewrite starter-project subpaths (e.g. /starter-projects/hermes/flightpath)
   // to their static index.html so Next.js doesn't 404
   const starterProjectMatch = request.nextUrl.pathname.match(
-    /^\/starter-projects\/(hermes|pathfinder)\/([^.]+?)\/?\s*$/
+    /^\/starter-projects\/(hermes|pathfinder)\/([^.]+?)\/?\s*$/,
   );
   if (starterProjectMatch) {
     const [, project, subpath] = starterProjectMatch;
@@ -123,5 +124,7 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/upload).*)"],
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|api/upload|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|woff2?|ttf|otf|eot|css|js|mjs|map|txt|xml|webmanifest)$).*)",
+  ],
 };

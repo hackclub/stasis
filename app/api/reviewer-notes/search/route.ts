@@ -1,15 +1,15 @@
-import { NextRequest, NextResponse } from "next/server"
-import prisma from "@/lib/prisma"
-import { requirePermission } from "@/lib/admin-auth"
-import { Permission } from "@/lib/permissions"
+import { NextRequest, NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import { requirePermission } from "@/lib/admin-auth";
+import { Permission } from "@/lib/permissions";
 
 export async function GET(request: NextRequest) {
-  const authCheck = await requirePermission(Permission.REVIEW_PROJECTS)
-  if (authCheck.error) return authCheck.error
+  const authCheck = await requirePermission(Permission.REVIEW_PROJECTS);
+  if (authCheck.error) return authCheck.error;
 
-  const q = (request.nextUrl.searchParams.get("q") || "").trim()
+  const q = (request.nextUrl.searchParams.get("q") || "").trim();
   if (q.length < 2) {
-    return NextResponse.json({ users: [] })
+    return NextResponse.json({ users: [] });
   }
 
   const users = await prisma.user.findMany({
@@ -28,10 +28,10 @@ export async function GET(request: NextRequest) {
     select: { id: true, name: true, email: true, image: true, slackId: true },
     take: 20,
     orderBy: [{ name: "asc" }, { email: "asc" }],
-  })
+  });
 
   if (users.length === 0) {
-    return NextResponse.json({ users: [] })
+    return NextResponse.json({ users: [] });
   }
 
   const noteUserIds = new Set(
@@ -43,10 +43,10 @@ export async function GET(request: NextRequest) {
         },
         select: { aboutUserId: true },
       })
-    ).map((n) => n.aboutUserId)
-  )
+    ).map((n) => n.aboutUserId),
+  );
 
   return NextResponse.json({
     users: users.map((u) => ({ ...u, hasNote: noteUserIds.has(u.id) })),
-  })
+  });
 }

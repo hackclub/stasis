@@ -1,34 +1,34 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useCallback } from 'react';
-import Link from 'next/link';
-import { useParams } from 'next/navigation';
-import { getTierById } from '@/lib/tiers';
-import { bomItemTotal } from '@/lib/format';
+import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { getTierById } from "@/lib/tiers";
+import { bomItemTotal } from "@/lib/format";
 
 const TIER_COLORS: Record<number, string> = {
-  1: 'bg-gray-200 text-gray-800',
-  2: 'bg-green-200 text-green-800',
-  3: 'bg-blue-200 text-blue-800',
-  4: 'bg-purple-200 text-purple-800',
-  5: 'bg-orange-200 text-orange-800',
+  1: "bg-gray-200 text-gray-800",
+  2: "bg-green-200 text-green-800",
+  3: "bg-blue-200 text-blue-800",
+  4: "bg-purple-200 text-purple-800",
+  5: "bg-orange-200 text-orange-800",
 };
 
 const RESULT_COLORS: Record<string, string> = {
-  APPROVED: 'bg-green-200 text-green-800',
-  RETURNED: 'bg-orange-200 text-orange-800',
-  REJECTED: 'bg-red-200 text-red-800',
+  APPROVED: "bg-green-200 text-green-800",
+  RETURNED: "bg-orange-200 text-orange-800",
+  REJECTED: "bg-red-200 text-red-800",
 };
 
 const DECISION_COLORS: Record<string, string> = {
-  APPROVED: 'bg-green-200 text-green-800',
-  CHANGE_REQUESTED: 'bg-orange-200 text-orange-800',
-  REJECTED: 'bg-red-200 text-red-800',
-  GRANT_UPDATED: 'bg-yellow-200 text-yellow-800',
+  APPROVED: "bg-green-200 text-green-800",
+  CHANGE_REQUESTED: "bg-orange-200 text-orange-800",
+  REJECTED: "bg-red-200 text-red-800",
+  GRANT_UPDATED: "bg-yellow-200 text-yellow-800",
 };
 
 interface TimelineEntry {
-  type: 'review' | 'action';
+  type: "review" | "action";
   createdAt: string;
   stage: string;
   result: string | null;
@@ -104,15 +104,15 @@ export default function ProjectReviewHistoryPage() {
     try {
       const res = await fetch(`/api/admin/audit-reviews/${projectId}`);
       if (!res.ok) {
-        setError(res.status === 404 ? 'Project not found' : 'Failed to load');
+        setError(res.status === 404 ? "Project not found" : "Failed to load");
         return;
       }
       const data = await res.json();
       setProject(data.project);
       setTimeline(data.timeline);
     } catch (err) {
-      console.error('Failed to fetch project review history:', err);
-      setError('Failed to load');
+      console.error("Failed to fetch project review history:", err);
+      setError("Failed to load");
     } finally {
       setLoading(false);
     }
@@ -133,8 +133,11 @@ export default function ProjectReviewHistoryPage() {
   if (error || !project) {
     return (
       <div className="bg-brown-800 border-2 border-cream-500/20 p-8 text-center">
-        <p className="text-cream-50">{error || 'Project not found'}</p>
-        <Link href="/admin/audit-reviews" className="text-orange-500 text-sm mt-2 inline-block hover:underline">
+        <p className="text-cream-50">{error || "Project not found"}</p>
+        <Link
+          href="/admin/audit-reviews"
+          className="text-orange-500 text-sm mt-2 inline-block hover:underline"
+        >
           Back to Audit Reviews
         </Link>
       </div>
@@ -168,7 +171,7 @@ export default function ProjectReviewHistoryPage() {
             <div className="flex items-center gap-3 flex-wrap mb-2">
               <h2 className="text-cream-50 text-lg font-medium">{project.title}</h2>
               {tierInfo && (
-                <span className={`text-xs px-2 py-0.5 ${TIER_COLORS[tierInfo.id] || ''}`}>
+                <span className={`text-xs px-2 py-0.5 ${TIER_COLORS[tierInfo.id] || ""}`}>
                   {tierInfo.name} ({tierInfo.bits}b)
                 </span>
               )}
@@ -213,9 +216,13 @@ export default function ProjectReviewHistoryPage() {
           <div className="space-y-1 max-h-48 overflow-y-auto">
             {project.workSessions.map((ws) => (
               <div key={ws.id} className="flex items-center gap-3 text-sm">
-                <span className={`text-xs uppercase px-1.5 py-0.5 ${
-                  ws.stage === 'DESIGN' ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800'
-                }`}>
+                <span
+                  className={`text-xs uppercase px-1.5 py-0.5 ${
+                    ws.stage === "DESIGN"
+                      ? "bg-blue-100 text-blue-800"
+                      : "bg-green-100 text-green-800"
+                  }`}
+                >
                   {ws.stage}
                 </span>
                 <span className="text-cream-50 truncate max-w-[200px]">{ws.title}</span>
@@ -226,7 +233,10 @@ export default function ProjectReviewHistoryPage() {
                   )}
                 </span>
                 <span className="text-cream-200 text-xs ml-auto">
-                  {new Date(ws.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                  {new Date(ws.createdAt).toLocaleDateString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                  })}
                 </span>
               </div>
             ))}
@@ -243,13 +253,15 @@ export default function ProjectReviewHistoryPage() {
           <div className="space-y-1">
             {project.bomItems.map((item) => (
               <div key={item.id} className="flex items-center gap-3 text-sm">
-                <span className={`text-xs uppercase px-1.5 py-0.5 ${
-                  item.status === 'approved'
-                    ? 'bg-green-100 text-green-800'
-                    : item.status === 'rejected'
-                      ? 'bg-red-100 text-red-800'
-                      : 'bg-yellow-100 text-yellow-800'
-                }`}>
+                <span
+                  className={`text-xs uppercase px-1.5 py-0.5 ${
+                    item.status === "approved"
+                      ? "bg-green-100 text-green-800"
+                      : item.status === "rejected"
+                        ? "bg-red-100 text-red-800"
+                        : "bg-yellow-100 text-yellow-800"
+                  }`}
+                >
                   {item.status}
                 </span>
                 <span className="text-cream-50">{item.name}</span>
@@ -277,7 +289,7 @@ export default function ProjectReviewHistoryPage() {
             <div
               key={idx}
               className={`bg-brown-800 border-2 border-cream-500/20 p-4 ${
-                entry.invalidated ? 'opacity-50' : ''
+                entry.invalidated ? "opacity-50" : ""
               }`}
             >
               {/* Header */}
@@ -286,39 +298,51 @@ export default function ProjectReviewHistoryPage() {
                   <img src={entry.reviewer.image} alt="" className="w-6 h-6 rounded-full" />
                 )}
                 <span className="text-cream-50 text-sm font-medium">
-                  {entry.reviewer?.name || 'Unknown'}
+                  {entry.reviewer?.name || "Unknown"}
                 </span>
-                {entry.type === 'review' && entry.result && (
-                  <span className={`text-xs uppercase px-2 py-0.5 ${RESULT_COLORS[entry.result] || ''}`}>
+                {entry.type === "review" && entry.result && (
+                  <span
+                    className={`text-xs uppercase px-2 py-0.5 ${RESULT_COLORS[entry.result] || ""}`}
+                  >
                     {entry.result}
                   </span>
                 )}
-                {entry.type === 'action' && entry.decision && (
-                  <span className={`text-xs uppercase px-2 py-0.5 ${DECISION_COLORS[entry.decision] || ''}`}>
-                    {entry.decision.replace('_', ' ')}
+                {entry.type === "action" && entry.decision && (
+                  <span
+                    className={`text-xs uppercase px-2 py-0.5 ${DECISION_COLORS[entry.decision] || ""}`}
+                  >
+                    {entry.decision.replace("_", " ")}
                   </span>
                 )}
-                <span className={`text-xs uppercase px-2 py-0.5 ${
-                  entry.stage === 'DESIGN' ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800'
-                }`}>
+                <span
+                  className={`text-xs uppercase px-2 py-0.5 ${
+                    entry.stage === "DESIGN"
+                      ? "bg-blue-100 text-blue-800"
+                      : "bg-green-100 text-green-800"
+                  }`}
+                >
                   {entry.stage}
                 </span>
                 <span className="text-xs uppercase px-2 py-0.5 bg-brown-900 text-cream-200">
-                  {entry.type === 'review' ? 'Submission Review' : 'Legacy Action'}
+                  {entry.type === "review" ? "Submission Review" : "Legacy Action"}
                 </span>
                 {entry.isAdminReview && (
-                  <span className="text-xs uppercase px-2 py-0.5 bg-purple-100 text-purple-800">Admin</span>
+                  <span className="text-xs uppercase px-2 py-0.5 bg-purple-100 text-purple-800">
+                    Admin
+                  </span>
                 )}
                 {entry.invalidated && (
-                  <span className="text-xs uppercase px-2 py-0.5 bg-red-100 text-red-800">Invalidated</span>
+                  <span className="text-xs uppercase px-2 py-0.5 bg-red-100 text-red-800">
+                    Invalidated
+                  </span>
                 )}
                 <span className="text-cream-50 text-xs ml-auto">
-                  {new Date(entry.createdAt).toLocaleString('en-US', {
-                    month: 'short',
-                    day: 'numeric',
-                    year: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit',
+                  {new Date(entry.createdAt).toLocaleString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
                   })}
                 </span>
               </div>
@@ -347,7 +371,9 @@ export default function ProjectReviewHistoryPage() {
               {entry.submissionNotes && (
                 <div className="mb-2">
                   <span className="text-cream-200 text-xs uppercase">Submission notes: </span>
-                  <span className="text-cream-200 text-sm whitespace-pre-wrap">{entry.submissionNotes}</span>
+                  <span className="text-cream-200 text-sm whitespace-pre-wrap">
+                    {entry.submissionNotes}
+                  </span>
                 </div>
               )}
 
@@ -355,12 +381,17 @@ export default function ProjectReviewHistoryPage() {
               {entry.frozenReviewerNote && (
                 <div className="mb-2">
                   <span className="text-cream-200 text-xs uppercase">Reviewer note snapshot: </span>
-                  <span className="text-cream-200 text-sm whitespace-pre-wrap">{entry.frozenReviewerNote}</span>
+                  <span className="text-cream-200 text-sm whitespace-pre-wrap">
+                    {entry.frozenReviewerNote}
+                  </span>
                 </div>
               )}
 
               {/* Frozen snapshots */}
-              {(entry.frozenWorkUnits !== null || entry.frozenTier !== null || entry.frozenFundingAmount !== null || entry.frozenEntryCount !== null) && (
+              {(entry.frozenWorkUnits !== null ||
+                entry.frozenTier !== null ||
+                entry.frozenFundingAmount !== null ||
+                entry.frozenEntryCount !== null) && (
                 <div className="flex gap-2 flex-wrap mb-2">
                   {entry.frozenWorkUnits !== null && (
                     <span className="text-xs px-2 py-0.5 bg-brown-900 text-cream-200">
@@ -386,7 +417,10 @@ export default function ProjectReviewHistoryPage() {
               )}
 
               {/* Overrides */}
-              {(entry.tierOverride !== null || entry.grantOverride !== null || entry.workUnitsOverride !== null || entry.categoryOverride) && (
+              {(entry.tierOverride !== null ||
+                entry.grantOverride !== null ||
+                entry.workUnitsOverride !== null ||
+                entry.categoryOverride) && (
                 <div className="flex gap-2 flex-wrap mb-2">
                   {entry.tierOverride !== null && (
                     <span className="text-xs px-2 py-0.5 bg-yellow-100 text-yellow-800">
@@ -415,18 +449,25 @@ export default function ProjectReviewHistoryPage() {
               {(entry.preReviewed || entry.paidAt) && (
                 <div className="flex gap-2 flex-wrap mb-2">
                   {entry.preReviewed && (
-                    <span className="text-xs px-2 py-0.5 bg-blue-100 text-blue-800">Pre-reviewed</span>
+                    <span className="text-xs px-2 py-0.5 bg-blue-100 text-blue-800">
+                      Pre-reviewed
+                    </span>
                   )}
                   {entry.paidAt && (
                     <span className="text-xs px-2 py-0.5 bg-green-100 text-green-800">
-                      Paid {new Date(entry.paidAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                      Paid{" "}
+                      {new Date(entry.paidAt).toLocaleDateString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      })}
                     </span>
                   )}
                 </div>
               )}
 
               {/* Legacy action specifics */}
-              {entry.type === 'action' && (entry.grantAmount !== null || entry.tier !== null) && (
+              {entry.type === "action" && (entry.grantAmount !== null || entry.tier !== null) && (
                 <div className="flex gap-2 flex-wrap">
                   {entry.grantAmount !== null && (
                     <span className="text-xs px-2 py-0.5 bg-brown-900 text-cream-200">

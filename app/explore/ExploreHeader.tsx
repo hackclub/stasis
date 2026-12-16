@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useSession, signIn } from '@/lib/auth-client';
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useSession, signIn } from "@/lib/auth-client";
 
 export function ExploreHeader() {
   const { data: session, isPending } = useSession();
@@ -21,26 +21,27 @@ export function ExploreHeader() {
           Explore
         </Link>
       </div>
-      {!isPending && (session ? (
-        <Link
-          href="/dashboard"
-          className="bg-orange-500 hover:bg-orange-400 px-4 py-1.5 text-sm uppercase tracking-wider text-white font-medium transition-colors"
-        >
-          Dashboard
-        </Link>
-      ) : (
-        <button
-          onClick={() =>
-            signIn.oauth2({
-              providerId: "hca",
-              callbackURL: pathname,
-            })
-          }
-          className="bg-orange-500 hover:bg-orange-400 px-4 py-1.5 text-sm uppercase tracking-wider text-white font-medium transition-colors cursor-pointer"
-        >
-          Sign In
-        </button>
-      ))}
+      {!isPending &&
+        (session ? (
+          <Link
+            href="/dashboard"
+            className="bg-orange-500 hover:bg-orange-400 px-4 py-1.5 text-sm uppercase tracking-wider text-white font-medium transition-colors"
+          >
+            Dashboard
+          </Link>
+        ) : (
+          <button
+            onClick={() =>
+              signIn.social({
+                provider: "hca",
+                callbackURL: pathname,
+              })
+            }
+            className="bg-orange-500 hover:bg-orange-400 px-4 py-1.5 text-sm uppercase tracking-wider text-white font-medium transition-colors cursor-pointer"
+          >
+            Sign In
+          </button>
+        ))}
     </div>
   );
 }

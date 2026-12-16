@@ -1,36 +1,36 @@
-import prisma from "@/lib/prisma"
-import { Prisma } from "@/app/generated/prisma/client"
-import { AuditAction } from "@/app/generated/prisma/enums"
-import { headers } from "next/headers"
+import prisma from "@/lib/prisma";
+import { Prisma } from "@/app/generated/prisma/client";
+import { AuditAction } from "@/app/generated/prisma/enums";
+import { headers } from "next/headers";
 
 interface AuditLogParams {
-  action: AuditAction
-  actorId?: string | null
-  actorEmail?: string | null
-  targetType?: string
-  targetId?: string
-  metadata?: Prisma.InputJsonValue
+  action: AuditAction;
+  actorId?: string | null;
+  actorEmail?: string | null;
+  targetType?: string;
+  targetId?: string;
+  metadata?: Prisma.InputJsonValue;
 }
 
 export async function extractRequestInfo(): Promise<{
-  ip: string | null
-  userAgent: string | null
+  ip: string | null;
+  userAgent: string | null;
 }> {
-  const headersList = await headers()
+  const headersList = await headers();
 
   const ip =
     headersList.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     headersList.get("x-real-ip") ||
     headersList.get("cf-connecting-ip") ||
-    null
+    null;
 
-  const userAgent = headersList.get("user-agent") || null
+  const userAgent = headersList.get("user-agent") || null;
 
-  return { ip, userAgent }
+  return { ip, userAgent };
 }
 
 export async function logAudit(params: AuditLogParams): Promise<void> {
-  const { ip, userAgent } = await extractRequestInfo()
+  const { ip, userAgent } = await extractRequestInfo();
 
   try {
     await prisma.auditLog.create({
@@ -44,9 +44,9 @@ export async function logAudit(params: AuditLogParams): Promise<void> {
         targetId: params.targetId ?? null,
         metadata: params.metadata ?? undefined,
       },
-    })
+    });
   } catch (error) {
-    console.error("[AUDIT] Failed to log audit event:", error, params)
+    console.error("[AUDIT] Failed to log audit event:", error, params);
   }
 }
 
@@ -56,7 +56,7 @@ export async function logAdminAction(
   adminEmail: string | null | undefined,
   targetType?: string,
   targetId?: string,
-  metadata?: Record<string, unknown>
+  metadata?: Record<string, unknown>,
 ): Promise<void> {
   await logAudit({
     action,
@@ -65,8 +65,8 @@ export async function logAdminAction(
     targetType,
     targetId,
     metadata: metadata as Prisma.InputJsonValue,
-  })
+  });
 }
 
 // Re-export AuditAction for convenience
-export { AuditAction }
+export { AuditAction };

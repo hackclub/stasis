@@ -1,9 +1,9 @@
-import { NextResponse } from "next/server"
-import { requirePermission } from "@/lib/admin-auth"
-import { logAudit, AuditAction } from "@/lib/audit"
-import { checkInventoryLookupRateLimit } from "@/lib/inventory/lookup-rate-limit"
-import { Permission } from "@/lib/permissions"
-import prisma from "@/lib/prisma"
+import { NextResponse } from "next/server";
+import { requirePermission } from "@/lib/admin-auth";
+import { logAudit, AuditAction } from "@/lib/audit";
+import { checkInventoryLookupRateLimit } from "@/lib/inventory/lookup-rate-limit";
+import { Permission } from "@/lib/permissions";
+import prisma from "@/lib/prisma";
 
 function normalizeIdentifier(value: string) {
   return decodeURIComponent(value)
@@ -11,27 +11,27 @@ function normalizeIdentifier(value: string) {
     .replace(/^<@/, "")
     .replace(/\|.*>$/, "")
     .replace(/>$/, "")
-    .replace(/^@/, "")
+    .replace(/^@/, "");
 }
 
 export async function GET(
   _request: Request,
-  { params }: { params: Promise<{ slackUserId: string }> }
+  { params }: { params: Promise<{ slackUserId: string }> },
 ) {
-  const authCheck = await requirePermission(Permission.INVENTORY_FULFILL)
-  if ("error" in authCheck) return authCheck.error
+  const authCheck = await requirePermission(Permission.INVENTORY_FULFILL);
+  if ("error" in authCheck) return authCheck.error;
 
-  const rateLimit = checkInventoryLookupRateLimit(authCheck.session.user.id)
+  const rateLimit = checkInventoryLookupRateLimit(authCheck.session.user.id);
   if (!rateLimit.ok) {
     return NextResponse.json(
       { error: "Too many lookup requests" },
-      { status: 429, headers: { "Retry-After": String(rateLimit.retryAfterSeconds) } }
-    )
+      { status: 429, headers: { "Retry-After": String(rateLimit.retryAfterSeconds) } },
+    );
   }
 
-  const { slackUserId } = await params
-  const rawIdentifier = decodeURIComponent(slackUserId).trim()
-  const identifier = normalizeIdentifier(slackUserId)
+  const { slackUserId } = await params;
+  const rawIdentifier = decodeURIComponent(slackUserId).trim();
+  const identifier = normalizeIdentifier(slackUserId);
 
   const userSelect = {
     id: true,
@@ -48,7 +48,7 @@ export async function GET(
         name: true,
       },
     },
-  } as const
+  } as const;
 
   let user = await prisma.user.findFirst({
     where: {
@@ -64,10 +64,10 @@ export async function GET(
       ],
     },
     select: userSelect,
-  })
+  });
 
   if (!user && identifier.length >= 3) {
-    const terms = identifier.split(/\s+/).filter(Boolean).slice(0, 4)
+    const terms = identifier.split(/\s+/).filter(Boolean).slice(0, 4);
     const matches = await prisma.user.findMany({
       where: {
         AND: terms.map((term) => ({
@@ -80,15 +80,12 @@ export async function GET(
       },
       select: userSelect,
       take: 2,
-    })
-    if (matches.length === 1) user = matches[0]
+    });
+    if (matches.length === 1) user = matches[0];
   }
 
   if (!user) {
-    return NextResponse.json(
-      { error: "User not found" },
-      { status: 404 }
-    )
+    return NextResponse.json({ error: "User not found" }, { status: 404 });
   }
 
   await logAudit({
@@ -98,7 +95,7 @@ export async function GET(
     targetType: "User",
     targetId: user.id,
     metadata: { query: rawIdentifier },
-  })
+  });
 
   if (!user.teamId) {
     return NextResponse.json({
@@ -114,7 +111,7 @@ export async function GET(
       team: null,
       activeOrder: null,
       activeRentals: [],
-    })
+    });
   }
 
   const [activeOrder, activeRentals] = await Promise.all([
@@ -143,7 +140,7 @@ export async function GET(
         },
       },
     }),
-  ])
+  ]);
 
   return NextResponse.json({
     user: {
@@ -158,5 +155,5 @@ export async function GET(
     team: user.team,
     activeOrder,
     activeRentals,
-  })
+  });
 }

@@ -14,10 +14,7 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export async function GET(
-  _request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const authCheck = await requirePermission(Permission.MANAGE_CURRENCY);
   if (authCheck.error) return authCheck.error;
 
@@ -134,10 +131,7 @@ export async function GET(
  *         first_name?, last_name? }, phone?: string }
  * Address fields merge onto the existing snapshot; null or "" clears a field.
  */
-export async function PATCH(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const authCheck = await requirePermission(Permission.MANAGE_CURRENCY);
   if (authCheck.error) return authCheck.error;
 
@@ -150,7 +144,7 @@ export async function PATCH(
   if (!body || (body.address === undefined && body.phone === undefined)) {
     return NextResponse.json(
       { error: "Provide address and/or phone to edit", code: "INVALID_INPUT" },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
@@ -159,7 +153,7 @@ export async function PATCH(
     if (typeof body.address !== "object" || body.address === null || Array.isArray(body.address)) {
       return NextResponse.json(
         { error: "address must be an object", code: "INVALID_INPUT" },
-        { status: 400 }
+        { status: 400 },
       );
     }
     address = {};
@@ -170,13 +164,13 @@ export async function PATCH(
             error: `Unknown address field "${key}". Allowed: ${EDITABLE_ADDRESS_FIELDS.join(", ")}`,
             code: "INVALID_INPUT",
           },
-          { status: 400 }
+          { status: 400 },
         );
       }
       if (value !== null && typeof value !== "string") {
         return NextResponse.json(
           { error: `address.${key} must be a string or null`, code: "INVALID_INPUT" },
-          { status: 400 }
+          { status: 400 },
         );
       }
       address[key as EditableAddressField] = value;
@@ -186,7 +180,7 @@ export async function PATCH(
   if (body.phone !== undefined && typeof body.phone !== "string") {
     return NextResponse.json(
       { error: "phone must be a string", code: "INVALID_INPUT" },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
@@ -210,8 +204,7 @@ export async function PATCH(
     });
   } catch (err) {
     if (err instanceof ShopOrderError) {
-      const status =
-        err.code === "NOT_FOUND" ? 404 : err.code === "INVALID_STATE" ? 409 : 400;
+      const status = err.code === "NOT_FOUND" ? 404 : err.code === "INVALID_STATE" ? 409 : 400;
       return NextResponse.json({ error: err.message, code: err.code }, { status });
     }
     console.error("[shop-orders/edit-shipping]", err);

@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { useState, MouseEvent } from 'react';
-import { useToast } from '@/app/components/Toast';
+import { useState, MouseEvent } from "react";
+import { useToast } from "@/app/components/Toast";
 
 interface CopyInlineProps {
   value: string;
@@ -16,8 +16,8 @@ interface CopyInlineProps {
  */
 export default function CopyInline({
   value,
-  toastLabel = 'Value',
-  className = '',
+  toastLabel = "Value",
+  className = "",
   children,
 }: Readonly<CopyInlineProps>) {
   const [flashing, setFlashing] = useState(false);
@@ -33,9 +33,9 @@ export default function CopyInline({
         setFlashing(true);
         setTimeout(() => setFlashing(false), 400);
       });
-      showToast(`${toastLabel} copied`, { variant: 'success', durationMs: 1500 });
+      showToast(`${toastLabel} copied`, { variant: "success", durationMs: 1500 });
     } catch {
-      showToast('Copy failed', { variant: 'error' });
+      showToast("Copy failed", { variant: "error" });
     }
   }
 
@@ -44,7 +44,7 @@ export default function CopyInline({
       type="button"
       onClick={handleClick}
       title={`Copy ${toastLabel.toLowerCase()}`}
-      className={`cursor-pointer transition-colors ${flashing ? 'bg-orange-500/25' : 'hover:bg-cream-300'} ${className}`}
+      className={`cursor-pointer transition-colors ${flashing ? "bg-orange-500/25" : "hover:bg-cream-300"} ${className}`}
     >
       {children}
     </button>

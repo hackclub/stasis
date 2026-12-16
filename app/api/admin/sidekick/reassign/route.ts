@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
     if (!result) {
       return NextResponse.json(
         { error: "No sidekicks available for reassignment" },
-        { status: 400 }
+        { status: 400 },
       );
     }
     return NextResponse.json({ success: true, assignment: result });
@@ -40,6 +40,6 @@ export async function POST(request: NextRequest) {
 
   return NextResponse.json(
     { error: "Must provide assigneeId, sidekickId, or assignAllUnassigned" },
-    { status: 400 }
+    { status: 400 },
   );
 }

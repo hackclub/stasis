@@ -2,15 +2,9 @@ import { NextResponse } from "next/server";
 import { requirePermission } from "@/lib/admin-auth";
 import { Permission } from "@/lib/permissions";
 import prisma from "@/lib/prisma";
-import {
-  computeAiReadmeVerdict,
-  type AiReadmeVerdict,
-} from "@/lib/ai-readme-check";
+import { computeAiReadmeVerdict, type AiReadmeVerdict } from "@/lib/ai-readme-check";
 
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const authCheck = await requirePermission(Permission.REVIEW_PROJECTS);
     if ("error" in authCheck) return authCheck.error;
@@ -44,7 +38,7 @@ export async function GET(
       if (submission.project.deletedAt) {
         return NextResponse.json(
           { error: "Project not found - it may have been deleted" },
-          { status: 404 }
+          { status: 404 },
         );
       }
       submissionId = submission.id;
@@ -64,7 +58,7 @@ export async function GET(
       if (!project || project.deletedAt) {
         return NextResponse.json(
           { error: "Project not found - it may have been deleted" },
-          { status: 404 }
+          { status: 404 },
         );
       }
       githubRepo = project.githubRepo;
@@ -105,7 +99,7 @@ export async function GET(
     if (!submissionId) {
       return NextResponse.json(
         { error: "No submission exists for this project yet" },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -177,7 +171,7 @@ export async function GET(
         error: "Failed to run AI README audit",
         detail: String(err).slice(0, 500),
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

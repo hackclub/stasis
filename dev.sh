@@ -62,13 +62,13 @@ echo "✅ PostgreSQL is ready!"
 
 # Generate Prisma client and run migrations
 echo "📦 Generating Prisma client..."
-yarn prisma generate || { echo "Prisma client generation failed"; exit 1; }
+bunx prisma generate || { echo "Prisma client generation failed"; exit 1; }
 
 echo "🔄 Running Prisma migrations..."
-yarn prisma migrate deploy || { echo "Prisma migrate failed"; exit 1; }
+bunx prisma migrate deploy || { echo "Prisma migrate failed"; exit 1; }
 
 echo "✅ Prisma setup complete!"
 echo "🚀 Starting Next.js development server..."
 
 # Run the Next.js development server
-yarn dev
+bun dev

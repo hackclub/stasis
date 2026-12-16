@@ -1,17 +1,17 @@
-import { NextRequest, NextResponse } from "next/server"
-import prisma from "@/lib/prisma"
-import { requireBearerAuth } from "@/lib/integration-auth"
+import { NextRequest, NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import { requireBearerAuth } from "@/lib/integration-auth";
 
 export async function GET(request: NextRequest) {
-  const authError = requireBearerAuth(request, "PUBLIC_API_KEY")
-  if (authError) return authError
+  const authError = requireBearerAuth(request, "PUBLIC_API_KEY");
+  if (authError) return authError;
 
-  const githubUrl = request.nextUrl.searchParams.get("github_url")
+  const githubUrl = request.nextUrl.searchParams.get("github_url");
   if (!githubUrl) {
     return NextResponse.json(
       { error: "Missing required query parameter: github_url" },
-      { status: 400 }
-    )
+      { status: 400 },
+    );
   }
 
   const project = await prisma.project.findFirst({
@@ -42,10 +42,10 @@ export async function GET(request: NextRequest) {
         },
       },
     },
-  })
+  });
 
   if (!project) {
-    return NextResponse.json({ error: "Project not found" }, { status: 404 })
+    return NextResponse.json({ error: "Project not found" }, { status: 404 });
   }
 
   return NextResponse.json({
@@ -63,5 +63,5 @@ export async function GET(request: NextRequest) {
       name: project.user.slackDisplayName || project.user.name,
       image: project.user.image,
     },
-  })
+  });
 }

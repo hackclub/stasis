@@ -1,4 +1,4 @@
-import Airtable from 'airtable';
+import Airtable from "airtable";
 
 /**
  * Certificate verification lookups.
@@ -10,9 +10,9 @@ import Airtable from 'airtable';
  * thing is pulled and cached instead of querying per code.
  */
 
-const CERTIFICATES_TABLE = 'Certificates & Emails';
-const CODE_FIELD = 'certificate_id';
-const PDF_FIELD = 'certificate_pdf';
+const CERTIFICATES_TABLE = "Certificates & Emails";
+const CODE_FIELD = "certificate_id";
+const PDF_FIELD = "certificate_pdf";
 // Airtable's attachment URLs are signed and expire in a couple of hours, so
 // they are never handed to the browser; they are re-read per download and the
 // bytes are streamed. That also keeps the cache TTL well inside their lifetime.
@@ -34,7 +34,7 @@ let cache: Cache | null = null;
 
 /** Codes are printed in caps and typed back in by hand — accept any casing or stray separators. */
 export function normalizeCode(input: string): string {
-  return input.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return input.toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
 function getBase() {
@@ -59,21 +59,22 @@ async function loadCertificates(): Promise<Map<string, IssuedCertificate>> {
 
   const byCode = new Map<string, IssuedCertificate>();
   const records = await base(CERTIFICATES_TABLE)
-    .select({ fields: [CODE_FIELD, 'first_name', 'last_name', PDF_FIELD] })
+    .select({ fields: [CODE_FIELD, "first_name", "last_name", PDF_FIELD] })
     .all();
 
   for (const record of records) {
     const raw = record.get(CODE_FIELD);
-    if (typeof raw !== 'string' || !raw.trim()) continue;
+    if (typeof raw !== "string" || !raw.trim()) continue;
     const code = normalizeCode(raw);
-    const first = (record.get('first_name') as string | undefined)?.trim() ?? '';
-    const last = (record.get('last_name') as string | undefined)?.trim() ?? '';
-    const name = [first, last].filter(Boolean).join(' ');
+    const first = (record.get("first_name") as string | undefined)?.trim() ?? "";
+    const last = (record.get("last_name") as string | undefined)?.trim() ?? "";
+    const name = [first, last].filter(Boolean).join(" ");
     if (!name) continue;
     const attachments = record.get(PDF_FIELD);
-    const pdfUrl = Array.isArray(attachments) && attachments.length > 0
-      ? (attachments[0] as { url?: string }).url ?? null
-      : null;
+    const pdfUrl =
+      Array.isArray(attachments) && attachments.length > 0
+        ? ((attachments[0] as { url?: string }).url ?? null)
+        : null;
 
     byCode.set(code, {
       code,

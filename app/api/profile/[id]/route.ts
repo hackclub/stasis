@@ -1,13 +1,10 @@
-import { NextRequest, NextResponse } from "next/server"
-import prisma from "@/lib/prisma"
-import { getPendingBits } from "@/lib/currency"
+import { NextRequest, NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import { getPendingBits } from "@/lib/currency";
 
-export async function GET(
-  _request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   // Profiles are public — viewable without an account.
-  const { id } = await params
+  const { id } = await params;
 
   const user = await prisma.user.findUnique({
     where: { id },
@@ -19,10 +16,10 @@ export async function GET(
       bio: true,
       createdAt: true,
     },
-  })
+  });
 
   if (!user) {
-    return NextResponse.json({ error: "User not found" }, { status: 404 })
+    return NextResponse.json({ error: "User not found" }, { status: 404 });
   }
 
   const badges = await prisma.projectBadge.findMany({
@@ -34,13 +31,13 @@ export async function GET(
       badge: true,
       grantedAt: true,
     },
-  })
+  });
 
   const bitsResult = await prisma.currencyTransaction.aggregate({
     where: { userId: id },
     _sum: { amount: true },
-  })
-  const pendingBitsAmount = await getPendingBits(prisma, id)
+  });
+  const pendingBitsAmount = await getPendingBits(prisma, id);
 
   // Aggregate work sessions by date for activity heatmap, with a
   // per-project breakdown so the UI can show what was worked on each day.
@@ -54,26 +51,26 @@ export async function GET(
       projectId: true,
       project: { select: { title: true } },
     },
-  })
+  });
 
-  type ProjectBreakdown = { projectId: string; title: string; hours: number; sessions: number }
-  type DayAgg = { hours: number; sessions: number; projects: Map<string, ProjectBreakdown> }
-  const activityMap = new Map<string, DayAgg>()
+  type ProjectBreakdown = { projectId: string; title: string; hours: number; sessions: number };
+  type DayAgg = { hours: number; sessions: number; projects: Map<string, ProjectBreakdown> };
+  const activityMap = new Map<string, DayAgg>();
   for (const ws of workSessions) {
-    const dateStr = ws.createdAt.toISOString().slice(0, 10)
-    const existing = activityMap.get(dateStr) || { hours: 0, sessions: 0, projects: new Map() }
-    existing.hours += ws.hoursClaimed
-    existing.sessions += 1
+    const dateStr = ws.createdAt.toISOString().slice(0, 10);
+    const existing = activityMap.get(dateStr) || { hours: 0, sessions: 0, projects: new Map() };
+    existing.hours += ws.hoursClaimed;
+    existing.sessions += 1;
     const proj = existing.projects.get(ws.projectId) || {
       projectId: ws.projectId,
       title: ws.project.title,
       hours: 0,
       sessions: 0,
-    }
-    proj.hours += ws.hoursClaimed
-    proj.sessions += 1
-    existing.projects.set(ws.projectId, proj)
-    activityMap.set(dateStr, existing)
+    };
+    proj.hours += ws.hoursClaimed;
+    proj.sessions += 1;
+    existing.projects.set(ws.projectId, proj);
+    activityMap.set(dateStr, existing);
   }
   const activity = Array.from(activityMap.entries()).map(([date, data]) => ({
     date,
@@ -82,7 +79,7 @@ export async function GET(
     projects: Array.from(data.projects.values())
       .map((p) => ({ ...p, hours: Math.round(p.hours * 100) / 100 }))
       .sort((a, b) => b.hours - a.hours),
-  }))
+  }));
 
   const projects = await prisma.project.findMany({
     where: {
@@ -101,7 +98,7 @@ export async function GET(
       createdAt: true,
     },
     orderBy: { createdAt: "desc" },
-  })
+  });
 
   const { slackDisplayName, ...userRest } = user;
   const displayUser = { ...userRest, name: slackDisplayName || user.name };
@@ -113,5 +110,5 @@ export async function GET(
     badges,
     projects,
     activity,
-  })
+  });
 }

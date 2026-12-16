@@ -1,13 +1,19 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from "react";
 
 interface LedgerEntry {
   id: string;
   userId: string;
   projectId: string | null;
   amount: number;
-  type: 'PROJECT_APPROVED' | 'DESIGN_APPROVED' | 'ADMIN_GRANT' | 'ADMIN_DEDUCTION' | 'SHOP_PURCHASE' | 'SHOP_REFUND';
+  type:
+    | "PROJECT_APPROVED"
+    | "DESIGN_APPROVED"
+    | "ADMIN_GRANT"
+    | "ADMIN_DEDUCTION"
+    | "SHOP_PURCHASE"
+    | "SHOP_REFUND";
   note: string | null;
   balanceBefore: number;
   balanceAfter: number;
@@ -16,27 +22,27 @@ interface LedgerEntry {
   user: { id: string; name: string | null; email: string };
 }
 
-const TYPE_LABELS: Record<LedgerEntry['type'], string> = {
-  PROJECT_APPROVED: 'Project Approved',
-  DESIGN_APPROVED: 'Design Approved (Pending)',
-  ADMIN_GRANT: 'Admin Grant',
-  ADMIN_DEDUCTION: 'Admin Deduction',
-  SHOP_PURCHASE: 'Shop Purchase',
-  SHOP_REFUND: 'Shop Refund',
+const TYPE_LABELS: Record<LedgerEntry["type"], string> = {
+  PROJECT_APPROVED: "Project Approved",
+  DESIGN_APPROVED: "Design Approved (Pending)",
+  ADMIN_GRANT: "Admin Grant",
+  ADMIN_DEDUCTION: "Admin Deduction",
+  SHOP_PURCHASE: "Shop Purchase",
+  SHOP_REFUND: "Shop Refund",
 };
 
 export default function BitsLedgerPage() {
   const [entries, setEntries] = useState<LedgerEntry[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [filterUserId, setFilterUserId] = useState('');
+  const [filterUserId, setFilterUserId] = useState("");
   const [offset, setOffset] = useState(0);
   const LIMIT = 50;
 
   // Manual adjustment form
-  const [adjustUserId, setAdjustUserId] = useState('');
-  const [adjustAmount, setAdjustAmount] = useState('');
-  const [adjustNote, setAdjustNote] = useState('');
+  const [adjustUserId, setAdjustUserId] = useState("");
+  const [adjustAmount, setAdjustAmount] = useState("");
+  const [adjustNote, setAdjustNote] = useState("");
   const [adjustPending, setAdjustPending] = useState(false);
   const [adjusting, setAdjusting] = useState(false);
   const [adjustError, setAdjustError] = useState<string | null>(null);
@@ -56,7 +62,7 @@ export default function BitsLedgerPage() {
         limit: String(LIMIT),
         offset: String(offset),
       });
-      if (filterUserId.trim()) params.set('userId', filterUserId.trim());
+      if (filterUserId.trim()) params.set("userId", filterUserId.trim());
 
       const res = await fetch(`/api/admin/currency?${params}`);
       if (res.ok) {
@@ -64,10 +70,10 @@ export default function BitsLedgerPage() {
         setEntries(data.entries);
         setTotal(data.total);
       } else {
-        setFetchError('Failed to load ledger entries.');
+        setFetchError("Failed to load ledger entries.");
       }
     } catch {
-      setFetchError('Network error — could not load ledger entries.');
+      setFetchError("Network error — could not load ledger entries.");
     } finally {
       setLoading(false);
     }
@@ -89,7 +95,7 @@ export default function BitsLedgerPage() {
     const ctrl = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const params = new URLSearchParams({ userId: trimmed, limit: '1', offset: '0' });
+        const params = new URLSearchParams({ userId: trimmed, limit: "1", offset: "0" });
         const res = await fetch(`/api/admin/currency?${params}`, { signal: ctrl.signal });
         if (!res.ok) {
           setCurrentBalance(null);
@@ -108,7 +114,7 @@ export default function BitsLedgerPage() {
           }
         }
       } catch (e) {
-        if ((e as Error).name !== 'AbortError') setCurrentBalance(null);
+        if ((e as Error).name !== "AbortError") setCurrentBalance(null);
       } finally {
         setBalanceLoading(false);
       }
@@ -124,39 +130,39 @@ export default function BitsLedgerPage() {
     setAdjustError(null);
     const amount = parseInt(adjustAmount, 10);
     if (!adjustUserId.trim() || isNaN(amount) || amount === 0) {
-      setAdjustError('User ID or email and a non-zero integer amount are required.');
+      setAdjustError("User ID or email and a non-zero integer amount are required.");
       return;
     }
     if (adjustPending && amount < 0) {
-      setAdjustError('Pending grants must be a positive amount.');
+      setAdjustError("Pending grants must be a positive amount.");
       return;
     }
 
     setAdjusting(true);
     try {
-      const res = await fetch('/api/admin/currency', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const res = await fetch("/api/admin/currency", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           userId: adjustUserId.trim(),
           amount,
           note: adjustNote.trim() || undefined,
-          ...(adjustPending ? { type: 'DESIGN_APPROVED' } : {}),
+          ...(adjustPending ? { type: "DESIGN_APPROVED" } : {}),
         }),
       });
 
       if (res.ok) {
-        setAdjustUserId('');
-        setAdjustAmount('');
-        setAdjustNote('');
+        setAdjustUserId("");
+        setAdjustAmount("");
+        setAdjustNote("");
         setAdjustPending(false);
         setOffset(0);
         fetchEntries();
       } else {
         const data = await res.json().catch(() => ({}));
         // Sanitize: only display a plain string message; truncate to prevent oversized text
-        const msg = typeof data.error === 'string' ? data.error.slice(0, 200) : null;
-        setAdjustError(msg ?? 'Failed to create adjustment.');
+        const msg = typeof data.error === "string" ? data.error.slice(0, 200) : null;
+        setAdjustError(msg ?? "Failed to create adjustment.");
       }
     } finally {
       setAdjusting(false);
@@ -219,7 +225,8 @@ export default function BitsLedgerPage() {
             />
             <span className="uppercase tracking-wide text-xs">Adding pending bits</span>
             <span className="text-cream-200 text-xs normal-case tracking-normal">
-              Must be a positive amount. Logs to bits ledger as &quot;<span className="font-mono">DESIGN_APPROVED</span>&quot;.
+              Must be a positive amount. Logs to bits ledger as &quot;
+              <span className="font-mono">DESIGN_APPROVED</span>&quot;.
             </span>
           </label>
           {(() => {
@@ -235,17 +242,17 @@ export default function BitsLedgerPage() {
             const after = currentBalance + amount;
             return (
               <p className="text-cream-50 text-sm">
-                User currently has{' '}
+                User currently has{" "}
                 <span className="text-orange-500 font-mono font-semibold">
                   {currentBalance.toLocaleString()}
-                </span>{' '}
+                </span>{" "}
                 bits
                 {amount !== 0 && (
                   <>
-                    ; after this adjustment they will have{' '}
+                    ; after this adjustment they will have{" "}
                     <span className="text-orange-500 font-mono font-semibold">
                       {after.toLocaleString()}
-                    </span>{' '}
+                    </span>{" "}
                     bits
                   </>
                 )}
@@ -259,7 +266,7 @@ export default function BitsLedgerPage() {
             disabled={adjusting}
             className="bg-orange-500 hover:bg-orange-400 text-white px-6 py-2 text-sm uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-50"
           >
-            {adjusting ? 'Saving...' : 'Create Adjustment'}
+            {adjusting ? "Saving..." : "Create Adjustment"}
           </button>
         </form>
       </div>
@@ -268,10 +275,12 @@ export default function BitsLedgerPage() {
       <div className="bg-brown-800 border-2 border-cream-500/20 p-6">
         <h2 className="text-cream-50 text-lg uppercase tracking-wide mb-2">Resync Pending Bits</h2>
         <p className="text-cream-200 text-sm mb-4">
-          Backfills DESIGN_APPROVED entries for projects approved before the feature launched,
-          then fixes orphaned pending bits on projects whose builds are already approved.
+          Backfills DESIGN_APPROVED entries for projects approved before the feature launched, then
+          fixes orphaned pending bits on projects whose builds are already approved.
         </p>
-        {resyncResult && <p className="text-cream-50 text-sm mb-3 whitespace-pre-line">{resyncResult}</p>}
+        {resyncResult && (
+          <p className="text-cream-50 text-sm mb-3 whitespace-pre-line">{resyncResult}</p>
+        )}
         <button
           disabled={resyncing}
           onClick={async () => {
@@ -280,74 +289,90 @@ export default function BitsLedgerPage() {
             const messages: string[] = [];
             try {
               // Step 1: Backfill missing DESIGN_APPROVED entries
-              const dryRes = await fetch('/api/admin/currency/backfill-pending', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: '{}',
+              const dryRes = await fetch("/api/admin/currency/backfill-pending", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: "{}",
               });
               const dryData = await dryRes.json();
               if (dryData.count > 0) {
-                if (!confirm(`This will backfill pending bits for ${dryData.count} project(s) and fix orphaned entries. Continue?`)) {
-                  setResyncResult('Cancelled.');
+                if (
+                  !confirm(
+                    `This will backfill pending bits for ${dryData.count} project(s) and fix orphaned entries. Continue?`,
+                  )
+                ) {
+                  setResyncResult("Cancelled.");
                   return;
                 }
-                const commitRes = await fetch('/api/admin/currency/backfill-pending', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
+                const commitRes = await fetch("/api/admin/currency/backfill-pending", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
                   body: JSON.stringify({ commit: true }),
                 });
                 const commitData = await commitRes.json();
                 messages.push(`Backfilled ${commitData.backfilled} project(s).`);
               } else {
-                messages.push('All projects already have pending bits entries.');
+                messages.push("All projects already have pending bits entries.");
               }
 
               // Step 2: Fix orphaned pending bits on build-approved projects
-              const fixDryRes = await fetch('/api/admin/currency/fix-pending', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: '{}',
+              const fixDryRes = await fetch("/api/admin/currency/fix-pending", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: "{}",
               });
               const fixDryData = await fixDryRes.json();
               if (fixDryData.toFix > 0) {
-                if (dryData.count === 0 && !confirm(`Found ${fixDryData.toFix} project(s) with orphaned pending bits (${fixDryData.totalBitsToReverse} bits total). Fix?`)) {
-                  messages.push('Fix cancelled.');
-                  setResyncResult(messages.join('\n'));
+                if (
+                  dryData.count === 0 &&
+                  !confirm(
+                    `Found ${fixDryData.toFix} project(s) with orphaned pending bits (${fixDryData.totalBitsToReverse} bits total). Fix?`,
+                  )
+                ) {
+                  messages.push("Fix cancelled.");
+                  setResyncResult(messages.join("\n"));
                   return;
                 }
-                const fixCommitRes = await fetch('/api/admin/currency/fix-pending', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
+                const fixCommitRes = await fetch("/api/admin/currency/fix-pending", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
                   body: JSON.stringify({ commit: true }),
                 });
                 const fixCommitData = await fixCommitRes.json();
-                messages.push(`Fixed ${fixCommitData.fixed} project(s), reversed ${fixCommitData.totalBitsReversed} orphaned bits.`);
+                messages.push(
+                  `Fixed ${fixCommitData.fixed} project(s), reversed ${fixCommitData.totalBitsReversed} orphaned bits.`,
+                );
               } else {
-                messages.push('No orphaned pending bits found.');
+                messages.push("No orphaned pending bits found.");
               }
 
-              setResyncResult(messages.join('\n'));
+              setResyncResult(messages.join("\n"));
               fetchEntries();
             } catch {
-              setResyncResult('Network error — could not resync.');
+              setResyncResult("Network error — could not resync.");
             } finally {
               setResyncing(false);
             }
           }}
           className="bg-orange-500 hover:bg-orange-400 text-white px-6 py-2 text-sm uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-50"
         >
-          {resyncing ? 'Resyncing...' : 'Resync Pending Bits'}
+          {resyncing ? "Resyncing..." : "Resync Pending Bits"}
         </button>
       </div>
 
       {/* Filter */}
       <div className="flex gap-3 items-end">
         <div>
-          <label className="text-cream-50 text-xs uppercase block mb-1">Filter by User ID or Email</label>
+          <label className="text-cream-50 text-xs uppercase block mb-1">
+            Filter by User ID or Email
+          </label>
           <input
             type="text"
             value={filterUserId}
-            onChange={(e) => { setFilterUserId(e.target.value); setOffset(0); }}
+            onChange={(e) => {
+              setFilterUserId(e.target.value);
+              setOffset(0);
+            }}
             placeholder="Leave blank for all users"
             className="w-full sm:w-72 bg-brown-800 border border-cream-500/20 text-cream-50 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none font-mono"
           />
@@ -358,7 +383,9 @@ export default function BitsLedgerPage() {
       <div className="bg-brown-800 border-2 border-cream-500/20 overflow-x-auto">
         {loading ? (
           <div className="p-8 text-center">
-            <div className="flex items-center justify-center"><div className="loader" /></div>
+            <div className="flex items-center justify-center">
+              <div className="loader" />
+            </div>
           </div>
         ) : fetchError ? (
           <div className="p-8 text-center">
@@ -376,48 +403,58 @@ export default function BitsLedgerPage() {
                 <th className="text-left text-cream-50 text-xs uppercase px-4 py-3">User</th>
                 <th className="text-left text-cream-50 text-xs uppercase px-4 py-3">Type</th>
                 <th className="text-right text-cream-50 text-xs uppercase px-4 py-3">Amount</th>
-                <th className="text-right text-cream-50 text-xs uppercase px-4 py-3">Balance After</th>
+                <th className="text-right text-cream-50 text-xs uppercase px-4 py-3">
+                  Balance After
+                </th>
                 <th className="text-left text-cream-50 text-xs uppercase px-4 py-3">Note</th>
               </tr>
             </thead>
             <tbody>
               {entries.map((entry) => (
-                <tr key={entry.id} className="border-b border-cream-500/10 last:border-b-0 hover:bg-cream-500/5">
+                <tr
+                  key={entry.id}
+                  className="border-b border-cream-500/10 last:border-b-0 hover:bg-cream-500/5"
+                >
                   <td className="text-cream-50 px-4 py-3 whitespace-nowrap">
-                    {new Date(entry.createdAt).toLocaleDateString('en-US', {
-                      month: 'short', day: 'numeric', year: 'numeric',
+                    {new Date(entry.createdAt).toLocaleDateString("en-US", {
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
                     })}
                   </td>
                   <td className="px-4 py-3">
-                    <p className="text-cream-50 font-medium">{entry.user.name ?? '—'}</p>
+                    <p className="text-cream-50 font-medium">{entry.user.name ?? "—"}</p>
                     <p className="text-cream-200 text-xs">{entry.user.email}</p>
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`px-2 py-0.5 text-xs uppercase border ${
-                      entry.type === 'PROJECT_APPROVED'
-                        ? 'bg-green-100 border-green-600 text-green-700'
-                        : entry.type === 'DESIGN_APPROVED'
-                        ? 'bg-gray-100 border-gray-500 text-gray-700'
-                        : entry.type === 'ADMIN_GRANT'
-                        ? 'bg-orange-500/10 border-orange-500/50 text-orange-500'
-                        : entry.type === 'SHOP_PURCHASE'
-                        ? 'bg-blue-100 border-blue-600 text-blue-700'
-                        : 'bg-red-100 border-red-600 text-red-700'
-                    }`}>
+                    <span
+                      className={`px-2 py-0.5 text-xs uppercase border ${
+                        entry.type === "PROJECT_APPROVED"
+                          ? "bg-green-100 border-green-600 text-green-700"
+                          : entry.type === "DESIGN_APPROVED"
+                            ? "bg-gray-100 border-gray-500 text-gray-700"
+                            : entry.type === "ADMIN_GRANT"
+                              ? "bg-orange-500/10 border-orange-500/50 text-orange-500"
+                              : entry.type === "SHOP_PURCHASE"
+                                ? "bg-blue-100 border-blue-600 text-blue-700"
+                                : "bg-red-100 border-red-600 text-red-700"
+                      }`}
+                    >
                       {TYPE_LABELS[entry.type]}
                     </span>
                   </td>
-                  <td className={`text-right px-4 py-3 font-mono font-medium ${
-                    entry.amount > 0 ? 'text-green-600' : 'text-red-600'
-                  }`}>
-                    {entry.amount > 0 ? '+' : ''}{entry.amount}
+                  <td
+                    className={`text-right px-4 py-3 font-mono font-medium ${
+                      entry.amount > 0 ? "text-green-600" : "text-red-600"
+                    }`}
+                  >
+                    {entry.amount > 0 ? "+" : ""}
+                    {entry.amount}
                   </td>
                   <td className="text-right text-cream-50 px-4 py-3 font-mono">
                     {entry.balanceAfter}
                   </td>
-                  <td className="text-cream-50 px-4 py-3 max-w-xs truncate">
-                    {entry.note ?? '—'}
-                  </td>
+                  <td className="text-cream-50 px-4 py-3 max-w-xs truncate">{entry.note ?? "—"}</td>
                 </tr>
               ))}
             </tbody>

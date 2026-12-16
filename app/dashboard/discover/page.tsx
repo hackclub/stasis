@@ -1,5 +1,5 @@
-import { Suspense } from 'react';
-import DiscoverGrid from '@/app/components/discover/DiscoverGrid';
+import { Suspense } from "react";
+import DiscoverGrid from "@/app/components/discover/DiscoverGrid";
 
 export default function DiscoverPage() {
   return (

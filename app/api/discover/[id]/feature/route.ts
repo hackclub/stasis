@@ -2,10 +2,7 @@ import prisma from "@/lib/prisma";
 import { requireAdmin } from "@/lib/admin-auth";
 import { NextResponse } from "next/server";
 
-export async function POST(
-  _request: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const adminResult = await requireAdmin();
   if ("error" in adminResult && adminResult.error) return adminResult.error;
   const { session } = adminResult;

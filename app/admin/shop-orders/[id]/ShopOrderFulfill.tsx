@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { useMemo, useState } from 'react';
-import { useToast } from '@/app/components/Toast';
-import { detectCarrier, trackingUrl, carrierLabel } from '@/lib/tracking';
-import type { OrderDetail } from './page';
+import { useMemo, useState } from "react";
+import { useToast } from "@/app/components/Toast";
+import { detectCarrier, trackingUrl, carrierLabel } from "@/lib/tracking";
+import type { OrderDetail } from "./page";
 
 interface Props {
   order: OrderDetail;
@@ -12,8 +12,8 @@ interface Props {
 
 export default function ShopOrderFulfill({ order, onChange }: Readonly<Props>) {
   const { showToast } = useToast();
-  const [fulfillUsd, setFulfillUsd] = useState('');
-  const [tracking, setTracking] = useState('');
+  const [fulfillUsd, setFulfillUsd] = useState("");
+  const [tracking, setTracking] = useState("");
   const [busy, setBusy] = useState(false);
 
   const detectedCarrier = useMemo(() => detectCarrier(tracking), [tracking]);
@@ -37,8 +37,8 @@ export default function ShopOrderFulfill({ order, onChange }: Readonly<Props>) {
     setBusy(true);
     try {
       const res = await fetch(`/api/admin/shop-orders/${order.id}/fulfill`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           fulfillmentUsdCents: usdCents,
           trackingNumber: tracking.trim() || null,
@@ -46,15 +46,15 @@ export default function ShopOrderFulfill({ order, onChange }: Readonly<Props>) {
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        showToast(data.error || 'Failed to fulfill', { variant: 'error' });
+        showToast(data.error || "Failed to fulfill", { variant: "error" });
         return;
       }
-      showToast('Order fulfilled', { variant: 'success' });
-      setFulfillUsd('');
-      setTracking('');
+      showToast("Order fulfilled", { variant: "success" });
+      setFulfillUsd("");
+      setTracking("");
       await onChange();
     } catch {
-      showToast('Network error', { variant: 'error' });
+      showToast("Network error", { variant: "error" });
     } finally {
       setBusy(false);
     }
@@ -66,7 +66,9 @@ export default function ShopOrderFulfill({ order, onChange }: Readonly<Props>) {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div>
-          <label className="text-cream-50 text-xs uppercase block mb-1">Fulfillment cost (USD)</label>
+          <label className="text-cream-50 text-xs uppercase block mb-1">
+            Fulfillment cost (USD)
+          </label>
           <input
             type="number"
             step="0.01"
@@ -76,7 +78,9 @@ export default function ShopOrderFulfill({ order, onChange }: Readonly<Props>) {
             onChange={(e) => setFulfillUsd(e.target.value)}
             className="w-full bg-brown-900 border border-cream-500/20 text-cream-50 px-3 py-2 text-sm font-mono focus:border-orange-500 focus:outline-none"
           />
-          <p className="text-cream-500 text-xs mt-1 uppercase tracking-wide">Est. ${estimatedUsd}</p>
+          <p className="text-cream-500 text-xs mt-1 uppercase tracking-wide">
+            Est. ${estimatedUsd}
+          </p>
         </div>
         <div>
           <label className="text-cream-50 text-xs uppercase block mb-1">Tracking number</label>
@@ -89,11 +93,21 @@ export default function ShopOrderFulfill({ order, onChange }: Readonly<Props>) {
           />
           <p className="text-cream-500 text-xs mt-1 uppercase tracking-wide">
             {trackingPreview ? (
-              <>{trackingPreview.label} · <a href={trackingPreview.url} target="_blank" rel="noopener noreferrer" className="text-orange-500 hover:underline">Track →</a></>
+              <>
+                {trackingPreview.label} ·{" "}
+                <a
+                  href={trackingPreview.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-orange-500 hover:underline"
+                >
+                  Track →
+                </a>
+              </>
             ) : tracking.trim() ? (
-              'Carrier not auto-detected'
+              "Carrier not auto-detected"
             ) : (
-              'Leave blank for non-physical fulfillment'
+              "Leave blank for non-physical fulfillment"
             )}
           </p>
         </div>
@@ -105,7 +119,7 @@ export default function ShopOrderFulfill({ order, onChange }: Readonly<Props>) {
         disabled={busy || usdCents == null}
         className="px-4 py-2.5 text-sm uppercase tracking-wide font-bold bg-orange-500 text-cream-50 hover:bg-orange-400 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
       >
-        {busy ? 'Working…' : 'Mark as fulfilled'}
+        {busy ? "Working…" : "Mark as fulfilled"}
       </button>
     </div>
   );

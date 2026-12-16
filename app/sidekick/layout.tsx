@@ -1,11 +1,11 @@
-'use client';
+"use client";
 
 import { useSession, signOut } from "@/lib/auth-client";
-import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
-import { PlatformNoiseOverlay } from '@/app/components/PlatformNoiseOverlay';
-import Link from 'next/link';
-import { useRoles, Role } from '@/lib/hooks/useRoles';
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { PlatformNoiseOverlay } from "@/app/components/PlatformNoiseOverlay";
+import Link from "next/link";
+import { useRoles, Role } from "@/lib/hooks/useRoles";
 
 export default function SidekickLayout({
   children,
@@ -22,7 +22,7 @@ export default function SidekickLayout({
 
   useEffect(() => {
     if (shouldRedirect) {
-      router.push('/dashboard');
+      router.push("/dashboard");
     }
   }, [shouldRedirect, router]);
 
@@ -40,7 +40,10 @@ export default function SidekickLayout({
         {/* Header */}
         <div className="px-6 py-4 flex items-center justify-between border-b border-cream-400">
           <div className="flex items-center gap-4">
-            <Link href="/dashboard" className="text-cream-700 hover:text-brand-500 transition-colors">
+            <Link
+              href="/dashboard"
+              className="text-cream-700 hover:text-brand-500 transition-colors"
+            >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 width="24"
@@ -58,7 +61,7 @@ export default function SidekickLayout({
           <div className="flex items-center gap-6">
             <div className="flex items-center gap-2">
               <img
-                src={session?.user.image || '/default_slack.png'}
+                src={session?.user.image || "/default_slack.png"}
                 alt=""
                 className="w-8 h-8 border-2 border-orange-500"
               />
@@ -67,7 +70,15 @@ export default function SidekickLayout({
               </span>
             </div>
             <button
-              onClick={() => signOut({ fetchOptions: { onSuccess: () => { window.location.href = '/' } } })}
+              onClick={() =>
+                signOut({
+                  fetchOptions: {
+                    onSuccess: () => {
+                      window.location.href = "/";
+                    },
+                  },
+                })
+              }
               className="text-cream-700 hover:text-brand-500 text-sm uppercase transition-colors cursor-pointer"
             >
               Sign Out
@@ -75,9 +86,7 @@ export default function SidekickLayout({
           </div>
         </div>
 
-        <div className="max-w-7xl mx-auto px-4 py-8">
-          {children}
-        </div>
+        <div className="max-w-7xl mx-auto px-4 py-8">{children}</div>
       </div>
 
       <PlatformNoiseOverlay />

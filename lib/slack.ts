@@ -1,7 +1,7 @@
 export async function sendSlackMessage(
   channel: string,
   text: string,
-  options?: { blocks?: Record<string, unknown>[] }
+  options?: { blocks?: Record<string, unknown>[] },
 ): Promise<{ ok: boolean; error?: string }> {
   const token = process.env.SLACK_BOT_TOKEN;
   if (!token) {
@@ -9,9 +9,7 @@ export async function sendSlackMessage(
   }
 
   try {
-    const blocks = options?.blocks ?? [
-      { type: "section", text: { type: "mrkdwn", text } },
-    ];
+    const blocks = options?.blocks ?? [{ type: "section", text: { type: "mrkdwn", text } }];
 
     const res = await fetch("https://slack.com/api/chat.postMessage", {
       method: "POST",
@@ -33,10 +31,7 @@ export async function sendSlackMessage(
 
 function isProdSlackEnv(): boolean {
   if (process.env.SLACK_DM_ALLOW_ALL === "true") return true;
-  return (
-    process.env.NODE_ENV === "production" &&
-    process.env.REQUIRE_BASICAUTH !== "true"
-  );
+  return process.env.NODE_ENV === "production" && process.env.REQUIRE_BASICAUTH !== "true";
 }
 
 async function isSlackIdAdmin(slackId: string): Promise<boolean> {
@@ -51,7 +46,7 @@ async function isSlackIdAdmin(slackId: string): Promise<boolean> {
 export async function sendSlackDM(
   slackId: string,
   text: string,
-  options?: { blocks?: Record<string, unknown>[] }
+  options?: { blocks?: Record<string, unknown>[] },
 ): Promise<{ ok: boolean; error?: string }> {
   const token = process.env.SLACK_BOT_TOKEN;
   if (!token) {
@@ -61,9 +56,7 @@ export async function sendSlackDM(
   if (!isProdSlackEnv()) {
     const allowed = await isSlackIdAdmin(slackId);
     if (!allowed) {
-      console.warn(
-        `[slack] blocked DM to ${slackId}: non-prod env restricts DMs to admins`
-      );
+      console.warn(`[slack] blocked DM to ${slackId}: non-prod env restricts DMs to admins`);
       return {
         ok: false,
         error: "blocked: non-prod env can only DM admin users",
@@ -88,9 +81,7 @@ export async function sendSlackDM(
 
     const channel = openData.channel.id;
 
-    const blocks = options?.blocks ?? [
-      { type: "section", text: { type: "mrkdwn", text } },
-    ];
+    const blocks = options?.blocks ?? [{ type: "section", text: { type: "mrkdwn", text } }];
 
     const msgRes = await fetch("https://slack.com/api/chat.postMessage", {
       method: "POST",
@@ -111,11 +102,7 @@ export async function sendSlackDM(
   }
 }
 
-const AUTO_JOIN_CHANNELS = [
-  "C09HSQM550A",
-  "C09JP51FHNE",
-  "C09JLLP4YH4",
-];
+const AUTO_JOIN_CHANNELS = ["C09HSQM550A", "C09JP51FHNE", "C09JLLP4YH4"];
 
 export async function inviteToSlackChannels(slackId: string): Promise<void> {
   const token = process.env.SLACK_BOT_TOKEN;
@@ -168,7 +155,7 @@ export async function inviteToSecretSpot(slackId: string): Promise<void> {
 export async function getSlackDisplayName(slackId: string): Promise<string | null> {
   const token = process.env.SLACK_BOT_TOKEN;
   if (!token) {
-    console.warn('SLACK_BOT_TOKEN not configured');
+    console.warn("SLACK_BOT_TOKEN not configured");
     return null;
   }
 
@@ -182,15 +169,13 @@ export async function getSlackDisplayName(slackId: string): Promise<string | nul
     const data = await response.json();
 
     if (!data.ok) {
-      console.error('Slack API error:', data.error);
+      console.error("Slack API error:", data.error);
       return null;
     }
 
-    return data.user?.profile?.display_name
-      || data.user?.real_name
-      || null;
+    return data.user?.profile?.display_name || data.user?.real_name || null;
   } catch (error) {
-    console.error('Failed to fetch Slack display name:', error);
+    console.error("Failed to fetch Slack display name:", error);
     return null;
   }
 }
@@ -198,7 +183,7 @@ export async function getSlackDisplayName(slackId: string): Promise<string | nul
 export async function getSlackProfilePicture(slackId: string): Promise<string | null> {
   const token = process.env.SLACK_BOT_TOKEN;
   if (!token) {
-    console.warn('SLACK_BOT_TOKEN not configured');
+    console.warn("SLACK_BOT_TOKEN not configured");
     return null;
   }
 
@@ -210,9 +195,9 @@ export async function getSlackProfilePicture(slackId: string): Promise<string | 
     });
 
     const data = await response.json();
-    
+
     if (!data.ok) {
-      console.error('Slack API error:', data.error);
+      console.error("Slack API error:", data.error);
       return null;
     }
 
@@ -225,9 +210,9 @@ export async function getSlackProfilePicture(slackId: string): Promise<string | 
       data.user?.profile?.image_72,
       data.user?.profile?.image_48,
     ];
-    return candidates.find((url) => url && !url.includes('gravatar.com')) || null;
+    return candidates.find((url) => url && !url.includes("gravatar.com")) || null;
   } catch (error) {
-    console.error('Failed to fetch Slack profile picture:', error);
+    console.error("Failed to fetch Slack profile picture:", error);
     return null;
   }
 }

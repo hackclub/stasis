@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { createContext, useContext } from 'react';
+import { createContext, useContext } from "react";
 
 export interface AccessInfo {
   allowed: boolean;
@@ -23,9 +23,7 @@ export function InventoryAccessProvider({
   children: React.ReactNode;
 }) {
   return (
-    <InventoryAccessContext.Provider value={value}>
-      {children}
-    </InventoryAccessContext.Provider>
+    <InventoryAccessContext.Provider value={value}>{children}</InventoryAccessContext.Provider>
   );
 }
 

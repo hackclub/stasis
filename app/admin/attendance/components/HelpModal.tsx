@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { useEffect } from 'react';
-import { Avatar } from './Avatar';
+import { useEffect } from "react";
+import { Avatar } from "./Avatar";
 
 interface Shortcut {
   keys: React.ReactNode;
@@ -10,73 +10,110 @@ interface Shortcut {
 
 const SHORTCUTS: Array<{ heading: string; items: Shortcut[] }> = [
   {
-    heading: 'Global',
+    heading: "Global",
     items: [
-      { keys: <Key>?</Key>, desc: 'Open this help' },
-      { keys: <Key>/</Key>, desc: 'Focus search' },
-      { keys: <Key>n</Key>, desc: 'Add candidate' },
-      { keys: <Key>v</Key>, desc: 'Cycle view (kanban → table → sourcing)' },
-      { keys: <Key>Esc</Key>, desc: 'Close dialog · clear search · drop highlight' },
+      { keys: <Key>?</Key>, desc: "Open this help" },
+      { keys: <Key>/</Key>, desc: "Focus search" },
+      { keys: <Key>n</Key>, desc: "Add candidate" },
+      { keys: <Key>v</Key>, desc: "Cycle view (kanban → table → sourcing)" },
+      { keys: <Key>Esc</Key>, desc: "Close dialog · clear search · drop highlight" },
     ],
   },
   {
-    heading: 'Table view',
+    heading: "Table view",
     items: [
-      { keys: <><Key>j</Key>/<Key>↓</Key></>, desc: 'Highlight next row' },
-      { keys: <><Key>k</Key>/<Key>↑</Key></>, desc: 'Highlight previous row' },
-      { keys: <Key>Enter</Key>, desc: 'Open highlighted candidate' },
+      {
+        keys: (
+          <>
+            <Key>j</Key>/<Key>↓</Key>
+          </>
+        ),
+        desc: "Highlight next row",
+      },
+      {
+        keys: (
+          <>
+            <Key>k</Key>/<Key>↑</Key>
+          </>
+        ),
+        desc: "Highlight previous row",
+      },
+      { keys: <Key>Enter</Key>, desc: "Open highlighted candidate" },
     ],
   },
 ];
 
 const TIPS: Array<{ title: string; body: string }> = [
   {
-    title: 'Drag to advance',
-    body: 'Drag a card between Reached out → Soft yes → Confirmed yes to update status. Travel confirmed is automatic — set the flight as booked on the candidate, and the card slides over.',
+    title: "Drag to advance",
+    body: "Drag a card between Reached out → Soft yes → Confirmed yes to update status. Travel confirmed is automatic — set the flight as booked on the candidate, and the card slides over.",
   },
   {
-    title: 'Right-click for everything',
-    body: 'Right-click any card for the full action menu: change status, assign owner, send Attend invite, jump to user record.',
+    title: "Right-click for everything",
+    body: "Right-click any card for the full action menu: change status, assign owner, send Attend invite, jump to user record.",
   },
   {
-    title: 'Status note is inline',
+    title: "Status note is inline",
     body: "Click the status text on a card to edit it in place. Enter to save, Esc to cancel. Use it for the one thing you'd want to know in 2 weeks.",
   },
   {
-    title: 'Inactive lane is for dead ends',
-    body: 'Declined and shelved candidates collapse into the rightmost lane so the funnel stays focused on people you can still move.',
+    title: "Inactive lane is for dead ends",
+    body: "Declined and shelved candidates collapse into the rightmost lane so the funnel stays focused on people you can still move.",
   },
 ];
 
 const TOUCH_LEGEND: Array<{ dot: string; label: string; range: string }> = [
-  { dot: 'bg-green-500', label: 'Fresh', range: '≤ 3 days since last contact' },
-  { dot: 'bg-yellow-500', label: 'Stale', range: '4 – 7 days' },
-  { dot: 'bg-red-500', label: 'Cold', range: '> 7 days' },
-  { dot: 'bg-cream-500/40', label: 'Untouched', range: 'no comms logged' },
+  { dot: "bg-green-500", label: "Fresh", range: "≤ 3 days since last contact" },
+  { dot: "bg-yellow-500", label: "Stale", range: "4 – 7 days" },
+  { dot: "bg-red-500", label: "Cold", range: "> 7 days" },
+  { dot: "bg-cream-500/40", label: "Untouched", range: "no comms logged" },
 ];
 
 const COLUMN_LEGEND: Array<{ accent: string; tone: string; label: string; meaning: string }> = [
-  { accent: 'bg-orange-500/60', tone: 'text-orange-400', label: 'Reached out', meaning: 'CONTACTED — first message sent, awaiting reply' },
-  { accent: 'bg-yellow-500/60', tone: 'text-yellow-500', label: 'Soft yes', meaning: 'SOFT_YES — verbal interest, not yet committed' },
-  { accent: 'bg-green-500/60', tone: 'text-green-500', label: 'Confirmed yes', meaning: 'CONFIRMED_YES — locked in, flight not booked' },
-  { accent: 'bg-emerald-400/70', tone: 'text-emerald-300', label: 'Travel confirmed', meaning: 'CONFIRMED_YES + flight on file in Attend' },
+  {
+    accent: "bg-orange-500/60",
+    tone: "text-orange-400",
+    label: "Reached out",
+    meaning: "CONTACTED — first message sent, awaiting reply",
+  },
+  {
+    accent: "bg-yellow-500/60",
+    tone: "text-yellow-500",
+    label: "Soft yes",
+    meaning: "SOFT_YES — verbal interest, not yet committed",
+  },
+  {
+    accent: "bg-green-500/60",
+    tone: "text-green-500",
+    label: "Confirmed yes",
+    meaning: "CONFIRMED_YES — locked in, flight not booked",
+  },
+  {
+    accent: "bg-emerald-400/70",
+    tone: "text-emerald-300",
+    label: "Travel confirmed",
+    meaning: "CONFIRMED_YES + flight on file in Attend",
+  },
 ];
 
 export function HelpModal({ onClose }: Readonly<{ onClose: () => void }>) {
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape' || e.key === '?') {
+      if (e.key === "Escape" || e.key === "?") {
         e.preventDefault();
         e.stopPropagation();
         onClose();
       }
     }
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-8" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-8"
+      onClick={onClose}
+    >
       <div className="absolute inset-0 bg-black/60" />
       <div
         className="relative w-full max-w-5xl max-h-full bg-brown-900 outline outline-1 -outline-offset-1 outline-cream-200/10 overflow-y-auto"
@@ -88,12 +125,16 @@ export function HelpModal({ onClose }: Readonly<{ onClose: () => void }>) {
         <header className="flex items-center justify-between gap-4 px-6 py-4 border-b border-cream-200/10 sticky top-0 bg-brown-900 z-10">
           <div>
             <h2 className="text-cream-50 text-lg font-medium">Help & shortcuts</h2>
-            <p className="text-xs text-cream-400 mt-0.5">Press <Key>?</Key> any time to bring this back.</p>
+            <p className="text-xs text-cream-400 mt-0.5">
+              Press <Key>?</Key> any time to bring this back.
+            </p>
           </div>
           <button
             onClick={onClose}
             className="text-xs uppercase tracking-widest font-medium px-3 py-2 bg-brown-800 hover:bg-brown-700 text-cream-200 cursor-pointer transition-[background-color] duration-150 active:scale-[0.97]"
-          >Close · Esc</button>
+          >
+            Close · Esc
+          </button>
         </header>
 
         <div className="px-6 py-6 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-6">
@@ -117,11 +158,15 @@ export function HelpModal({ onClose }: Readonly<{ onClose: () => void }>) {
               <div className="space-y-5">
                 {SHORTCUTS.map((group) => (
                   <div key={group.heading}>
-                    <div className="text-xs uppercase tracking-widest text-cream-400 font-medium mb-2">{group.heading}</div>
+                    <div className="text-xs uppercase tracking-widest text-cream-400 font-medium mb-2">
+                      {group.heading}
+                    </div>
                     <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5">
                       {group.items.map((s, i) => (
                         <div key={i} className="contents">
-                          <div className="flex items-center gap-1 justify-end whitespace-nowrap">{s.keys}</div>
+                          <div className="flex items-center gap-1 justify-end whitespace-nowrap">
+                            {s.keys}
+                          </div>
                           <div className="text-cream-200 text-sm self-center">{s.desc}</div>
                         </div>
                       ))}
@@ -200,13 +245,34 @@ function NumberBadge({ n }: Readonly<{ n: number }>) {
 }
 
 const ANNOTATIONS: Array<{ title: string; body: string }> = [
-  { title: 'Avatar + name', body: 'Profile photo (Slack / GitHub / fallback initial). Click anywhere outside the inline status to open the full profile.' },
-  { title: 'Girl marker', body: '♀ shows when isGirl=true on the candidate. Counts toward the 40-girl event target shown in the funnel strip.' },
-  { title: 'Source · Owner', body: 'How they got here (Stasis user, Reviewer incentive, HC Builder, Other) and which admin owns the relationship. Reviewer incentive shows the n/30 review count instead.' },
-  { title: 'Location', body: 'Best-known location: manual home city → Attend cached city → home airport (IATA). Empty when nothing is on file.' },
-  { title: 'Status note', body: 'Free-form, click to edit inline. Use it for the one-line "what\'s happening right now" — saved on Enter or blur.' },
-  { title: 'Attend status pill', body: '"In Attend" once they\'ve been invited via the right-click menu. "(external)" tag when there\'s no Stasis user record linked.' },
-  { title: 'Touch indicator', body: 'Dot color = freshness of last comms log entry. Time = relative timestamp of the most recent message in either direction.' },
+  {
+    title: "Avatar + name",
+    body: "Profile photo (Slack / GitHub / fallback initial). Click anywhere outside the inline status to open the full profile.",
+  },
+  {
+    title: "Girl marker",
+    body: "♀ shows when isGirl=true on the candidate. Counts toward the 40-girl event target shown in the funnel strip.",
+  },
+  {
+    title: "Source · Owner",
+    body: "How they got here (Stasis user, Reviewer incentive, HC Builder, Other) and which admin owns the relationship. Reviewer incentive shows the n/30 review count instead.",
+  },
+  {
+    title: "Location",
+    body: "Best-known location: manual home city → Attend cached city → home airport (IATA). Empty when nothing is on file.",
+  },
+  {
+    title: "Status note",
+    body: 'Free-form, click to edit inline. Use it for the one-line "what\'s happening right now" — saved on Enter or blur.',
+  },
+  {
+    title: "Attend status pill",
+    body: '"In Attend" once they\'ve been invited via the right-click menu. "(external)" tag when there\'s no Stasis user record linked.',
+  },
+  {
+    title: "Touch indicator",
+    body: "Dot color = freshness of last comms log entry. Time = relative timestamp of the most recent message in either direction.",
+  },
 ];
 
 function AnnotatedCard() {
@@ -222,14 +288,20 @@ function AnnotatedCard() {
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-1.5">
-                <div className="text-cream-50 text-sm font-medium truncate leading-tight">Maya Chen</div>
+                <div className="text-cream-50 text-sm font-medium truncate leading-tight">
+                  Maya Chen
+                </div>
                 <span className="relative text-pink-300 text-sm leading-none shrink-0">
                   ♀
                   <Marker n={2} className="-top-2 -right-2" />
                 </span>
               </div>
               <div className="relative text-xs text-cream-300 truncate mt-0.5">
-                Stasis<span className="text-cream-400"> · Owner: <span className="text-cream-200">Augie</span></span>
+                Stasis
+                <span className="text-cream-400">
+                  {" "}
+                  · Owner: <span className="text-cream-200">Augie</span>
+                </span>
                 <Marker n={3} className="-top-2 right-0" />
               </div>
               <div className="relative text-xs text-cream-400 truncate mt-0.5">
@@ -250,7 +322,10 @@ function AnnotatedCard() {
           {/* Bottom row */}
           <div className="relative flex items-center justify-between gap-2 px-3 py-2 bg-black/15 text-xs">
             <span className="relative inline-flex items-center gap-1 text-green-400 font-medium">
-              <span aria-hidden className="text-green-400">✓</span> In Attend
+              <span aria-hidden className="text-green-400">
+                ✓
+              </span>{" "}
+              In Attend
               <Marker n={6} className="-top-2 -left-2" />
             </span>
             <div className="relative flex items-center gap-1.5 text-cream-300 tabular-nums shrink-0">
@@ -268,7 +343,7 @@ function AnnotatedCard() {
 function Marker({ n, className }: Readonly<{ n: number; className?: string }>) {
   return (
     <span
-      className={`absolute inline-flex items-center justify-center w-5 h-5 bg-orange-500 text-brown-950 text-[10px] font-bold tabular-nums shadow-[0_0_0_2px_rgba(0,0,0,0.5)] pointer-events-none ${className ?? ''}`}
+      className={`absolute inline-flex items-center justify-center w-5 h-5 bg-orange-500 text-brown-950 text-[10px] font-bold tabular-nums shadow-[0_0_0_2px_rgba(0,0,0,0.5)] pointer-events-none ${className ?? ""}`}
       aria-hidden
     >
       {n}

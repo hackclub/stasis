@@ -1,0 +1,13 @@
+{
+  "ignorePatterns": [
+    ".next/**",
+    "out/**",
+    "build/**",
+    "next-env.d.ts",
+    "app/generated/**",
+    "public/**",
+    "bun.lock",
+    "**/*.md",
+    "**/*.mdx"
+  ]
+}

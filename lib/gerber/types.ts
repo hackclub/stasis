@@ -1,9 +1,9 @@
 // Geometry primitives
 export type Point = [x: number, y: number];
 
-export type LineSeg = { kind: 'line'; start: Point; end: Point };
+export type LineSeg = { kind: "line"; start: Point; end: Point };
 export type ArcSeg = {
-  kind: 'arc';
+  kind: "arc";
   start: Point;
   end: Point;
   center: Point;
@@ -44,12 +44,12 @@ export function bboxValid(box: BBox): boolean {
 
 // --- Parser AST ---
 
-export type Units = 'mm' | 'in';
-export type ZeroSuppression = 'leading' | 'trailing';
-export type CoordMode = 'absolute' | 'incremental';
-export type InterpMode = 'linear' | 'cwArc' | 'ccwArc';
-export type QuadrantMode = 'single' | 'multi';
-export type Polarity = 'dark' | 'clear';
+export type Units = "mm" | "in";
+export type ZeroSuppression = "leading" | "trailing";
+export type CoordMode = "absolute" | "incremental";
+export type InterpMode = "linear" | "cwArc" | "ccwArc";
+export type QuadrantMode = "single" | "multi";
+export type Polarity = "dark" | "clear";
 
 export interface RawCoords {
   x?: string;
@@ -59,48 +59,62 @@ export interface RawCoords {
 }
 
 export type ApertureShape =
-  | { kind: 'circle'; diameter: number; holeDiameter?: number }
-  | { kind: 'rect'; width: number; height: number; holeDiameter?: number }
-  | { kind: 'obround'; width: number; height: number; holeDiameter?: number }
-  | { kind: 'polygon'; outerDiameter: number; vertices: number; rotation: number; holeDiameter?: number }
-  | { kind: 'macro'; name: string; params: number[] };
+  | { kind: "circle"; diameter: number; holeDiameter?: number }
+  | { kind: "rect"; width: number; height: number; holeDiameter?: number }
+  | { kind: "obround"; width: number; height: number; holeDiameter?: number }
+  | {
+      kind: "polygon";
+      outerDiameter: number;
+      vertices: number;
+      rotation: number;
+      holeDiameter?: number;
+    }
+  | { kind: "macro"; name: string; params: number[] };
 
 // Macro expression tree
 export type MacroExpr =
-  | { kind: 'num'; value: number }
-  | { kind: 'var'; name: string }
-  | { kind: 'op'; op: '+' | '-' | 'x' | '/'; left: MacroExpr; right: MacroExpr }
-  | { kind: 'neg'; expr: MacroExpr };
+  | { kind: "num"; value: number }
+  | { kind: "var"; name: string }
+  | { kind: "op"; op: "+" | "-" | "x" | "/"; left: MacroExpr; right: MacroExpr }
+  | { kind: "neg"; expr: MacroExpr };
 
 export type MacroBlock =
-  | { kind: 'comment'; text: string }
-  | { kind: 'assignment'; variable: string; value: MacroExpr }
-  | { kind: 'primitive'; code: number; modifiers: MacroExpr[] };
+  | { kind: "comment"; text: string }
+  | { kind: "assignment"; variable: string; value: MacroExpr }
+  | { kind: "primitive"; code: number; modifiers: MacroExpr[] };
 
 export type AstNode =
-  | { type: 'formatSpec'; xInt: number; xDec: number; yInt: number; yDec: number; zeros: ZeroSuppression; mode: CoordMode }
-  | { type: 'units'; units: Units }
-  | { type: 'apertureDef'; code: string; shape: ApertureShape }
-  | { type: 'apertureMacro'; name: string; blocks: MacroBlock[] }
-  | { type: 'apertureBlock'; code: string; open: boolean }
-  | { type: 'toolChange'; code: string }
-  | { type: 'interpolateMode'; mode: InterpMode }
-  | { type: 'quadrantMode'; mode: QuadrantMode }
-  | { type: 'regionStart' }
-  | { type: 'regionEnd' }
-  | { type: 'loadPolarity'; polarity: Polarity }
-  | { type: 'stepRepeatOpen'; xRepeats: number; yRepeats: number; xDelta: number; yDelta: number }
-  | { type: 'stepRepeatClose' }
-  | { type: 'graphic'; op: 'interp' | 'move' | 'flash'; coords: RawCoords; interpMode?: InterpMode }
-  | { type: 'comment'; text: string }
-  | { type: 'endOfFile' };
+  | {
+      type: "formatSpec";
+      xInt: number;
+      xDec: number;
+      yInt: number;
+      yDec: number;
+      zeros: ZeroSuppression;
+      mode: CoordMode;
+    }
+  | { type: "units"; units: Units }
+  | { type: "apertureDef"; code: string; shape: ApertureShape }
+  | { type: "apertureMacro"; name: string; blocks: MacroBlock[] }
+  | { type: "apertureBlock"; code: string; open: boolean }
+  | { type: "toolChange"; code: string }
+  | { type: "interpolateMode"; mode: InterpMode }
+  | { type: "quadrantMode"; mode: QuadrantMode }
+  | { type: "regionStart" }
+  | { type: "regionEnd" }
+  | { type: "loadPolarity"; polarity: Polarity }
+  | { type: "stepRepeatOpen"; xRepeats: number; yRepeats: number; xDelta: number; yDelta: number }
+  | { type: "stepRepeatClose" }
+  | { type: "graphic"; op: "interp" | "move" | "flash"; coords: RawCoords; interpMode?: InterpMode }
+  | { type: "comment"; text: string }
+  | { type: "endOfFile" };
 
 // --- Compiler output ---
 
 export type DrawCmd =
-  | { kind: 'shape'; segments: PathSeg[]; negative: boolean }
-  | { kind: 'stroke'; segments: PathSeg[]; width: number; negative: boolean }
-  | { kind: 'flash'; apertureId: string; x: number; y: number; negative: boolean };
+  | { kind: "shape"; segments: PathSeg[]; negative: boolean }
+  | { kind: "stroke"; segments: PathSeg[]; width: number; negative: boolean }
+  | { kind: "flash"; apertureId: string; x: number; y: number; negative: boolean };
 
 export interface CompiledAperture {
   id: string;

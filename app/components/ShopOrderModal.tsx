@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useToast } from '@/app/components/Toast';
-import type { HcaAddress } from '@/lib/hca';
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useToast } from "@/app/components/Toast";
+import type { HcaAddress } from "@/lib/hca";
 
 interface ShopItem {
   id: string;
@@ -26,15 +26,15 @@ interface Props {
   onPlaced: (orderNumber: number, newBalance: number) => void;
 }
 
-const MANAGE_ADDRESSES_URL = 'https://auth.hackclub.com/addresses';
+const MANAGE_ADDRESSES_URL = "https://auth.hackclub.com/addresses";
 
 // Minimal US-friendly phone mask. Accepts anything the user types but formats
 // the final E.164 on submit. Displayed chrome is the placeholder.
 function normalizePhone(raw: string): string | null {
-  const digits = raw.replace(/[^\d]/g, '');
+  const digits = raw.replace(/[^\d]/g, "");
   if (digits.length < 10) return null;
   // If the user typed a leading "+" keep it; otherwise assume US (+1) when 10.
-  if (raw.trim().startsWith('+')) {
+  if (raw.trim().startsWith("+")) {
     return `+${digits}`;
   }
   if (digits.length === 10) return `+1${digits}`;
@@ -46,9 +46,9 @@ function isValidPhone(raw: string): boolean {
 }
 
 function formatAddressLabel(addr: HcaAddress): string {
-  const name = [addr.first_name, addr.last_name].filter(Boolean).join(' ');
-  const parts = [addr.line_1, [addr.city, addr.state].filter(Boolean).join(', ')].filter(Boolean);
-  return `${name ? name + ' — ' : ''}${parts.join(', ')}${addr.postal_code ? ' ' + addr.postal_code : ''}`.trim();
+  const name = [addr.first_name, addr.last_name].filter(Boolean).join(" ");
+  const parts = [addr.line_1, [addr.city, addr.state].filter(Boolean).join(", ")].filter(Boolean);
+  return `${name ? name + " — " : ""}${parts.join(", ")}${addr.postal_code ? " " + addr.postal_code : ""}`.trim();
 }
 
 export default function ShopOrderModal({
@@ -67,15 +67,16 @@ export default function ShopOrderModal({
   const [addresses, setAddresses] = useState<HcaAddress[] | null>(null);
   const [addressesLoading, setAddressesLoading] = useState(true);
   const [addressError, setAddressError] = useState<string | null>(null);
-  const [selectedAddressId, setSelectedAddressId] = useState<string>('');
-  const [phone, setPhone] = useState('');
+  const [selectedAddressId, setSelectedAddressId] = useState<string>("");
+  const [phone, setPhone] = useState("");
   const [phoneDirty, setPhoneDirty] = useState(false);
 
   const effectivePrice = item.discountPrice ?? item.price;
   const hasDiscount = item.discountPrice !== null && item.discountPrice < item.price;
 
   const showQuantity = item.maxPerUser !== 1;
-  const perUserRemaining = item.maxPerUser > 0 ? Math.max(0, item.maxPerUser - alreadyOwnedCount) : Infinity;
+  const perUserRemaining =
+    item.maxPerUser > 0 ? Math.max(0, item.maxPerUser - alreadyOwnedCount) : Infinity;
   const affordable = Math.floor(bitsBalance / effectivePrice);
   const maxQuantity = Math.max(1, Math.min(affordable, perUserRemaining));
   const [quantity, setQuantity] = useState(1);
@@ -88,19 +89,19 @@ export default function ShopOrderModal({
     setAddressesLoading(true);
     setAddressError(null);
     try {
-      const res = await fetch(`/api/user/hca-addresses${force ? '?t=' + Date.now() : ''}`);
+      const res = await fetch(`/api/user/hca-addresses${force ? "?t=" + Date.now() : ""}`);
       if (!res.ok) {
-        setAddressError('Could not load addresses from HCA');
+        setAddressError("Could not load addresses from HCA");
         setAddresses([]);
         return;
       }
-      const data = await res.json() as { addresses: HcaAddress[]; hcaAvailable: boolean };
+      const data = (await res.json()) as { addresses: HcaAddress[]; hcaAvailable: boolean };
       setAddresses(data.addresses);
       if (!data.hcaAvailable) {
-        setAddressError('Hack Club Auth is not linked to your account');
+        setAddressError("Hack Club Auth is not linked to your account");
       }
     } catch {
-      setAddressError('Network error — could not load addresses');
+      setAddressError("Network error — could not load addresses");
       setAddresses([]);
     } finally {
       setAddressesLoading(false);
@@ -124,7 +125,7 @@ export default function ShopOrderModal({
   // When user switches address, re-seed phone from the new address (unless they've typed their own).
   const currentAddress = useMemo(
     () => addresses?.find((a) => a.id === selectedAddressId) ?? null,
-    [addresses, selectedAddressId]
+    [addresses, selectedAddressId],
   );
   useEffect(() => {
     if (!currentAddress) return;
@@ -148,15 +149,15 @@ export default function ShopOrderModal({
   // Keyboard: Esc closes (focus trap is handled via tabIndex on overlay).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !submitting) {
+      if (e.key === "Escape" && !submitting) {
         if (phoneDirty) {
-          if (!confirm('Discard your changes?')) return;
+          if (!confirm("Discard your changes?")) return;
         }
         onClose();
       }
     };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
   }, [submitting, phoneDirty, onClose]);
 
   // Focus trap: send shift-tab / tab overflow back to first/last element.
@@ -164,11 +165,11 @@ export default function ShopOrderModal({
     const root = modalRef.current;
     if (!root) return;
     const onTab = (e: KeyboardEvent) => {
-      if (e.key !== 'Tab') return;
+      if (e.key !== "Tab") return;
       const focusables = root.querySelectorAll<HTMLElement>(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
       );
-      const enabled = Array.from(focusables).filter((el) => !el.hasAttribute('disabled'));
+      const enabled = Array.from(focusables).filter((el) => !el.hasAttribute("disabled"));
       if (enabled.length === 0) return;
       const first = enabled[0];
       const last = enabled[enabled.length - 1];
@@ -181,8 +182,8 @@ export default function ShopOrderModal({
         first.focus();
       }
     };
-    root.addEventListener('keydown', onTab);
-    return () => root.removeEventListener('keydown', onTab);
+    root.addEventListener("keydown", onTab);
+    return () => root.removeEventListener("keydown", onTab);
   }, []);
 
   const totalCost = effectivePrice * quantity;
@@ -205,9 +206,9 @@ export default function ShopOrderModal({
     setSubmitting(true);
     setSubmitError(null);
     try {
-      const res = await fetch('/api/shop/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const res = await fetch("/api/shop/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           shopItemId: item.id,
           quantity,
@@ -217,14 +218,14 @@ export default function ShopOrderModal({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setSubmitError(typeof data.error === 'string' ? data.error : 'Order failed');
+        setSubmitError(typeof data.error === "string" ? data.error : "Order failed");
         return;
       }
-      showToast(`Order #${data.orderNumber} placed`, { variant: 'success', durationMs: 5000 });
+      showToast(`Order #${data.orderNumber} placed`, { variant: "success", durationMs: 5000 });
       onPlaced(data.orderNumber, data.newBalance);
       onClose();
     } catch {
-      setSubmitError('Network error — could not place order');
+      setSubmitError("Network error — could not place order");
     } finally {
       setSubmitting(false);
     }
@@ -240,7 +241,7 @@ export default function ShopOrderModal({
         className="absolute inset-0 bg-[#3D3229]/80"
         onClick={() => {
           if (submitting) return;
-          if (phoneDirty && !confirm('Discard your changes?')) return;
+          if (phoneDirty && !confirm("Discard your changes?")) return;
           onClose();
         }}
       />
@@ -264,11 +265,17 @@ export default function ShopOrderModal({
             <div className="relative">
               {item.imageUrl ? (
                 <div className="aspect-video bg-cream-200 border border-cream-400 overflow-hidden shop-item-image">
-                  <img src={item.imageUrl} alt="" className="w-full h-full object-contain relative z-[1]" />
+                  <img
+                    src={item.imageUrl}
+                    alt=""
+                    className="w-full h-full object-contain relative z-[1]"
+                  />
                 </div>
               ) : (
                 <div className="aspect-video bg-cream-200 border border-cream-400 flex items-center justify-center shop-item-image">
-                  <span className="text-cream-500 text-sm uppercase tracking-wider relative z-[1]">No image</span>
+                  <span className="text-cream-500 text-sm uppercase tracking-wider relative z-[1]">
+                    No image
+                  </span>
                 </div>
               )}
               {hasDiscount && (
@@ -281,17 +288,23 @@ export default function ShopOrderModal({
               <h2 className="text-2xl text-brown-800 mb-2">{item.name}</h2>
               <p className="text-brown-800 text-sm whitespace-pre-wrap">{item.description}</p>
               {item.longDescription && (
-                <p className="text-brown-800/80 text-sm whitespace-pre-wrap mt-3">{item.longDescription}</p>
+                <p className="text-brown-800/80 text-sm whitespace-pre-wrap mt-3">
+                  {item.longDescription}
+                </p>
               )}
             </div>
             <p className="text-orange-500 font-bold text-xl">
               {hasDiscount ? (
                 <>
-                  {effectivePrice.toLocaleString()} Bits{item.maxPerUser === 1 ? '' : ' each'}
-                  <span className="text-cream-500 line-through font-normal text-base ml-2">{item.price.toLocaleString()}</span>
+                  {effectivePrice.toLocaleString()} Bits{item.maxPerUser === 1 ? "" : " each"}
+                  <span className="text-cream-500 line-through font-normal text-base ml-2">
+                    {item.price.toLocaleString()}
+                  </span>
                 </>
               ) : (
-                <>{item.price.toLocaleString()} Bits{item.maxPerUser === 1 ? '' : ' each'}</>
+                <>
+                  {item.price.toLocaleString()} Bits{item.maxPerUser === 1 ? "" : " each"}
+                </>
               )}
             </p>
           </div>
@@ -302,14 +315,18 @@ export default function ShopOrderModal({
 
             {showQuantity && (
               <div>
-                <label className="block text-sm uppercase tracking-wide mb-2 text-brown-800">Quantity</label>
+                <label className="block text-sm uppercase tracking-wide mb-2 text-brown-800">
+                  Quantity
+                </label>
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                     disabled={quantity <= 1 || submitting}
                     className="bg-cream-300 hover:bg-cream-400 disabled:opacity-50 w-10 h-10 flex items-center justify-center text-brown-800 text-xl cursor-pointer transition-colors"
-                  >−</button>
+                  >
+                    −
+                  </button>
                   <input
                     ref={firstInputRef}
                     type="number"
@@ -327,7 +344,9 @@ export default function ShopOrderModal({
                     onClick={() => setQuantity((q) => Math.min(maxQuantity, q + 1))}
                     disabled={quantity >= maxQuantity || submitting}
                     className="bg-cream-300 hover:bg-cream-400 disabled:opacity-50 w-10 h-10 flex items-center justify-center text-brown-800 text-xl cursor-pointer transition-colors"
-                  >+</button>
+                  >
+                    +
+                  </button>
                   <span className="text-brown-800/70 text-xs uppercase tracking-wide">
                     {item.maxPerUser > 0 && `Max ${perUserRemaining} more`}
                   </span>
@@ -336,22 +355,31 @@ export default function ShopOrderModal({
             )}
 
             <div>
-              <label className="block text-sm uppercase tracking-wide mb-2 text-brown-800">Phone number</label>
+              <label className="block text-sm uppercase tracking-wide mb-2 text-brown-800">
+                Phone number
+              </label>
               <input
                 type="tel"
                 inputMode="tel"
                 placeholder="+1 (555) 123-4567"
                 value={phone}
-                onChange={(e) => { setPhone(e.target.value); setPhoneDirty(true); }}
+                onChange={(e) => {
+                  setPhone(e.target.value);
+                  setPhoneDirty(true);
+                }}
                 className="w-full px-3 py-2 bg-cream-50 border border-cream-600 text-brown-800 focus:outline-none focus:border-orange-500"
               />
               {phone && !isValidPhone(phone) && (
-                <p className="text-red-600 text-xs mt-1 uppercase tracking-wide">Enter a valid phone number (10+ digits)</p>
+                <p className="text-red-600 text-xs mt-1 uppercase tracking-wide">
+                  Enter a valid phone number (10+ digits)
+                </p>
               )}
             </div>
 
             <div>
-              <label className="block text-sm uppercase tracking-wide mb-2 text-brown-800">Shipping address</label>
+              <label className="block text-sm uppercase tracking-wide mb-2 text-brown-800">
+                Shipping address
+              </label>
               <div className="flex items-stretch gap-2 h-[42px]">
                 {addressesLoading ? (
                   <div className="flex-1 min-w-0 px-3 flex items-center bg-cream-200 border border-cream-400 text-brown-800 text-sm">
@@ -359,7 +387,7 @@ export default function ShopOrderModal({
                   </div>
                 ) : !addresses || addresses.length === 0 ? (
                   <div className="flex-1 min-w-0 px-3 flex items-center bg-cream-200 border border-cream-400 text-brown-800 text-sm">
-                    {addressError ?? 'No addresses on file.'}
+                    {addressError ?? "No addresses on file."}
                   </div>
                 ) : (
                   <select
@@ -369,7 +397,8 @@ export default function ShopOrderModal({
                   >
                     {addresses.map((a) => (
                       <option key={a.id} value={a.id}>
-                        {formatAddressLabel(a)}{a.primary ? ' (Primary)' : ''}
+                        {formatAddressLabel(a)}
+                        {a.primary ? " (Primary)" : ""}
                       </option>
                     ))}
                   </select>
@@ -382,14 +411,27 @@ export default function ShopOrderModal({
                   aria-label="Refresh addresses from HCA"
                   className="shrink-0 w-10 flex items-center justify-center border border-cream-600 bg-cream-50 text-brown-800 hover:text-orange-500 cursor-pointer disabled:opacity-50 transition-colors"
                 >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={addressesLoading ? 'animate-spin' : ''}>
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    className={addressesLoading ? "animate-spin" : ""}
+                  >
                     <polyline points="23 4 23 10 17 10" />
                     <polyline points="1 20 1 14 7 14" />
                     <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
                   </svg>
                 </button>
               </div>
-              <a href={MANAGE_ADDRESSES_URL} target="_blank" rel="noopener noreferrer" className="block text-orange-500 hover:underline text-xs uppercase tracking-wide mt-1.5">
+              <a
+                href={MANAGE_ADDRESSES_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block text-orange-500 hover:underline text-xs uppercase tracking-wide mt-1.5"
+              >
                 Manage my addresses →
               </a>
             </div>
@@ -401,7 +443,9 @@ export default function ShopOrderModal({
                   {hasDiscount ? (
                     <>
                       {effectivePrice.toLocaleString()} bits
-                      <span className="text-cream-500 line-through ml-1">{item.price.toLocaleString()}</span>
+                      <span className="text-cream-500 line-through ml-1">
+                        {item.price.toLocaleString()}
+                      </span>
                     </>
                   ) : (
                     <>{effectivePrice.toLocaleString()} bits</>
@@ -415,7 +459,9 @@ export default function ShopOrderModal({
               {hasDiscount && (
                 <div className="flex justify-between text-sm text-orange-500">
                   <span>You save</span>
-                  <span className="font-mono">{((item.price - effectivePrice) * quantity).toLocaleString()} bits</span>
+                  <span className="font-mono">
+                    {((item.price - effectivePrice) * quantity).toLocaleString()} bits
+                  </span>
                 </div>
               )}
               <div className="flex justify-between text-base text-brown-800 font-bold border-t border-cream-400 pt-1 mt-1">
@@ -441,7 +487,7 @@ export default function ShopOrderModal({
 
             {shopClosed && (
               <div className="bg-orange-500/15 border border-orange-500/40 px-3 py-2 text-brown-800 text-sm">
-                {shopClosedMessage ?? 'The Stasis shop is closed.'}
+                {shopClosedMessage ?? "The Stasis shop is closed."}
               </div>
             )}
 
@@ -454,7 +500,7 @@ export default function ShopOrderModal({
                 type="button"
                 onClick={() => {
                   if (submitting) return;
-                  if (phoneDirty && !confirm('Discard your changes?')) return;
+                  if (phoneDirty && !confirm("Discard your changes?")) return;
                   onClose();
                 }}
                 disabled={submitting}
@@ -468,7 +514,7 @@ export default function ShopOrderModal({
                 disabled={!canSubmit}
                 className="px-6 py-3 bg-orange-500 hover:bg-orange-600 text-cream-100 uppercase tracking-wide text-sm font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
-                {shopClosed ? 'Shop closed' : submitting ? 'Placing order…' : 'Place order'}
+                {shopClosed ? "Shop closed" : submitting ? "Placing order…" : "Place order"}
               </button>
             </div>
           </div>

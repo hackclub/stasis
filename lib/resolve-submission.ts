@@ -1,4 +1,4 @@
-import prisma from "@/lib/prisma"
+import prisma from "@/lib/prisma";
 
 /**
  * Resolves an ID to a ProjectSubmission.
@@ -10,8 +10,8 @@ export async function resolveSubmissionId(id: string): Promise<string | null> {
   const submission = await prisma.projectSubmission.findUnique({
     where: { id },
     select: { id: true },
-  })
-  if (submission) return submission.id
+  });
+  if (submission) return submission.id;
 
   // Try as project ID
   const project = await prisma.project.findUnique({
@@ -21,14 +21,14 @@ export async function resolveSubmissionId(id: string): Promise<string | null> {
       designStatus: true,
       buildStatus: true,
     },
-  })
-  if (!project) return null
+  });
+  if (!project) return null;
 
-  const designInReview = project.designStatus === "in_review"
-  const buildInReview = project.buildStatus === "in_review"
-  const activeStage = buildInReview ? "BUILD" : designInReview ? "DESIGN" : null
+  const designInReview = project.designStatus === "in_review";
+  const buildInReview = project.buildStatus === "in_review";
+  const activeStage = buildInReview ? "BUILD" : designInReview ? "DESIGN" : null;
 
-  if (!activeStage) return null
+  if (!activeStage) return null;
 
   // Use the most recent existing submission FOR THE ACTIVE STAGE. Don't grab the
   // single newest submission and then filter by stage — if the newest happens to
@@ -39,12 +39,12 @@ export async function resolveSubmissionId(id: string): Promise<string | null> {
     where: { projectId: project.id, stage: activeStage },
     orderBy: { createdAt: "desc" },
     select: { id: true },
-  })
-  if (existing) return existing.id
+  });
+  if (existing) return existing.id;
 
   // Auto-create one
   const newSub = await prisma.projectSubmission.create({
     data: { projectId: project.id, stage: activeStage },
-  })
-  return newSub.id
+  });
+  return newSub.id;
 }

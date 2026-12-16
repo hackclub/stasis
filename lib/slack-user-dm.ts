@@ -11,30 +11,36 @@
  * `instance` arg on each call if that ever stops being true.
  */
 
-const DEFAULT_INSTANCE = "hackclub.enterprise.slack.com"
+const DEFAULT_INSTANCE = "hackclub.enterprise.slack.com";
 
 export interface UserDMTokens {
-  xoxc: string
-  xoxd: string
-  instance?: string
+  xoxc: string;
+  xoxd: string;
+  instance?: string;
 }
 
 interface SlackError {
-  ok: false
-  error: string
-  status: number
+  ok: false;
+  error: string;
+  status: number;
 }
 
-interface OpenDMResult { channelId: string; alreadyOpen: boolean }
-interface PostMessageResult { ts: string; channelId: string }
+interface OpenDMResult {
+  channelId: string;
+  alreadyOpen: boolean;
+}
+interface PostMessageResult {
+  ts: string;
+  channelId: string;
+}
 
 async function slackUserCall<T = unknown>(
   tokens: UserDMTokens,
   endpoint: string,
-  form: URLSearchParams
+  form: URLSearchParams,
 ): Promise<T> {
-  form.set("token", tokens.xoxc)
-  const instance = tokens.instance ?? DEFAULT_INSTANCE
+  form.set("token", tokens.xoxc);
+  const instance = tokens.instance ?? DEFAULT_INSTANCE;
   const res = await fetch(`https://${instance}/api/${endpoint}`, {
     method: "POST",
     headers: {
@@ -42,54 +48,52 @@ async function slackUserCall<T = unknown>(
       Cookie: `d=${tokens.xoxd}`,
     },
     body: form.toString(),
-  })
-  const data = await res.json().catch(() => ({} as Record<string, unknown>))
+  });
+  const data = await res.json().catch(() => ({}) as Record<string, unknown>);
   if (!data || (data as { ok?: boolean }).ok !== true) {
     const err: SlackError = {
       ok: false,
-      error: typeof (data as { error?: string }).error === "string"
-        ? (data as { error: string }).error
-        : `http_${res.status}`,
+      error:
+        typeof (data as { error?: string }).error === "string"
+          ? (data as { error: string }).error
+          : `http_${res.status}`,
       status: res.status,
-    }
-    throw err
+    };
+    throw err;
   }
-  return data as T
+  return data as T;
 }
 
-export async function openUserDM(
-  tokens: UserDMTokens,
-  slackId: string
-): Promise<OpenDMResult> {
-  const form = new URLSearchParams()
-  form.set("users", slackId)
+export async function openUserDM(tokens: UserDMTokens, slackId: string): Promise<OpenDMResult> {
+  const form = new URLSearchParams();
+  form.set("users", slackId);
   const data = await slackUserCall<{ channel: { id: string }; already_open?: boolean }>(
     tokens,
     "conversations.open",
-    form
-  )
-  return { channelId: data.channel.id, alreadyOpen: data.already_open ?? false }
+    form,
+  );
+  return { channelId: data.channel.id, alreadyOpen: data.already_open ?? false };
 }
 
 export async function closeUserDM(tokens: UserDMTokens, channelId: string): Promise<void> {
-  const form = new URLSearchParams()
-  form.set("channel", channelId)
-  await slackUserCall(tokens, "conversations.close", form)
+  const form = new URLSearchParams();
+  form.set("channel", channelId);
+  await slackUserCall(tokens, "conversations.close", form);
 }
 
 export interface SlackHistoryMessage {
-  ts: string
-  user?: string
-  text?: string
-  thread_ts?: string
-  reply_count?: number
-  subtype?: string
+  ts: string;
+  user?: string;
+  text?: string;
+  thread_ts?: string;
+  reply_count?: number;
+  subtype?: string;
 }
 
 interface PaginatedHistory {
-  messages?: SlackHistoryMessage[]
-  has_more?: boolean
-  response_metadata?: { next_cursor?: string }
+  messages?: SlackHistoryMessage[];
+  has_more?: boolean;
+  response_metadata?: { next_cursor?: string };
 }
 
 /**
@@ -103,21 +107,21 @@ export async function fetchUserDMHistorySince(
   channelId: string,
   oldestUnix: string,
 ): Promise<SlackHistoryMessage[]> {
-  const all: SlackHistoryMessage[] = []
-  let cursor: string | undefined
+  const all: SlackHistoryMessage[] = [];
+  let cursor: string | undefined;
   while (true) {
-    const form = new URLSearchParams()
-    form.set("channel", channelId)
-    form.set("limit", "200")
-    form.set("oldest", oldestUnix)
-    form.set("inclusive", "true")
-    if (cursor) form.set("cursor", cursor)
-    const data = await slackUserCall<PaginatedHistory>(tokens, "conversations.history", form)
-    if (data.messages) all.push(...data.messages)
-    if (!data.has_more || !data.response_metadata?.next_cursor) break
-    cursor = data.response_metadata.next_cursor
+    const form = new URLSearchParams();
+    form.set("channel", channelId);
+    form.set("limit", "200");
+    form.set("oldest", oldestUnix);
+    form.set("inclusive", "true");
+    if (cursor) form.set("cursor", cursor);
+    const data = await slackUserCall<PaginatedHistory>(tokens, "conversations.history", form);
+    if (data.messages) all.push(...data.messages);
+    if (!data.has_more || !data.response_metadata?.next_cursor) break;
+    cursor = data.response_metadata.next_cursor;
   }
-  return all.sort((a, b) => Number(a.ts) - Number(b.ts))
+  return all.sort((a, b) => Number(a.ts) - Number(b.ts));
 }
 
 /** Pull replies in a thread; parent is excluded. Sorted ascending by ts. */
@@ -126,39 +130,39 @@ export async function fetchUserDMThreadReplies(
   channelId: string,
   threadTs: string,
 ): Promise<SlackHistoryMessage[]> {
-  const all: SlackHistoryMessage[] = []
-  let cursor: string | undefined
+  const all: SlackHistoryMessage[] = [];
+  let cursor: string | undefined;
   while (true) {
-    const form = new URLSearchParams()
-    form.set("channel", channelId)
-    form.set("ts", threadTs)
-    form.set("limit", "200")
-    if (cursor) form.set("cursor", cursor)
-    const data = await slackUserCall<PaginatedHistory>(tokens, "conversations.replies", form)
-    if (data.messages) all.push(...data.messages)
-    if (!data.has_more || !data.response_metadata?.next_cursor) break
-    cursor = data.response_metadata.next_cursor
+    const form = new URLSearchParams();
+    form.set("channel", channelId);
+    form.set("ts", threadTs);
+    form.set("limit", "200");
+    if (cursor) form.set("cursor", cursor);
+    const data = await slackUserCall<PaginatedHistory>(tokens, "conversations.replies", form);
+    if (data.messages) all.push(...data.messages);
+    if (!data.has_more || !data.response_metadata?.next_cursor) break;
+    cursor = data.response_metadata.next_cursor;
   }
-  return all.filter((m) => m.ts !== threadTs).sort((a, b) => Number(a.ts) - Number(b.ts))
+  return all.filter((m) => m.ts !== threadTs).sort((a, b) => Number(a.ts) - Number(b.ts));
 }
 
 export async function postUserMessage(
   tokens: UserDMTokens,
   channelId: string,
-  text: string
+  text: string,
 ): Promise<PostMessageResult> {
-  const form = new URLSearchParams()
-  form.set("channel", channelId)
-  form.set("text", text)
+  const form = new URLSearchParams();
+  form.set("channel", channelId);
+  form.set("text", text);
   // mrkdwn rendering ON. Slack mrkdwn supports *bold*, _italic_, `code`,
   // > quote, <url|label>, and bullet lists with leading "•".
-  form.set("mrkdwn", "true")
+  form.set("mrkdwn", "true");
   const data = await slackUserCall<{ ts: string; channel: string }>(
     tokens,
     "chat.postMessage",
-    form
-  )
-  return { ts: data.ts, channelId: data.channel }
+    form,
+  );
+  return { ts: data.ts, channelId: data.channel };
 }
 
 /**
@@ -173,13 +177,13 @@ export async function postUserMessage(
 export async function sendUserDM(
   tokens: UserDMTokens,
   slackId: string,
-  text: string
+  text: string,
 ): Promise<{ ts: string; channelId: string; alreadyOpen: boolean }> {
-  const { channelId, alreadyOpen } = await openUserDM(tokens, slackId)
-  const { ts } = await postUserMessage(tokens, channelId, text)
-  return { ts, channelId, alreadyOpen }
+  const { channelId, alreadyOpen } = await openUserDM(tokens, slackId);
+  const { ts } = await postUserMessage(tokens, channelId, text);
+  return { ts, channelId, alreadyOpen };
 }
 
 export function isSlackError(e: unknown): e is SlackError {
-  return !!e && typeof e === "object" && "ok" in e && (e as { ok: unknown }).ok === false
+  return !!e && typeof e === "object" && "ok" in e && (e as { ok: unknown }).ok === false;
 }

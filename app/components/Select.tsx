@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 export interface SelectOption {
   value: string;
@@ -24,7 +24,7 @@ export function Select({
   options,
   placeholder,
   disabled = false,
-  align = 'left',
+  align = "left",
   triggerRef: externalTriggerRef,
   ariaKeyshortcuts,
 }: Readonly<{
@@ -33,7 +33,7 @@ export function Select({
   options: SelectOption[];
   placeholder?: string;
   disabled?: boolean;
-  align?: 'left' | 'right';
+  align?: "left" | "right";
   triggerRef?: React.RefObject<HTMLButtonElement | null>;
   ariaKeyshortcuts?: string;
 }>) {
@@ -42,7 +42,9 @@ export function Select({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const listboxId = useId();
-  const [position, setPosition] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [position, setPosition] = useState<{ top: number; left: number; width: number } | null>(
+    null,
+  );
 
   const setTriggerRef = (node: HTMLButtonElement | null) => {
     (triggerRef as React.MutableRefObject<HTMLButtonElement | null>).current = node;
@@ -62,17 +64,17 @@ export function Select({
       setOpen(false);
     }
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
+      if (e.key === "Escape") {
         e.stopPropagation();
         setOpen(false);
         triggerRef.current?.focus();
       }
     }
-    window.addEventListener('mousedown', onDown);
-    window.addEventListener('keydown', onKey, true);
+    window.addEventListener("mousedown", onDown);
+    window.addEventListener("keydown", onKey, true);
     return () => {
-      window.removeEventListener('mousedown', onDown);
-      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener("mousedown", onDown);
+      window.removeEventListener("keydown", onKey, true);
     };
   }, [open]);
 
@@ -83,11 +85,11 @@ export function Select({
       setPosition({ top: r.bottom + 4, left: r.left, width: r.width });
     }
     update();
-    window.addEventListener('scroll', update, true);
-    window.addEventListener('resize', update);
+    window.addEventListener("scroll", update, true);
+    window.addEventListener("resize", update);
     return () => {
-      window.removeEventListener('scroll', update, true);
-      window.removeEventListener('resize', update);
+      window.removeEventListener("scroll", update, true);
+      window.removeEventListener("resize", update);
     };
   }, [open]);
 
@@ -119,21 +121,33 @@ export function Select({
   function onTriggerKey(e: React.KeyboardEvent<HTMLButtonElement>) {
     if (disabled) return;
     if (!open) {
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         setOpen(true);
       }
       return;
     }
-    if (e.key === 'ArrowDown') { e.preventDefault(); step(1); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); step(-1); }
-    else if (e.key === 'Home') { e.preventDefault(); setHighlight(0); }
-    else if (e.key === 'End') { e.preventDefault(); setHighlight(options.length - 1); }
-    else if (e.key === 'Enter') { e.preventDefault(); commit(highlight); }
-    else if (e.key === 'Tab') { setOpen(false); }
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      step(1);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      step(-1);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      setHighlight(0);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      setHighlight(options.length - 1);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      commit(highlight);
+    } else if (e.key === "Tab") {
+      setOpen(false);
+    }
   }
 
-  const borderCls = open ? 'border-orange-500' : 'border-cream-500/20';
+  const borderCls = open ? "border-orange-500" : "border-cream-500/20";
 
   return (
     <>
@@ -149,13 +163,13 @@ export function Select({
         aria-keyshortcuts={ariaKeyshortcuts}
         className={`w-full flex items-center justify-between gap-2 px-3 py-1.5 text-sm border bg-brown-900 text-cream-50 cursor-pointer outline-none transition-colors duration-150 focus:border-orange-500 focus-visible:ring-1 focus-visible:ring-orange-500 disabled:opacity-50 disabled:cursor-not-allowed ${borderCls}`}
       >
-        <span className={`truncate min-w-0 text-left ${selected?.tone ?? ''}`}>
-          {selected?.label ?? placeholder ?? '—'}
+        <span className={`truncate min-w-0 text-left ${selected?.tone ?? ""}`}>
+          {selected?.label ?? placeholder ?? "—"}
         </span>
         <Caret open={open} />
       </button>
 
-      {open && position && typeof document !== 'undefined'
+      {open && position && typeof document !== "undefined"
         ? createPortal(
             <div
               ref={menuRef}
@@ -163,10 +177,10 @@ export function Select({
               id={listboxId}
               tabIndex={-1}
               style={{
-                position: 'fixed',
+                position: "fixed",
                 top: position.top,
                 left:
-                  align === 'right'
+                  align === "right"
                     ? Math.max(8, position.left + position.width - Math.max(position.width, 200))
                     : position.left,
                 minWidth: Math.max(position.width, 200),
@@ -178,10 +192,10 @@ export function Select({
                 const isSelected = opt.value === value;
                 const isHighlight = i === highlight;
                 const rowBg = opt.disabled
-                  ? 'text-cream-400 cursor-not-allowed'
+                  ? "text-cream-400 cursor-not-allowed"
                   : isHighlight
-                    ? 'bg-orange-500/15 text-orange-300'
-                    : 'text-cream-100 hover:bg-orange-500/10';
+                    ? "bg-orange-500/15 text-orange-300"
+                    : "text-cream-100 hover:bg-orange-500/10";
                 return (
                   <button
                     key={opt.value}
@@ -196,9 +210,11 @@ export function Select({
                     <span className="flex items-center gap-2 min-w-0">
                       <span
                         aria-hidden
-                        className={`text-xs leading-none w-2 ${isSelected ? 'text-orange-400' : 'invisible'}`}
-                      >›</span>
-                      <span className={`truncate text-sm ${opt.tone ?? ''}`}>{opt.label}</span>
+                        className={`text-xs leading-none w-2 ${isSelected ? "text-orange-400" : "invisible"}`}
+                      >
+                        ›
+                      </span>
+                      <span className={`truncate text-sm ${opt.tone ?? ""}`}>{opt.label}</span>
                     </span>
                     {opt.hint ? (
                       <span className="block text-[11px] text-cream-400 truncate tabular-nums mt-0.5 pl-4">
@@ -220,9 +236,11 @@ function Caret({ open }: { open: boolean }) {
   return (
     <span
       className={`text-cream-300 text-[9px] tracking-widest leading-none transition-transform duration-200 ${
-        open ? 'rotate-180' : ''
+        open ? "rotate-180" : ""
       }`}
       aria-hidden
-    >▼</span>
+    >
+      ▼
+    </span>
   );
 }

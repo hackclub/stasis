@@ -4,10 +4,7 @@ import { requireAdmin } from "@/lib/admin-auth";
 
 const TABLE_ID = process.env.AIRTABLE_YSWS_TABLE_ID || "tblIZNXNzbBac9FvX";
 
-export async function GET(
-  _request: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const authCheck = await requireAdmin();
   if (authCheck.error) return authCheck.error;
 

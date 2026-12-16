@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from "react";
 
 interface ImpersonationInfo {
   userId: string;
@@ -13,12 +13,10 @@ export function ImpersonationBanner() {
   const [ending, setEnding] = useState(false);
 
   useEffect(() => {
-    const cookie = document.cookie
-      .split('; ')
-      .find(c => c.startsWith('stasis-impersonating='));
+    const cookie = document.cookie.split("; ").find((c) => c.startsWith("stasis-impersonating="));
     if (cookie) {
       try {
-        setInfo(JSON.parse(decodeURIComponent(cookie.split('=').slice(1).join('='))));
+        setInfo(JSON.parse(decodeURIComponent(cookie.split("=").slice(1).join("="))));
       } catch {
         // ignore
       }
@@ -36,22 +34,22 @@ export function ImpersonationBanner() {
         onClick={async () => {
           setEnding(true);
           try {
-            const res = await fetch('/api/admin/impersonate', { method: 'DELETE' });
+            const res = await fetch("/api/admin/impersonate", { method: "DELETE" });
             if (res.ok) {
-              window.location.href = '/admin/users';
+              window.location.href = "/admin/users";
             } else {
-              alert('Failed to end impersonation');
+              alert("Failed to end impersonation");
               setEnding(false);
             }
           } catch {
-            alert('Failed to end impersonation');
+            alert("Failed to end impersonation");
             setEnding(false);
           }
         }}
         disabled={ending}
         className="px-3 py-1 bg-white text-purple-600 text-xs uppercase font-medium hover:bg-purple-100 transition-colors cursor-pointer disabled:opacity-50"
       >
-        {ending ? 'Ending...' : 'End Impersonation'}
+        {ending ? "Ending..." : "End Impersonation"}
       </button>
     </div>
   );

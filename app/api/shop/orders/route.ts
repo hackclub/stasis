@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: SHOP_CLOSED_MESSAGE, code: "SHOP_CLOSED" }, { status: 403 });
   }
 
-  const body = await request.json().catch(() => ({})) as {
+  const body = (await request.json().catch(() => ({}))) as {
     shopItemId?: string;
     quantity?: number;
     addressId?: string;
@@ -44,9 +44,11 @@ export async function POST(request: NextRequest) {
     if (err instanceof ShopOrderError) {
       const code = err.code;
       const status =
-        code === "ITEM_NOT_FOUND" || code === "NO_HCA_IDENTITY" ? 404 :
-        code === "INVALID_STATE" ? 409 :
-        400;
+        code === "ITEM_NOT_FOUND" || code === "NO_HCA_IDENTITY"
+          ? 404
+          : code === "INVALID_STATE"
+            ? 409
+            : 400;
       return NextResponse.json({ error: err.message, code }, { status });
     }
     console.error("[shop/orders POST]", err);

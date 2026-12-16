@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { Suspense, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
-import PageBorder from '../components/PageBorder';
-import { NoiseOverlay } from '../components/NoiseOverlay';
+import { Suspense, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import PageBorder from "../components/PageBorder";
+import { NoiseOverlay } from "../components/NoiseOverlay";
 
 type Sponsor = {
   name: string;
@@ -16,31 +16,30 @@ type Sponsor = {
 
 const SPONSORS: readonly Sponsor[] = [
   {
-    name: 'Alpha School',
-    src: '/alphaschool-logo.svg',
-    href: 'https://alpha.school/',
-    sizeClass: 'h-16 md:h-24 w-auto',
+    name: "Alpha School",
+    src: "/alphaschool-logo.svg",
+    href: "https://alpha.school/",
+    sizeClass: "h-16 md:h-24 w-auto",
     blurb:
-      'Alpha School is an AI-powered private K-12 network where students master core academics in just 2 hours a day using personalized learning paths and spend afternoons on life skills and entrepreneurial passion projects.',
+      "Alpha School is an AI-powered private K-12 network where students master core academics in just 2 hours a day using personalized learning paths and spend afternoons on life skills and entrepreneurial passion projects.",
   },
   {
-    name: '021',
-    src: '/021-logo.svg',
-    href: 'https://www.021.vc/',
-    sizeClass: 'h-14 md:h-20 w-auto',
+    name: "021",
+    src: "/021-logo.svg",
+    href: "https://www.021.vc/",
+    sizeClass: "h-14 md:h-20 w-auto",
   },
   {
-    name: 'Arena Hall',
-    src: '/arenahall.png',
-    href: 'https://www.arenahall.com/',
-    sizeClass: 'w-48 md:w-64 h-auto',
+    name: "Arena Hall",
+    src: "/arenahall.png",
+    href: "https://www.arenahall.com/",
+    sizeClass: "w-48 md:w-64 h-auto",
     blurb:
       "Arena Hall, where Stasis is hosted, was founded in Austin, TX to find, convene, and serve purpose-driven individuals building the future. Its members are creating solutions to society's biggest challenges in energy, education, space, and infrastructure.",
   },
 ] as const;
 
-const SCRAMBLE_CHARSET =
-  'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789@#$%&*';
+const SCRAMBLE_CHARSET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789@#$%&*";
 
 function ScrambleText({
   text,
@@ -64,11 +63,11 @@ function ScrambleText({
       return;
     }
 
-    const chars = text.split('');
+    const chars = text.split("");
     const lockTimes = chars.map((c, i) =>
-      /[^\w]/.test(c) || c === ' '
+      /[^\w]/.test(c) || c === " "
         ? 0
-        : (Math.random() * delayMax + (i / chars.length) * staggerMax) * 1000
+        : (Math.random() * delayMax + (i / chars.length) * staggerMax) * 1000,
     );
     const start = performance.now();
     const totalMs = duration * 1000;
@@ -76,11 +75,11 @@ function ScrambleText({
     const tick = () => {
       const elapsed = performance.now() - start;
       const next = chars.map((c, i) => {
-        if (c === ' ' || /[^\w]/.test(c)) return c;
+        if (c === " " || /[^\w]/.test(c)) return c;
         if (elapsed >= lockTimes[i]) return c;
         return SCRAMBLE_CHARSET[Math.floor(Math.random() * SCRAMBLE_CHARSET.length)];
       });
-      setDisplay(next.join(''));
+      setDisplay(next.join(""));
 
       if (elapsed < totalMs) {
         frameRef.current = requestAnimationFrame(tick);
@@ -115,7 +114,7 @@ function SponsorCard({ sponsor }: Readonly<{ sponsor: Sponsor }>) {
         className="group relative block bg-cream-100/60 border border-cream-400 p-8 md:p-12 h-44 md:h-56 overflow-hidden transition-colors hover:bg-cream-100 hover:border-[#d95d39]"
       >
         <div
-          className={`flex items-center justify-center h-full w-full transition duration-300 ${sponsor.blurb ? 'group-hover:blur-md group-hover:opacity-40' : ''}`}
+          className={`flex items-center justify-center h-full w-full transition duration-300 ${sponsor.blurb ? "group-hover:blur-md group-hover:opacity-40" : ""}`}
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- plain <img> so per-sponsor height classes drive sizing dynamically */}
           <img
@@ -141,13 +140,13 @@ function SponsorsContent() {
     <div className="bg-[linear-gradient(#DAD2BF99,#DAD2BF99),url(/noise-smooth.png)] font-mono text-brown-800 bg-container overflow-x-hidden">
       <style jsx>{`
         .bg-container::before {
-          content: '';
+          content: "";
           position: fixed;
           top: 0;
           left: 0;
           width: 100%;
           height: 100%;
-          background: linear-gradient(#DAD2BF99, #DAD2BF99), url(/noise-smooth.png);
+          background: linear-gradient(#dad2bf99, #dad2bf99), url(/noise-smooth.png);
           pointer-events: none;
           z-index: -1;
         }

@@ -60,9 +60,7 @@ export async function GET(request: NextRequest) {
   const [orders, statusCounts] = await Promise.all([
     prisma.shopOrder.findMany({
       where,
-      orderBy: isDefaultSort
-        ? [{ status: "asc" }, { placedAt: "asc" }]
-        : [sortOrder],
+      orderBy: isDefaultSort ? [{ status: "asc" }, { placedAt: "asc" }] : [sortOrder],
       take: 500,
       select: {
         id: true,
@@ -100,7 +98,9 @@ export async function GET(request: NextRequest) {
   for (const c of statusCounts) counts[c.status] = c._count._all;
 
   const itemOptions = Array.from(
-    new Map(orders.map((o) => [o.shopItem.id, { id: o.shopItem.id, name: o.shopItem.name }])).values()
+    new Map(
+      orders.map((o) => [o.shopItem.id, { id: o.shopItem.id, name: o.shopItem.name }]),
+    ).values(),
   );
 
   return NextResponse.json({

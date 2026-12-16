@@ -19,7 +19,7 @@ function normalizeUrl(url: string | undefined | null): string | null {
   // Normalize github URLs to repo root (strip /tree/..., /blob/..., /commit/...)
   u = u.replace(
     /^(https:\/\/github\.com\/[^/]+\/[^/]+)\/(tree|blob|commit|releases|issues|pull)\/.*/,
-    "$1"
+    "$1",
   );
   return u;
 }
@@ -28,10 +28,7 @@ let requestQueue = Promise.resolve();
 let requestCount = 0;
 const RATE_LIMIT_PER_SEC = 4; // stay under Airtable's 5/s
 
-async function rateLimitedFetch(
-  url: string,
-  options: RequestInit = {}
-): Promise<Response> {
+async function rateLimitedFetch(url: string, options: RequestInit = {}): Promise<Response> {
   return new Promise((resolve, reject) => {
     requestQueue = requestQueue.then(async () => {
       requestCount++;
@@ -52,7 +49,7 @@ async function airtableFetch(
   baseId: string,
   apiKey: string,
   path: string,
-  options: RequestInit = {}
+  options: RequestInit = {},
 ): Promise<any> {
   const url = `https://api.airtable.com/v0/${baseId}/${path}`;
   const res = await rateLimitedFetch(url, {
@@ -79,16 +76,14 @@ async function fetchAllRecords(
   baseId: string,
   apiKey: string,
   tableId: string,
-  params: { fields?: string[]; filterByFormula?: string } = {}
+  params: { fields?: string[]; filterByFormula?: string } = {},
 ): Promise<AirtableRecord[]> {
   const records: AirtableRecord[] = [];
   let offset: string | undefined;
   do {
     const qp = new URLSearchParams();
-    if (params.fields)
-      params.fields.forEach((f) => qp.append("fields[]", f));
-    if (params.filterByFormula)
-      qp.set("filterByFormula", params.filterByFormula);
+    if (params.fields) params.fields.forEach((f) => qp.append("fields[]", f));
+    if (params.filterByFormula) qp.set("filterByFormula", params.filterByFormula);
     if (offset) qp.set("offset", offset);
     qp.set("pageSize", "100");
 
@@ -111,27 +106,20 @@ async function main() {
   console.log("Looking up unified DB table ID...");
   const metaRes = await rateLimitedFetch(
     `https://api.airtable.com/v0/meta/bases/${UNIFIED_BASE_ID}/tables`,
-    { headers: { Authorization: `Bearer ${UNIFIED_API_KEY}` } }
+    { headers: { Authorization: `Bearer ${UNIFIED_API_KEY}` } },
   );
   const meta = await metaRes.json();
-  const approvedTable = (meta as any).tables?.find(
-    (t: any) => t.name === "Approved Projects"
-  );
+  const approvedTable = (meta as any).tables?.find((t: any) => t.name === "Approved Projects");
   if (!approvedTable) throw new Error("Could not find Approved Projects table");
   const unifiedTableId = approvedTable.id;
   console.log(`  Approved Projects table: ${unifiedTableId}`);
 
   // 2. Fetch pending (unsubmitted) Stasis submissions
   console.log("\nFetching pending Stasis submissions...");
-  const submissions = await fetchAllRecords(
-    STASIS_BASE_ID,
-    STASIS_API_KEY,
-    STASIS_TABLE_ID,
-    {
-      fields: ["Code URL", "Duplicate Code URL in Unified DB"],
-      filterByFormula: "{Automation - Status} = '1–Pending Submission'",
-    }
-  );
+  const submissions = await fetchAllRecords(STASIS_BASE_ID, STASIS_API_KEY, STASIS_TABLE_ID, {
+    fields: ["Code URL", "Duplicate Code URL in Unified DB"],
+    filterByFormula: "{Automation - Status} = '1–Pending Submission'",
+  });
 
   // Build map: normalized URL -> submission records
   const stasisUrlMap = new Map<string, AirtableRecord[]>();
@@ -153,7 +141,7 @@ async function main() {
     stasisUrlMap.get(norm)!.push(rec);
   }
   console.log(
-    `  ${submissions.length} total, ${stasisUrlMap.size} unique URLs to check (${skippedNoUrl} no URL, ${skippedAlreadySet} already checked)`
+    `  ${submissions.length} total, ${stasisUrlMap.size} unique URLs to check (${skippedNoUrl} no URL, ${skippedAlreadySet} already checked)`,
   );
 
   // 3. For each unique Stasis code URL, search the unified DB for a non-Stasis match
@@ -162,8 +150,7 @@ async function main() {
   let checked = 0;
   for (const [normUrl, stasisRecs] of stasisUrlMap) {
     checked++;
-    if (checked % 25 === 0)
-      console.log(`  Checked ${checked}/${stasisUrlMap.size}...`);
+    if (checked % 25 === 0) console.log(`  Checked ${checked}/${stasisUrlMap.size}...`);
 
     const escapedUrl = normUrl.replace(/'/g, "\\'");
     const formula = `AND({Code URL} = '${escapedUrl}', NOT(FIND('${STASIS_PROGRAM_ID}', ARRAYJOIN({YSWS}))))`;
@@ -173,11 +160,7 @@ async function main() {
     qp.set("pageSize", "1");
 
     try {
-      const data = await airtableFetch(
-        UNIFIED_BASE_ID,
-        UNIFIED_API_KEY,
-        `${unifiedTableId}?${qp}`
-      );
+      const data = await airtableFetch(UNIFIED_BASE_ID, UNIFIED_API_KEY, `${unifiedTableId}?${qp}`);
       if (data.records.length > 0) {
         const matchId = data.records[0].id;
         const link = `https://airtable.com/${UNIFIED_BASE_ID}/${unifiedTableId}/${matchId}`;
@@ -190,7 +173,7 @@ async function main() {
       console.error(`  Error checking ${normUrl}: ${e.message}`);
     }
   }
-  console.log(`  Checked ${checked}/${stasisUrlMap.size}`)
+  console.log(`  Checked ${checked}/${stasisUrlMap.size}`);
 
   console.log(`\nFound ${updates.length} submissions with duplicate code URLs:`);
   for (const u of updates) {
@@ -204,9 +187,7 @@ async function main() {
   }
 
   if (dryRun) {
-    console.log(
-      `\nDry run complete. Run with --apply to update ${updates.length} records.`
-    );
+    console.log(`\nDry run complete. Run with --apply to update ${updates.length} records.`);
     return;
   }
 
@@ -223,9 +204,7 @@ async function main() {
         })),
       }),
     });
-    console.log(
-      `  Updated ${Math.min(i + 10, updates.length)}/${updates.length}`
-    );
+    console.log(`  Updated ${Math.min(i + 10, updates.length)}/${updates.length}`);
   }
 
   console.log("\nDone!");

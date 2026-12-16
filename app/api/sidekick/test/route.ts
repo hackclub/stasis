@@ -25,7 +25,7 @@ export async function GET() {
 
   const dmResult = await sendSlackDM(
     user.slackId,
-    `Thanks for signing up for Stasis! Your Stasis Sidekick is <@${user.slackId}>. They're your go-to person if you need any help with building and shipping your hardware projects. Go DM them and say hi!`
+    `Thanks for signing up for Stasis! Your Stasis Sidekick is <@${user.slackId}>. They're your go-to person if you need any help with building and shipping your hardware projects. Go DM them and say hi!`,
   );
 
   return NextResponse.json({

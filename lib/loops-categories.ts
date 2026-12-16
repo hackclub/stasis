@@ -1,15 +1,15 @@
-import Airtable from 'airtable';
-import prisma from './prisma';
+import Airtable from "airtable";
+import prisma from "./prisma";
 
-type AirtableBase = ReturnType<Airtable['base']>;
+type AirtableBase = ReturnType<Airtable["base"]>;
 type AirtableFieldSet = Airtable.FieldSet;
 type AirtableRecords = Airtable.Records<AirtableFieldSet>;
 
 // New "Loops Categories" table on the Stasis Airtable base. The external sync
 // system reads this table to bucket users into Loops audience groups.
-const TABLE_NAME = 'Loops Categories';
-const FIELD_EMAIL = 'email';
-const FIELD_IS_GIRL_REACHED_OUT = 'Loops - stasisIsGirlReachedOut';
+const TABLE_NAME = "Loops Categories";
+const FIELD_EMAIL = "email";
+const FIELD_IS_GIRL_REACHED_OUT = "Loops - stasisIsGirlReachedOut";
 
 const TAG_YES = 1;
 const TAG_EMPTY = 0;
@@ -40,7 +40,7 @@ async function buildDesiredCategoryMap(): Promise<Map<string, { email: string; v
     const trimmed = rawEmail.trim();
     if (!trimmed) continue;
     const key = trimmed.toLowerCase();
-    const value = c.isGirl === true && c.outreachStatus === 'CONTACTED' ? TAG_YES : TAG_EMPTY;
+    const value = c.isGirl === true && c.outreachStatus === "CONTACTED" ? TAG_YES : TAG_EMPTY;
     // Last write wins; if the same email shows up twice (shouldn't happen),
     // prefer the YES value so we never silently downgrade a tag.
     const existing = desired.get(key);
@@ -57,18 +57,16 @@ interface ExistingRow {
   value: number | null;
 }
 
-async function fetchAllExistingRows(
-  base: AirtableBase,
-): Promise<Map<string, ExistingRow>> {
+async function fetchAllExistingRows(base: AirtableBase): Promise<Map<string, ExistingRow>> {
   const byEmail = new Map<string, ExistingRow>();
   await base(TABLE_NAME)
     .select({ fields: [FIELD_EMAIL, FIELD_IS_GIRL_REACHED_OUT], pageSize: 100 })
     .eachPage((records: AirtableRecords, fetchNextPage: () => void) => {
       for (const r of records) {
-        const email = (r.get(FIELD_EMAIL) as string | undefined) ?? '';
+        const email = (r.get(FIELD_EMAIL) as string | undefined) ?? "";
         if (!email) continue;
         const raw = r.get(FIELD_IS_GIRL_REACHED_OUT);
-        const value = typeof raw === 'number' ? raw : raw == null ? null : Number(raw);
+        const value = typeof raw === "number" ? raw : raw == null ? null : Number(raw);
         byEmail.set(email.trim().toLowerCase(), {
           id: r.id,
           email,
@@ -137,10 +135,10 @@ async function batchUpdate(
 }
 
 export interface LoopsCategoriesSyncResult {
-  scanned: number;        // candidates considered
-  created: number;        // new rows added to Airtable
-  updated: number;        // existing rows whose tag value changed
-  unchanged: number;      // existing rows already matching desired value
+  scanned: number; // candidates considered
+  created: number; // new rows added to Airtable
+  updated: number; // existing rows whose tag value changed
+  unchanged: number; // existing rows already matching desired value
   girlsReachedOut: number; // total candidates tagged YES this run
   /** True when the Airtable PAT lacks write scope on this base. Expected on
    *  dev — the prod PAT has write access, dev PATs usually don't. The sync
@@ -157,7 +155,7 @@ export async function syncLoopsCategories(): Promise<LoopsCategoriesSyncResult> 
   const apiKey = process.env.AIRTABLE_API_KEY;
   const baseId = process.env.AIRTABLE_BASE_ID;
   if (!apiKey || !baseId) {
-    throw new Error('Airtable credentials not configured (AIRTABLE_API_KEY / AIRTABLE_BASE_ID)');
+    throw new Error("Airtable credentials not configured (AIRTABLE_API_KEY / AIRTABLE_BASE_ID)");
   }
   const base = new Airtable({ apiKey }).base(baseId);
 

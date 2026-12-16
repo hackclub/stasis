@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { useEffect, useRef } from 'react';
-import AsteroidCat, { AsteroidCatRef } from './AsteroidCat';
+import { useEffect, useRef } from "react";
+import AsteroidCat, { AsteroidCatRef } from "./AsteroidCat";
 
 declare global {
   interface Window {
@@ -14,7 +14,7 @@ export default function AsteroidCatWrapper() {
 
   useEffect(() => {
     window.__stasisAsteroidCat = {
-      trigger: () => asteroidCatRef.current?.trigger()
+      trigger: () => asteroidCatRef.current?.trigger(),
     };
     return () => {
       delete window.__stasisAsteroidCat;

@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useCallback, useRef } from 'react';
-import Link from 'next/link';
-import Image from 'next/image';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useState, useEffect, useCallback, useRef } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { useRouter, useSearchParams } from "next/navigation";
 import type { ProjectTag, BadgeType } from "@/app/generated/prisma/enums";
 import type { DiscoverSort, DiscoverStatus } from "@/app/api/discover/route";
 import { VALID_BADGE_TYPES } from "@/lib/badges";
@@ -29,7 +29,6 @@ interface DiscoverProject {
   hasGivenKudos: boolean;
 }
 
-
 function formatRelativeTime(dateStr: string): string {
   const date = new Date(dateStr);
   const now = new Date();
@@ -40,28 +39,28 @@ function formatRelativeTime(dateStr: string): string {
   const diffDay = Math.floor(diffHour / 24);
 
   if (diffDay > 30) {
-    return date.toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
+    return date.toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
     });
   }
   if (diffDay > 0) return `${diffDay}d ago`;
   if (diffHour > 0) return `${diffHour}h ago`;
   if (diffMin > 0) return `${diffMin}m ago`;
-  return 'just now';
+  return "just now";
 }
 
 // Hosts allowed in next.config `images.remotePatterns`. Their originals are
 // often multi-MB and served with no-store, so going through the optimizer
 // (resized, WebP, cached) is the difference between a slow and a snappy grid.
 const OPTIMIZABLE_HOSTS = new Set([
-  'stasis.hackclub-assets.com',
-  'stasis-staging.hackclub-assets.com',
-  'blueprint.hackclub.com',
-  'cdn.hackclub.com',
-  'user-cdn.hackclub-assets.com',
-  'files.catbox.moe',
+  "stasis.hackclub-assets.com",
+  "stasis-staging.hackclub-assets.com",
+  "blueprint.hackclub.com",
+  "cdn.hackclub.com",
+  "user-cdn.hackclub-assets.com",
+  "files.catbox.moe",
 ]);
 
 function isOptimizable(url: string): boolean {
@@ -76,11 +75,14 @@ function isOptimizable(url: string): boolean {
 // list (and scroll position) instantly instead of refetching from scratch.
 const listCache = new Map<string, { projects: DiscoverProject[]; nextCursor: string | null }>();
 
-function ProjectCard({ project, basePath }: Readonly<{ project: DiscoverProject; basePath: string }>) {
+function ProjectCard({
+  project,
+  basePath,
+}: Readonly<{ project: DiscoverProject; basePath: string }>) {
   const router = useRouter();
   const thumbnail = project.images[0] || project.coverImage;
-  const isApproved = project.designStatus === 'approved';
-  const isBuilt = project.buildStatus === 'approved';
+  const isApproved = project.designStatus === "approved";
+  const isBuilt = project.buildStatus === "approved";
 
   return (
     <Link
@@ -90,13 +92,25 @@ function ProjectCard({ project, basePath }: Readonly<{ project: DiscoverProject;
       {isApproved && (
         <div
           className="absolute top-2 right-2 z-10 bg-green-500 p-1 flex items-center gap-1"
-          title={isBuilt ? 'Design and build approved' : 'Design approved'}
+          title={isBuilt ? "Design and build approved" : "Design approved"}
         >
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="white"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
             <polyline points="20 6 9 17 4 12" />
           </svg>
           {isBuilt && (
-            <span className="text-white text-xs uppercase tracking-wider font-bold pr-1">Built</span>
+            <span className="text-white text-xs uppercase tracking-wider font-bold pr-1">
+              Built
+            </span>
           )}
         </div>
       )}
@@ -111,12 +125,7 @@ function ProjectCard({ project, basePath }: Readonly<{ project: DiscoverProject;
               className="object-cover"
             />
           ) : (
-            <img
-              src={thumbnail}
-              alt=""
-              loading="lazy"
-              className="w-full h-full object-cover"
-            />
+            <img src={thumbnail} alt="" loading="lazy" className="w-full h-full object-cover" />
           )
         ) : (
           <div className="w-full h-full flex items-center justify-center">
@@ -126,9 +135,7 @@ function ProjectCard({ project, basePath }: Readonly<{ project: DiscoverProject;
       </div>
       <div className="p-4">
         <div className="flex items-start justify-between gap-2 mb-2">
-          <h3 className="text-brown-800 font-medium text-lg leading-tight">
-            {project.title}
-          </h3>
+          <h3 className="text-brown-800 font-medium text-lg leading-tight">{project.title}</h3>
           <div className="flex items-center gap-1 text-cream-600 flex-shrink-0">
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -147,11 +154,8 @@ function ProjectCard({ project, basePath }: Readonly<{ project: DiscoverProject;
         </div>
 
         {project.description && (
-          <p className="text-brown-800 text-sm line-clamp-2 mb-3">
-            {project.description}
-          </p>
+          <p className="text-brown-800 text-sm line-clamp-2 mb-3">{project.description}</p>
         )}
-
 
         <div className="flex items-center justify-between text-xs text-cream-600">
           <button
@@ -164,14 +168,16 @@ function ProjectCard({ project, basePath }: Readonly<{ project: DiscoverProject;
             }}
           >
             <img
-              src={project.user.image || '/default_slack.png'}
+              src={project.user.image || "/default_slack.png"}
               alt=""
               className="w-5 h-5 border-2 border-orange-500"
             />
-            <span>{project.user.name || 'Anonymous'}</span>
+            <span>{project.user.name || "Anonymous"}</span>
           </button>
           <div className="flex items-center gap-3">
-            <span>{project.sessionCount} {project.sessionCount === 1 ? 'entry' : 'entries'}</span>
+            <span>
+              {project.sessionCount} {project.sessionCount === 1 ? "entry" : "entries"}
+            </span>
             <span>{formatRelativeTime(project.lastActivity)}</span>
           </div>
         </div>
@@ -181,17 +187,22 @@ function ProjectCard({ project, basePath }: Readonly<{ project: DiscoverProject;
 }
 
 const SORT_OPTIONS: { value: DiscoverSort; label: string }[] = [
-  { value: 'top', label: 'Top' },
-  { value: 'recent', label: 'Recent' },
+  { value: "top", label: "Top" },
+  { value: "recent", label: "Recent" },
 ];
 
 const STATUS_OPTIONS: { value: DiscoverStatus; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'approved', label: 'Approved' },
-  { value: 'built', label: 'Built' },
+  { value: "all", label: "All" },
+  { value: "approved", label: "Approved" },
+  { value: "built", label: "Built" },
 ];
 
-function Segmented<T extends string>({ label, value, options, onChange }: Readonly<{
+function Segmented<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: Readonly<{
   label: string;
   value: T;
   options: { value: T; label: string }[];
@@ -210,8 +221,8 @@ function Segmented<T extends string>({ label, value, options, onChange }: Readon
             onClick={() => onChange(o.value)}
             className={`px-3 py-1 text-xs uppercase tracking-wider transition-colors cursor-pointer ${
               value === o.value
-                ? 'bg-orange-500 text-white'
-                : 'bg-cream-100 text-brown-800 hover:text-orange-500'
+                ? "bg-orange-500 text-white"
+                : "bg-cream-100 text-brown-800 hover:text-orange-500"
             }`}
           >
             {o.label}
@@ -231,20 +242,35 @@ function readParam<T extends string>(value: string | null, allowed: readonly T[]
  * /explore page. Filters live in the query string so a filtered view can be
  * linked directly (e.g. /explore?status=built).
  */
-export default function DiscoverGrid({ basePath, heading, intro }: Readonly<{
+export default function DiscoverGrid({
+  basePath,
+  heading,
+  intro,
+}: Readonly<{
   basePath: string;
   heading: string;
   intro: React.ReactNode;
 }>) {
   const searchParams = useSearchParams();
-  const [searchQuery, setSearchQuery] = useState(searchParams.get('search') ?? '');
+  const [searchQuery, setSearchQuery] = useState(searchParams.get("search") ?? "");
   const [debouncedSearch, setDebouncedSearch] = useState(searchQuery);
   const [sort, setSort] = useState<DiscoverSort>(() =>
-    readParam(searchParams.get('sort'), SORT_OPTIONS.map(o => o.value), 'top'));
+    readParam(
+      searchParams.get("sort"),
+      SORT_OPTIONS.map((o) => o.value),
+      "top",
+    ),
+  );
   const [status, setStatus] = useState<DiscoverStatus>(() =>
-    readParam(searchParams.get('status'), STATUS_OPTIONS.map(o => o.value), 'all'));
-  const [badge, setBadge] = useState<BadgeType | ''>(() =>
-    readParam<BadgeType | ''>(searchParams.get('badge'), VALID_BADGE_TYPES, ''));
+    readParam(
+      searchParams.get("status"),
+      STATUS_OPTIONS.map((o) => o.value),
+      "all",
+    ),
+  );
+  const [badge, setBadge] = useState<BadgeType | "">(() =>
+    readParam<BadgeType | "">(searchParams.get("badge"), VALID_BADGE_TYPES, ""),
+  );
   const cacheKey = `${debouncedSearch}|${sort}|${status}|${badge}`;
   const [cached] = useState(() => listCache.get(cacheKey));
   // The filters the cached list belongs to; once they change, fetch normally.
@@ -265,48 +291,51 @@ export default function DiscoverGrid({ basePath, heading, intro }: Readonly<{
   // Mirror filters into the URL without a navigation, so the view is shareable.
   useEffect(() => {
     const params = new URLSearchParams();
-    if (debouncedSearch) params.set('search', debouncedSearch);
-    if (sort !== 'top') params.set('sort', sort);
-    if (status !== 'all') params.set('status', status);
-    if (badge) params.set('badge', badge);
+    if (debouncedSearch) params.set("search", debouncedSearch);
+    if (sort !== "top") params.set("sort", sort);
+    if (status !== "all") params.set("status", status);
+    if (badge) params.set("badge", badge);
     const qs = params.toString();
-    window.history.replaceState(null, '', `${window.location.pathname}${qs ? `?${qs}` : ''}`);
+    window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
   }, [debouncedSearch, sort, status, badge]);
 
-  const fetchProjects = useCallback(async (cursor?: string) => {
-    const isInitial = !cursor;
-    const requestId = ++requestRef.current;
-    if (isInitial) setLoading(true);
-    else setLoadingMore(true);
+  const fetchProjects = useCallback(
+    async (cursor?: string) => {
+      const isInitial = !cursor;
+      const requestId = ++requestRef.current;
+      if (isInitial) setLoading(true);
+      else setLoadingMore(true);
 
-    try {
-      const params = new URLSearchParams();
-      if (cursor) params.set('cursor', cursor);
-      if (debouncedSearch) params.set('search', debouncedSearch);
-      params.set('sort', sort);
-      params.set('status', status);
-      if (badge) params.set('badge', badge);
-      const res = await fetch(`/api/discover?${params}`);
-      // A newer request (filters changed mid-flight) owns the list now.
-      if (requestId !== requestRef.current) return;
-      if (res.ok) {
-        const data = await res.json();
-        setProjects(prev => {
-          const list = isInitial ? data.projects : [...prev, ...data.projects];
-          listCache.set(cacheKey, { projects: list, nextCursor: data.nextCursor });
-          return list;
-        });
-        setNextCursor(data.nextCursor);
+      try {
+        const params = new URLSearchParams();
+        if (cursor) params.set("cursor", cursor);
+        if (debouncedSearch) params.set("search", debouncedSearch);
+        params.set("sort", sort);
+        params.set("status", status);
+        if (badge) params.set("badge", badge);
+        const res = await fetch(`/api/discover?${params}`);
+        // A newer request (filters changed mid-flight) owns the list now.
+        if (requestId !== requestRef.current) return;
+        if (res.ok) {
+          const data = await res.json();
+          setProjects((prev) => {
+            const list = isInitial ? data.projects : [...prev, ...data.projects];
+            listCache.set(cacheKey, { projects: list, nextCursor: data.nextCursor });
+            return list;
+          });
+          setNextCursor(data.nextCursor);
+        }
+      } catch (err) {
+        console.error("Failed to fetch projects:", err);
+      } finally {
+        if (requestId === requestRef.current) {
+          setLoading(false);
+          setLoadingMore(false);
+        }
       }
-    } catch (err) {
-      console.error('Failed to fetch projects:', err);
-    } finally {
-      if (requestId === requestRef.current) {
-        setLoading(false);
-        setLoadingMore(false);
-      }
-    }
-  }, [debouncedSearch, sort, status, badge, cacheKey]);
+    },
+    [debouncedSearch, sort, status, badge, cacheKey],
+  );
 
   useEffect(() => {
     if (restoredKey.current === cacheKey) return;
@@ -318,12 +347,12 @@ export default function DiscoverGrid({ basePath, heading, intro }: Readonly<{
     if (!nextCursor || loadingMore || loading) return;
 
     observerRef.current = new IntersectionObserver(
-      entries => {
+      (entries) => {
         if (entries[0].isIntersecting && nextCursor) {
           fetchProjects(nextCursor);
         }
       },
-      { threshold: 0.1 }
+      { threshold: 0.1 },
     );
 
     if (loadMoreRef.current) {
@@ -333,14 +362,12 @@ export default function DiscoverGrid({ basePath, heading, intro }: Readonly<{
     return () => observerRef.current?.disconnect();
   }, [nextCursor, loadingMore, loading, fetchProjects]);
 
-  const isFiltered = !!debouncedSearch || status !== 'all' || !!badge;
+  const isFiltered = !!debouncedSearch || status !== "all" || !!badge;
 
   return (
     <div>
       <div className="mb-6">
-        <h1 className="text-brown-800 text-2xl uppercase tracking-wide mb-2">
-          {heading}
-        </h1>
+        <h1 className="text-brown-800 text-2xl uppercase tracking-wide mb-2">{heading}</h1>
         <div className="text-brown-800 text-sm">{intro}</div>
       </div>
 
@@ -368,7 +395,9 @@ export default function DiscoverGrid({ basePath, heading, intro }: Readonly<{
           {isFiltered ? (
             <>
               <p className="text-brown-800">No projects match these filters.</p>
-              <p className="text-cream-600 text-sm mt-1">Try a different search or loosen the filters.</p>
+              <p className="text-cream-600 text-sm mt-1">
+                Try a different search or loosen the filters.
+              </p>
             </>
           ) : (
             <>
@@ -387,9 +416,7 @@ export default function DiscoverGrid({ basePath, heading, intro }: Readonly<{
             ))}
           </div>
           <div ref={loadMoreRef} className="py-8 flex justify-center">
-            {loadingMore && (
-              <div className="loader" />
-            )}
+            {loadingMore && <div className="loader" />}
           </div>
         </>
       )}

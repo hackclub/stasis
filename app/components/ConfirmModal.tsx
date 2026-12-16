@@ -1,63 +1,63 @@
-'use client'
+"use client";
 
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, type ReactNode } from "react";
 
 interface Props {
-  isOpen: boolean
-  title: string
-  message: ReactNode
-  confirmLabel?: string
-  cancelLabel?: string
-  variant?: 'warning' | 'danger' | 'info' | 'error'
-  singleButton?: boolean
-  onConfirm: () => void
-  onCancel: () => void
+  isOpen: boolean;
+  title: string;
+  message: ReactNode;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  variant?: "warning" | "danger" | "info" | "error";
+  singleButton?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
 }
 
 const VARIANTS = {
   warning: {
-    title: 'text-yellow-600',
-    button: 'border-yellow-600 bg-yellow-600/10 text-yellow-600 hover:bg-yellow-600/20',
+    title: "text-yellow-600",
+    button: "border-yellow-600 bg-yellow-600/10 text-yellow-600 hover:bg-yellow-600/20",
   },
   danger: {
-    title: 'text-red-500',
-    button: 'border-red-500 bg-red-500/10 text-red-500 hover:bg-red-500/20',
+    title: "text-red-500",
+    button: "border-red-500 bg-red-500/10 text-red-500 hover:bg-red-500/20",
   },
   info: {
-    title: 'text-orange-500',
-    button: 'border-orange-500 bg-orange-500/10 text-orange-500 hover:bg-orange-500/20',
+    title: "text-orange-500",
+    button: "border-orange-500 bg-orange-500/10 text-orange-500 hover:bg-orange-500/20",
   },
   error: {
-    title: 'text-red-500',
-    button: 'border-red-500 bg-red-500/10 text-red-500 hover:bg-red-500/20',
+    title: "text-red-500",
+    button: "border-red-500 bg-red-500/10 text-red-500 hover:bg-red-500/20",
   },
-} as const
+} as const;
 
 export function ConfirmModal({
   isOpen,
   title,
   message,
   confirmLabel,
-  cancelLabel = 'Cancel',
-  variant = 'warning',
+  cancelLabel = "Cancel",
+  variant = "warning",
   singleButton = false,
   onConfirm,
   onCancel,
 }: Readonly<Props>) {
-  const resolvedConfirmLabel = confirmLabel ?? (singleButton ? 'OK' : 'Confirm')
+  const resolvedConfirmLabel = confirmLabel ?? (singleButton ? "OK" : "Confirm");
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen) return;
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCancel()
-      if (e.key === 'Enter') onConfirm()
-    }
-    document.addEventListener('keydown', handleKey)
-    return () => document.removeEventListener('keydown', handleKey)
-  }, [isOpen, onCancel, onConfirm])
+      if (e.key === "Escape") onCancel();
+      if (e.key === "Enter") onConfirm();
+    };
+    document.addEventListener("keydown", handleKey);
+    return () => document.removeEventListener("keydown", handleKey);
+  }, [isOpen, onCancel, onConfirm]);
 
-  if (!isOpen) return null
+  if (!isOpen) return null;
 
-  const styles = VARIANTS[variant]
+  const styles = VARIANTS[variant];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -70,7 +70,15 @@ export function ConfirmModal({
             className="text-cream-50 hover:text-orange-500 transition-colors cursor-pointer"
             aria-label="Close"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
               <line x1="18" y1="6" x2="6" y2="18" />
               <line x1="6" y1="6" x2="18" y2="18" />
             </svg>
@@ -78,7 +86,7 @@ export function ConfirmModal({
         </div>
 
         <div className="p-4 space-y-4">
-          {typeof message === 'string' ? (
+          {typeof message === "string" ? (
             <p className="text-cream-50 text-sm leading-relaxed whitespace-pre-wrap">{message}</p>
           ) : (
             <div className="text-cream-50 text-sm leading-relaxed">{message}</div>
@@ -106,5 +114,5 @@ export function ConfirmModal({
         </div>
       </div>
     </div>
-  )
+  );
 }

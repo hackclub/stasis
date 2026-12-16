@@ -1,12 +1,12 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
+import { useState } from "react";
 
 interface Props {
   onComplete: () => void;
 }
 
-type YesNo = 'yes' | 'no';
+type YesNo = "yes" | "no";
 
 interface QuestionProps {
   value: YesNo | null;
@@ -17,13 +17,13 @@ interface QuestionProps {
 function YesNoChoice({ value, onChange, name }: Readonly<QuestionProps>) {
   return (
     <div className="flex gap-3">
-      {(['yes', 'no'] as const).map((opt) => (
+      {(["yes", "no"] as const).map((opt) => (
         <label
           key={opt}
           className={`flex-1 flex items-center justify-center gap-2 px-4 py-2 border-2 cursor-pointer text-sm uppercase tracking-wider transition-colors ${
             value === opt
-              ? 'border-orange-500 bg-orange-500 text-white'
-              : 'border-cream-400 bg-cream-100 text-brown-800 hover:bg-cream-200'
+              ? "border-orange-500 bg-orange-500 text-white"
+              : "border-cream-400 bg-cream-100 text-brown-800 hover:bg-cream-200"
           }`}
         >
           <input
@@ -52,12 +52,12 @@ export function StasisAttendanceModal({ onComplete }: Readonly<Props>) {
     if (!canSubmit) return;
     setSaving(true);
     try {
-      const res = await fetch('/api/user/stasis-attendance', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const res = await fetch("/api/user/stasis-attendance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          interested: interested === 'yes',
-          planning: planning === 'yes',
+          interested: interested === "yes",
+          planning: planning === "yes",
         }),
       });
       if (res.ok) {
@@ -74,13 +74,12 @@ export function StasisAttendanceModal({ onComplete }: Readonly<Props>) {
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/75" />
       <div className="relative bg-cream-100 border-2 border-orange-500 p-6 max-w-110 w-full mx-4 shadow-2xl">
-        <h2 className="text-orange-500 text-lg uppercase tracking-wide mb-4">
-          Quick check-in
-        </h2>
+        <h2 className="text-orange-500 text-lg uppercase tracking-wide mb-4">Quick check-in</h2>
 
         <div className="mb-5">
           <p className="text-brown-800 text-sm mb-1">
-            Do you <span className="text-orange-500">want</span> to come to Stasis in-person on May 15th–18th?
+            Do you <span className="text-orange-500">want</span> to come to Stasis in-person on May
+            15th–18th?
           </p>
           <p className="text-brown-800/70 text-xs mb-3">
             We want to give everyone a shot, so answer honestly even if you haven&apos;t qualified.
@@ -103,7 +102,7 @@ export function StasisAttendanceModal({ onComplete }: Readonly<Props>) {
           disabled={!canSubmit}
           className="bg-orange-500 hover:bg-orange-400 disabled:opacity-40 disabled:cursor-not-allowed text-white px-4 py-2 text-sm uppercase tracking-wider transition-colors cursor-pointer"
         >
-          {saving ? 'Saving...' : 'Submit'}
+          {saving ? "Saving..." : "Submit"}
         </button>
       </div>
     </div>

@@ -1,20 +1,17 @@
-import { NextResponse } from "next/server"
-import { requirePermission } from "@/lib/admin-auth"
-import { Permission } from "@/lib/permissions"
-import prisma from "@/lib/prisma"
+import { NextResponse } from "next/server";
+import { requirePermission } from "@/lib/admin-auth";
+import { Permission } from "@/lib/permissions";
+import prisma from "@/lib/prisma";
 
-const GIRLS_CHANNEL_ID = "C0ANV6PL1AN"
+const GIRLS_CHANNEL_ID = "C0ANV6PL1AN";
 
 export async function POST() {
-  const authResult = await requirePermission(Permission.MANAGE_USERS)
-  if ("error" in authResult && authResult.error) return authResult.error
+  const authResult = await requirePermission(Permission.MANAGE_USERS);
+  if ("error" in authResult && authResult.error) return authResult.error;
 
-  const token = process.env.SLACK_BOT_TOKEN
+  const token = process.env.SLACK_BOT_TOKEN;
   if (!token) {
-    return NextResponse.json(
-      { error: "SLACK_BOT_TOKEN not configured" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "SLACK_BOT_TOKEN not configured" }, { status: 500 });
   }
 
   // Find all users with she/her pronouns who have a Slack ID
@@ -24,12 +21,12 @@ export async function POST() {
       slackId: { not: null },
     },
     select: { id: true, name: true, slackId: true },
-  })
+  });
 
-  const results: { slackId: string; name: string | null; ok: boolean; error?: string }[] = []
+  const results: { slackId: string; name: string | null; ok: boolean; error?: string }[] = [];
 
   for (const user of users) {
-    if (!user.slackId) continue
+    if (!user.slackId) continue;
 
     try {
       const res = await fetch("https://slack.com/api/conversations.invite", {
@@ -42,8 +39,8 @@ export async function POST() {
           channel: GIRLS_CHANNEL_ID,
           users: user.slackId,
         }),
-      })
-      const data = await res.json()
+      });
+      const data = await res.json();
 
       if (data.ok || data.error === "already_in_channel") {
         results.push({
@@ -51,14 +48,14 @@ export async function POST() {
           name: user.name,
           ok: true,
           error: data.error === "already_in_channel" ? "already_in_channel" : undefined,
-        })
+        });
       } else {
         results.push({
           slackId: user.slackId,
           name: user.name,
           ok: false,
           error: data.error,
-        })
+        });
       }
     } catch (error) {
       results.push({
@@ -66,13 +63,13 @@ export async function POST() {
         name: user.name,
         ok: false,
         error: String(error),
-      })
+      });
     }
   }
 
-  const invited = results.filter((r) => r.ok && !r.error).length
-  const alreadyIn = results.filter((r) => r.error === "already_in_channel").length
-  const failed = results.filter((r) => !r.ok).length
+  const invited = results.filter((r) => r.ok && !r.error).length;
+  const alreadyIn = results.filter((r) => r.error === "already_in_channel").length;
+  const failed = results.filter((r) => !r.ok).length;
 
   return NextResponse.json({
     total: users.length,
@@ -80,5 +77,5 @@ export async function POST() {
     alreadyIn,
     failed,
     results,
-  })
+  });
 }

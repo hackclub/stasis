@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { useEffect, useRef } from 'react';
-import { gsap } from 'gsap';
+import { useEffect, useRef } from "react";
+import { gsap } from "gsap";
 
 interface ScrambleOptions {
   duration?: number;
@@ -10,7 +10,7 @@ interface ScrambleOptions {
   delayMax?: number;
   threshold?: number;
   triggerOnce?: boolean;
-  trigger?: 'intersect' | 'visible';
+  trigger?: "intersect" | "visible";
 }
 
 interface CharData {
@@ -23,12 +23,12 @@ interface CharData {
 
 const defaultOptions: Required<ScrambleOptions> = {
   duration: 0.7,
-  charset: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789@#$%&*',
+  charset: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789@#$%&*",
   staggerMax: 0.3,
   delayMax: 0.2,
   threshold: 0.2,
   triggerOnce: true,
-  trigger: 'intersect'
+  trigger: "intersect",
 };
 
 export function useScramble<T extends HTMLElement>(options: ScrambleOptions = {}) {
@@ -46,14 +46,14 @@ export function useScramble<T extends HTMLElement>(options: ScrambleOptions = {}
     if (!node) return;
 
     // Capture original text before DOM manipulation for screen readers
-    const originalText = node.textContent || '';
+    const originalText = node.textContent || "";
 
     // Hide the scrambled visual text from screen readers
-    node.setAttribute('aria-hidden', 'true');
+    node.setAttribute("aria-hidden", "true");
 
     // Insert an sr-only element with the original readable text
-    const srOnly = document.createElement('span');
-    srOnly.className = 'sr-only';
+    const srOnly = document.createElement("span");
+    srOnly.className = "sr-only";
     srOnly.textContent = originalText;
     node.parentElement?.insertBefore(srOnly, node);
 
@@ -62,38 +62,36 @@ export function useScramble<T extends HTMLElement>(options: ScrambleOptions = {}
     };
 
     const processTextNodes = (element: Node) => {
-      const walker = document.createTreeWalker(
-        element,
-        NodeFilter.SHOW_TEXT,
-        null
-      );
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, null);
 
       const textNodes: Text[] = [];
       let currentNode: Node | null;
 
       while ((currentNode = walker.nextNode())) {
-        const text = currentNode.textContent || '';
+        const text = currentNode.textContent || "";
         if (text.trim().length > 0) {
           textNodes.push(currentNode as Text);
         }
       }
 
       textNodes.forEach((textNode) => {
-        const text = textNode.textContent || '';
+        const text = textNode.textContent || "";
         const fragment = document.createDocumentFragment();
-        const chars = text.split('');
+        const chars = text.split("");
 
         chars.forEach((char, index) => {
-          if (char === ' ') {
-            fragment.appendChild(document.createTextNode(' '));
+          if (char === " ") {
+            fragment.appendChild(document.createTextNode(" "));
             return;
           }
 
-          const span = document.createElement('span');
+          const span = document.createElement("span");
 
           const isStatic = /[^\w]/.test(char);
           const totalChars = chars.length;
-          const lockTime = isStatic ? 0 : Math.random() * opts.delayMax + (index / totalChars) * opts.staggerMax;
+          const lockTime = isStatic
+            ? 0
+            : Math.random() * opts.delayMax + (index / totalChars) * opts.staggerMax;
 
           span.textContent = isStatic ? char : getRandomChar();
           fragment.appendChild(span);
@@ -103,7 +101,7 @@ export function useScramble<T extends HTMLElement>(options: ScrambleOptions = {}
             original: char,
             isStatic,
             locked: isStatic,
-            lockTime: lockTime * 1000
+            lockTime: lockTime * 1000,
           });
         });
 
@@ -160,7 +158,7 @@ export function useScramble<T extends HTMLElement>(options: ScrambleOptions = {}
     let observer: IntersectionObserver | null = null;
     let mutationObserver: MutationObserver | null = null;
 
-    if (opts.trigger === 'intersect') {
+    if (opts.trigger === "intersect") {
       observer = new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
@@ -172,15 +170,16 @@ export function useScramble<T extends HTMLElement>(options: ScrambleOptions = {}
             }
           });
         },
-        { threshold: opts.threshold }
+        { threshold: opts.threshold },
       );
 
       observer.observe(node);
-    } else if (opts.trigger === 'visible') {
+    } else if (opts.trigger === "visible") {
       const checkVisibility = () => {
-        const isVisible = node.offsetParent !== null &&
-          window.getComputedStyle(node).display !== 'none' &&
-          window.getComputedStyle(node).visibility !== 'hidden';
+        const isVisible =
+          node.offsetParent !== null &&
+          window.getComputedStyle(node).display !== "none" &&
+          window.getComputedStyle(node).visibility !== "hidden";
 
         if (isVisible) {
           startAnimation();
@@ -197,7 +196,7 @@ export function useScramble<T extends HTMLElement>(options: ScrambleOptions = {}
       mutationObserver.observe(node.parentElement || document.body, {
         attributes: true,
         childList: true,
-        subtree: true
+        subtree: true,
       });
 
       setTimeout(checkVisibility, 0);

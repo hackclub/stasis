@@ -1,19 +1,16 @@
-import { NextResponse } from 'next/server';
-import { requirePermission } from '@/lib/admin-auth';
-import { Permission } from '@/lib/permissions';
-import prisma from '@/lib/prisma';
-import { type CheckResult, runReviewChecks } from '@/lib/github-checks';
+import { NextResponse } from "next/server";
+import { requirePermission } from "@/lib/admin-auth";
+import { Permission } from "@/lib/permissions";
+import prisma from "@/lib/prisma";
+import { type CheckResult, runReviewChecks } from "@/lib/github-checks";
 
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const authCheck = await requirePermission(Permission.REVIEW_PROJECTS);
-    if ('error' in authCheck) return authCheck.error;
+    if ("error" in authCheck) return authCheck.error;
 
     const { id } = await params;
-    const refresh = new URL(request.url).searchParams.get('refresh') === '1';
+    const refresh = new URL(request.url).searchParams.get("refresh") === "1";
 
     // Route param can be a project ID or a submission ID. Resolve both, plus
     // locate the submission whose cached checks we should read/write.
@@ -29,7 +26,10 @@ export async function GET(
 
     if (submission) {
       if (submission.project.deletedAt) {
-        return NextResponse.json({ error: 'Project not found - it may have been deleted' }, { status: 404 });
+        return NextResponse.json(
+          { error: "Project not found - it may have been deleted" },
+          { status: 404 },
+        );
       }
       submissionId = submission.id;
       githubRepo = submission.project.githubRepo;
@@ -41,17 +41,23 @@ export async function GET(
         select: { githubRepo: true, deletedAt: true },
       });
       if (!project) {
-        return NextResponse.json({ error: 'Project not found - it may have been deleted' }, { status: 404 });
+        return NextResponse.json(
+          { error: "Project not found - it may have been deleted" },
+          { status: 404 },
+        );
       }
       if (project.deletedAt) {
-        return NextResponse.json({ error: 'Project not found - it may have been deleted' }, { status: 404 });
+        return NextResponse.json(
+          { error: "Project not found - it may have been deleted" },
+          { status: 404 },
+        );
       }
       githubRepo = project.githubRepo;
 
       // Pick the most recent submission for this project to read/write cache.
       const latestSubmission = await prisma.projectSubmission.findFirst({
         where: { projectId: id },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: "desc" },
         select: { id: true, githubChecks: true, githubChecksAt: true },
       });
       if (latestSubmission) {
@@ -68,17 +74,20 @@ export async function GET(
     const checks = await runReviewChecks(githubRepo);
     const checkedAt = new Date();
     if (submissionId) {
-      await prisma.projectSubmission.update({
-        where: { id: submissionId },
-        data: { githubChecks: checks as object, githubChecksAt: checkedAt },
-      }).catch((err) => console.error('Failed to persist refreshed GitHub checks:', err));
+      await prisma.projectSubmission
+        .update({
+          where: { id: submissionId },
+          data: { githubChecks: checks as object, githubChecksAt: checkedAt },
+        })
+        .catch((err) => console.error("Failed to persist refreshed GitHub checks:", err));
     }
     return NextResponse.json({ checks, checkedAt, cached: false });
   } catch (err) {
-    console.error('GitHub checks error:', err);
-    const message = err instanceof TypeError && String(err).includes('fetch')
-      ? 'Could not connect to GitHub - the proxy may be down or there is a network issue'
-      : 'Failed to run GitHub repo checks';
+    console.error("GitHub checks error:", err);
+    const message =
+      err instanceof TypeError && String(err).includes("fetch")
+        ? "Could not connect to GitHub - the proxy may be down or there is a network issue"
+        : "Failed to run GitHub repo checks";
     return NextResponse.json({ error: message, detail: String(err) }, { status: 500 });
   }
 }

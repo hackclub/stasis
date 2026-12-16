@@ -1,43 +1,49 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from "react";
 
 const COMMON_TIMEZONES = [
-  { value: 'America/New_York', label: 'Eastern (ET)' },
-  { value: 'America/Chicago', label: 'Central (CT)' },
-  { value: 'America/Denver', label: 'Mountain (MT)' },
-  { value: 'America/Los_Angeles', label: 'Pacific (PT)' },
-  { value: 'America/Anchorage', label: 'Alaska (AKT)' },
-  { value: 'Pacific/Honolulu', label: 'Hawaii (HT)' },
-  { value: 'UTC', label: 'UTC' },
-  { value: 'Europe/London', label: 'London (GMT/BST)' },
-  { value: 'Europe/Paris', label: 'Central Europe (CET)' },
-  { value: 'Europe/Helsinki', label: 'Eastern Europe (EET)' },
-  { value: 'Asia/Tokyo', label: 'Japan (JST)' },
-  { value: 'Asia/Shanghai', label: 'China (CST)' },
-  { value: 'Asia/Kolkata', label: 'India (IST)' },
-  { value: 'Australia/Sydney', label: 'Sydney (AEST)' },
+  { value: "America/New_York", label: "Eastern (ET)" },
+  { value: "America/Chicago", label: "Central (CT)" },
+  { value: "America/Denver", label: "Mountain (MT)" },
+  { value: "America/Los_Angeles", label: "Pacific (PT)" },
+  { value: "America/Anchorage", label: "Alaska (AKT)" },
+  { value: "Pacific/Honolulu", label: "Hawaii (HT)" },
+  { value: "UTC", label: "UTC" },
+  { value: "Europe/London", label: "London (GMT/BST)" },
+  { value: "Europe/Paris", label: "Central Europe (CET)" },
+  { value: "Europe/Helsinki", label: "Eastern Europe (EET)" },
+  { value: "Asia/Tokyo", label: "Japan (JST)" },
+  { value: "Asia/Shanghai", label: "China (CST)" },
+  { value: "Asia/Kolkata", label: "India (IST)" },
+  { value: "Australia/Sydney", label: "Sydney (AEST)" },
 ];
 
 function getLocalTimezone(): string {
   const local = Intl.DateTimeFormat().resolvedOptions().timeZone;
   if (COMMON_TIMEZONES.some((tz) => tz.value === local)) return local;
-  return 'America/New_York';
+  return "America/New_York";
 }
 
 /** Convert a datetime-local string + IANA timezone to a UTC ISO string */
 function localToUTC(dateTimeLocal: string, timezone: string): string {
   // Build an ISO-ish string with no offset — then resolve it in the target tz
   const fakeDate = new Date(dateTimeLocal); // parsed as local
-  const parts = new Intl.DateTimeFormat('en-US', {
+  const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: timezone,
-    year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', second: '2-digit',
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
     hour12: false,
   }).formatToParts(fakeDate);
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '00';
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "00";
   // The offset between the tz-formatted time and the input tells us the tz offset
-  const tzDate = new Date(`${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}:${get('second')}`);
+  const tzDate = new Date(
+    `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}:${get("second")}`,
+  );
   const offsetMs = tzDate.getTime() - fakeDate.getTime();
   // Subtract that offset to get true UTC
   return new Date(fakeDate.getTime() - offsetMs).toISOString();
@@ -46,14 +52,17 @@ function localToUTC(dateTimeLocal: string, timezone: string): string {
 /** Convert a UTC ISO string to a datetime-local string in a given timezone */
 function utcToLocal(isoString: string, timezone: string): string {
   const date = new Date(isoString);
-  const parts = new Intl.DateTimeFormat('en-CA', {
+  const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: timezone,
-    year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit',
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
     hour12: false,
   }).formatToParts(date);
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '00';
-  return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}`;
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "00";
+  return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
 }
 
 interface Event {
@@ -73,12 +82,12 @@ export default function AdminEventsPage() {
   const [fetchError, setFetchError] = useState<string | null>(null);
 
   // Form state
-  const [formName, setFormName] = useState('');
-  const [formDescription, setFormDescription] = useState('');
-  const [formDateTime, setFormDateTime] = useState('');
+  const [formName, setFormName] = useState("");
+  const [formDescription, setFormDescription] = useState("");
+  const [formDateTime, setFormDateTime] = useState("");
   const [formTimezone, setFormTimezone] = useState(getLocalTimezone);
-  const [formLinkUrl, setFormLinkUrl] = useState('');
-  const [formLinkText, setFormLinkText] = useState('');
+  const [formLinkUrl, setFormLinkUrl] = useState("");
+  const [formLinkText, setFormLinkText] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -89,15 +98,15 @@ export default function AdminEventsPage() {
     setLoading(true);
     setFetchError(null);
     try {
-      const res = await fetch('/api/admin/events');
+      const res = await fetch("/api/admin/events");
       if (res.ok) {
         const data = await res.json();
         setEvents(data.events);
       } else {
-        setFetchError('Failed to load events.');
+        setFetchError("Failed to load events.");
       }
     } catch {
-      setFetchError('Network error — could not load events.');
+      setFetchError("Network error — could not load events.");
     } finally {
       setLoading(false);
     }
@@ -108,12 +117,12 @@ export default function AdminEventsPage() {
   }, [fetchEvents]);
 
   const resetForm = () => {
-    setFormName('');
-    setFormDescription('');
-    setFormDateTime('');
+    setFormName("");
+    setFormDescription("");
+    setFormDateTime("");
     setFormTimezone(getLocalTimezone());
-    setFormLinkUrl('');
-    setFormLinkText('');
+    setFormLinkUrl("");
+    setFormLinkText("");
     setEditingId(null);
     setFormError(null);
   };
@@ -123,8 +132,8 @@ export default function AdminEventsPage() {
     setFormName(event.name);
     setFormDescription(event.description);
     setFormDateTime(utcToLocal(event.dateTime, formTimezone));
-    setFormLinkUrl(event.linkUrl ?? '');
-    setFormLinkText(event.linkText ?? '');
+    setFormLinkUrl(event.linkUrl ?? "");
+    setFormLinkText(event.linkText ?? "");
     setFormError(null);
   };
 
@@ -133,15 +142,15 @@ export default function AdminEventsPage() {
     setFormError(null);
 
     if (!formName.trim()) {
-      setFormError('Name is required.');
+      setFormError("Name is required.");
       return;
     }
     if (!formDescription.trim()) {
-      setFormError('Description is required.');
+      setFormError("Description is required.");
       return;
     }
     if (!formDateTime) {
-      setFormError('Date/time is required.');
+      setFormError("Date/time is required.");
       return;
     }
 
@@ -155,12 +164,12 @@ export default function AdminEventsPage() {
         linkText: formLinkText.trim() || null,
       };
 
-      const url = editingId ? `/api/admin/events/${editingId}` : '/api/admin/events';
-      const method = editingId ? 'PATCH' : 'POST';
+      const url = editingId ? `/api/admin/events/${editingId}` : "/api/admin/events";
+      const method = editingId ? "PATCH" : "POST";
 
       const res = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
 
@@ -169,29 +178,29 @@ export default function AdminEventsPage() {
         fetchEvents();
       } else {
         const data = await res.json().catch(() => ({}));
-        const msg = typeof data.error === 'string' ? data.error.slice(0, 200) : null;
-        setFormError(msg ?? 'Failed to save event.');
+        const msg = typeof data.error === "string" ? data.error.slice(0, 200) : null;
+        setFormError(msg ?? "Failed to save event.");
       }
     } catch {
-      setFormError('Failed to save event.');
+      setFormError("Failed to save event.");
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Delete this event? This cannot be undone.')) return;
+    if (!confirm("Delete this event? This cannot be undone.")) return;
 
     try {
-      const res = await fetch(`/api/admin/events/${id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/admin/events/${id}`, { method: "DELETE" });
       if (res.ok) {
         fetchEvents();
         if (editingId === id) resetForm();
       } else {
-        alert('Failed to delete event.');
+        alert("Failed to delete event.");
       }
     } catch {
-      alert('Failed to delete event.');
+      alert("Failed to delete event.");
     }
   };
 
@@ -200,14 +209,15 @@ export default function AdminEventsPage() {
       <div>
         <h1 className="text-orange-500 text-2xl uppercase tracking-wide">Events</h1>
         <p className="text-cream-50 text-sm mt-1">
-          Manage upcoming events shown on the dashboard. {events.length} event{events.length !== 1 ? 's' : ''} total.
+          Manage upcoming events shown on the dashboard. {events.length} event
+          {events.length !== 1 ? "s" : ""} total.
         </p>
       </div>
 
       {/* Create / Edit form */}
       <div className="bg-brown-800 border-2 border-cream-500/20 p-6">
         <h2 className="text-cream-50 text-lg uppercase tracking-wide mb-4">
-          {editingId ? 'Edit Event' : 'Add Event'}
+          {editingId ? "Edit Event" : "Add Event"}
         </h2>
         <form onSubmit={handleSubmit} className="space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -236,7 +246,9 @@ export default function AdminEventsPage() {
                   className="bg-brown-900 border border-cream-500/20 text-cream-50 px-2 py-2 text-sm focus:border-orange-500 focus:outline-none"
                 >
                   {COMMON_TIMEZONES.map((tz) => (
-                    <option key={tz.value} value={tz.value}>{tz.label}</option>
+                    <option key={tz.value} value={tz.value}>
+                      {tz.label}
+                    </option>
                   ))}
                 </select>
               </div>
@@ -254,7 +266,9 @@ export default function AdminEventsPage() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-cream-50 text-xs uppercase block mb-1">Link URL <span className="normal-case text-cream-200">(optional)</span></label>
+              <label className="text-cream-50 text-xs uppercase block mb-1">
+                Link URL <span className="normal-case text-cream-200">(optional)</span>
+              </label>
               <input
                 type="text"
                 value={formLinkUrl}
@@ -264,7 +278,9 @@ export default function AdminEventsPage() {
               />
             </div>
             <div>
-              <label className="text-cream-50 text-xs uppercase block mb-1">Link Text <span className="normal-case text-cream-200">(optional)</span></label>
+              <label className="text-cream-50 text-xs uppercase block mb-1">
+                Link Text <span className="normal-case text-cream-200">(optional)</span>
+              </label>
               <input
                 type="text"
                 value={formLinkText}
@@ -281,7 +297,7 @@ export default function AdminEventsPage() {
               disabled={submitting}
               className="bg-orange-500 hover:bg-orange-400 text-white px-6 py-2 text-sm uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-50"
             >
-              {submitting ? 'Saving...' : editingId ? 'Save Changes' : 'Add Event'}
+              {submitting ? "Saving..." : editingId ? "Save Changes" : "Add Event"}
             </button>
             {editingId && (
               <button
@@ -300,7 +316,9 @@ export default function AdminEventsPage() {
       <div className="bg-brown-800 border-2 border-cream-500/20 overflow-x-auto">
         {loading ? (
           <div className="p-8 text-center">
-            <div className="flex items-center justify-center"><div className="loader" /></div>
+            <div className="flex items-center justify-center">
+              <div className="loader" />
+            </div>
           </div>
         ) : fetchError ? (
           <div className="p-8 text-center">
@@ -322,13 +340,16 @@ export default function AdminEventsPage() {
             </thead>
             <tbody>
               {events.map((event) => (
-                <tr key={event.id} className="border-b border-cream-500/10 last:border-b-0 hover:bg-brown-9000/5">
+                <tr
+                  key={event.id}
+                  className="border-b border-cream-500/10 last:border-b-0 hover:bg-brown-9000/5"
+                >
                   <td className="px-4 py-3">
                     <p className="text-cream-50 font-medium">{event.name}</p>
                     <p className="text-cream-200 text-xs truncate max-w-xs">{event.description}</p>
                   </td>
                   <td className="px-4 py-3 text-cream-50 whitespace-nowrap">
-                    {new Date(event.dateTime).toLocaleString(undefined, { timeZoneName: 'short' })}
+                    {new Date(event.dateTime).toLocaleString(undefined, { timeZoneName: "short" })}
                   </td>
                   <td className="px-4 py-3">
                     {event.linkUrl ? (

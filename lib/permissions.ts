@@ -1,7 +1,7 @@
-import prisma from "@/lib/prisma"
-import { Role } from "../app/generated/prisma/client"
+import prisma from "@/lib/prisma";
+import { Role } from "../app/generated/prisma/client";
 
-export { Role }
+export { Role };
 
 export enum Permission {
   MANAGE_ROLES = "MANAGE_ROLES",
@@ -37,21 +37,21 @@ const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   [Role.SIDEKICK]: [Permission.VIEW_SIDEKICK_DASHBOARD],
   [Role.AUDITOR]: [Permission.VIEW_AUDIT_LOG, Permission.VIEW_AUDIT_REVIEWS],
   [Role.ATTENDANCE_ADMIN]: [Permission.MANAGE_ATTENDANCE],
-}
+};
 
 export function hasPermission(userRoles: Role[], permission: Permission): boolean {
-  return userRoles.some((role) => ROLE_PERMISSIONS[role]?.includes(permission))
+  return userRoles.some((role) => ROLE_PERMISSIONS[role]?.includes(permission));
 }
 
 export function hasRole(userRoles: Role[], role: Role): boolean {
-  return userRoles.includes(role)
+  return userRoles.includes(role);
 }
 
 export async function getUserRoles(userId: string): Promise<Role[]> {
   const userRoles = await prisma.userRole.findMany({
     where: { userId },
     select: { role: true },
-  })
+  });
 
-  return userRoles.map((r) => r.role)
+  return userRoles.map((r) => r.role);
 }

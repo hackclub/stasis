@@ -1,37 +1,42 @@
-'use client';
+"use client";
 
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback } from "react";
 
 const items = [
   {
-    src: '/bambu-orange.png',
-    name: 'Bambu Lab A1 Mini',
-    description: 'Compact 3D printer with automatic calibration and high-speed printing capabilities.',
+    src: "/bambu-orange.png",
+    name: "Bambu Lab A1 Mini",
+    description:
+      "Compact 3D printer with automatic calibration and high-speed printing capabilities.",
   },
   {
-    src: '/bambu-p15-orange.png',
-    name: 'Bambu Lab P1S',
-    description: 'High-performance enclosed 3D printer designed for speed, reliability, and multi-material support.',
+    src: "/bambu-p15-orange.png",
+    name: "Bambu Lab P1S",
+    description:
+      "High-performance enclosed 3D printer designed for speed, reliability, and multi-material support.",
   },
   {
-    src: '/bench-power-supply-orange.png',
-    name: 'Bench Power Supply',
-    description: 'Adjustable 30V 10A bench power supply for testing circuits with precise voltage control.',
+    src: "/bench-power-supply-orange.png",
+    name: "Bench Power Supply",
+    description:
+      "Adjustable 30V 10A bench power supply for testing circuits with precise voltage control.",
   },
   {
-    src: '/cnc-router-orange.png',
-    name: 'CNC Router',
-    description: 'Precision desktop CNC router for cutting, engraving, and milling wood, plastic, and aluminum.',
+    src: "/cnc-router-orange.png",
+    name: "CNC Router",
+    description:
+      "Precision desktop CNC router for cutting, engraving, and milling wood, plastic, and aluminum.",
   },
   {
-    src: '/oscilloscope-orange.png',
-    name: 'Handheld Oscilloscope',
-    description: '50MHz 2-channel handheld oscilloscope with built-in signal generator, perfect for field diagnostics and lab work.',
+    src: "/oscilloscope-orange.png",
+    name: "Handheld Oscilloscope",
+    description:
+      "50MHz 2-channel handheld oscilloscope with built-in signal generator, perfect for field diagnostics and lab work.",
   },
   {
-    src: '/ssd-orange.png',
-    name: 'Samsung Portable SSD T7',
-    description: '1TB SSD Type C!',
+    src: "/ssd-orange.png",
+    name: "Samsung Portable SSD T7",
+    description: "1TB SSD Type C!",
   },
 ];
 
@@ -42,7 +47,7 @@ export function ImageCarousel() {
   const trackRef = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState(false);
   const [hoveredItem, setHoveredItem] = useState<number | null>(null);
-  const [displayedItem, setDisplayedItem] = useState<typeof items[number] | null>(null);
+  const [displayedItem, setDisplayedItem] = useState<(typeof items)[number] | null>(null);
   const [tooltipVisible, setTooltipVisible] = useState(false);
   const hideTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const animationRef = useRef<number>(0);
@@ -97,7 +102,8 @@ export function ImageCarousel() {
 
       // Scroll speed
       const targetSpeed = hovered ? hoverSpeed : normalSpeed;
-      currentSpeedRef.current += (targetSpeed - currentSpeedRef.current) * Math.min(lerpRate * dt, 1);
+      currentSpeedRef.current +=
+        (targetSpeed - currentSpeedRef.current) * Math.min(lerpRate * dt, 1);
       offsetRef.current += currentSpeedRef.current * dt;
 
       // Loop
@@ -111,8 +117,10 @@ export function ImageCarousel() {
       }
 
       // Smooth tooltip position
-      tooltipPosRef.current.x += (tooltipTargetRef.current.x - tooltipPosRef.current.x) * tooltipLerp;
-      tooltipPosRef.current.y += (tooltipTargetRef.current.y - tooltipPosRef.current.y) * tooltipLerp;
+      tooltipPosRef.current.x +=
+        (tooltipTargetRef.current.x - tooltipPosRef.current.x) * tooltipLerp;
+      tooltipPosRef.current.y +=
+        (tooltipTargetRef.current.y - tooltipPosRef.current.y) * tooltipLerp;
 
       if (tooltipRef.current) {
         tooltipRef.current.style.left = `${tooltipPosRef.current.x}px`;
@@ -175,7 +183,10 @@ export function ImageCarousel() {
       ref={containerRef}
       className="relative left-1/2 -translate-x-1/2 w-[calc(100%+120px)] md:w-[calc(100%+200px)]"
       onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => { setHovered(false); setHoveredItem(null); }}
+      onMouseLeave={() => {
+        setHovered(false);
+        setHoveredItem(null);
+      }}
     >
       {/* Tooltip — outside overflow-hidden so it doesn't get clipped */}
       <div
@@ -183,13 +194,15 @@ export function ImageCarousel() {
         className="pointer-events-none absolute z-20"
         style={{
           opacity: tooltipVisible ? 1 : 0,
-          transition: 'opacity 150ms',
-          transform: 'translate(-50%, calc(-100% - 8px))',
+          transition: "opacity 150ms",
+          transform: "translate(-50%, calc(-100% - 8px))",
         }}
       >
         <div className="bg-brown-800 text-cream-100 border-2 border-cream-400 px-3 py-2 w-[220px]">
-          <div className="text-xs font-bold leading-tight">{displayedItem?.name ?? '\u00A0'}</div>
-          <div className="text-[10px] leading-snug mt-0.5 opacity-80">{displayedItem?.description ?? '\u00A0'}</div>
+          <div className="text-xs font-bold leading-tight">{displayedItem?.name ?? "\u00A0"}</div>
+          <div className="text-[10px] leading-snug mt-0.5 opacity-80">
+            {displayedItem?.description ?? "\u00A0"}
+          </div>
         </div>
       </div>
 
@@ -202,7 +215,7 @@ export function ImageCarousel() {
         <div
           ref={trackRef}
           className="flex items-center gap-8 py-4 will-change-transform"
-          style={{ width: 'max-content' }}
+          style={{ width: "max-content" }}
         >
           {allItems.map((item, i) => {
             const idx = i % items.length;
@@ -217,7 +230,7 @@ export function ImageCarousel() {
                   transform: isHovered
                     ? `rotate(${rot + 4}deg) scale(1.2)`
                     : `rotate(${rot}deg) scale(1)`,
-                  transition: 'transform 120ms cubic-bezier(0.2, 0, 0, 1)',
+                  transition: "transform 120ms cubic-bezier(0.2, 0, 0, 1)",
                 }}
                 onMouseEnter={(e) => {
                   setHoveredItem(idx);

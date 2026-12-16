@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef } from "react";
 
 interface TextSegment {
   text: string;
@@ -36,7 +36,7 @@ interface CharState {
 
 export function HoverScramble({
   segments,
-  charset = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789@#$%&*',
+  charset = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789@#$%&*",
   iterations = 7,
   speed = 10,
   rippleRadius = 1,
@@ -46,8 +46,8 @@ export function HoverScramble({
   initialDelay = 0.4,
   continuousScramble = false,
   continuousSpeed = 150,
-  continuousCharset = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%&*',
-  className = '',
+  continuousCharset = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%&*",
+  className = "",
   srLabel,
 }: Readonly<Props>) {
   const getRandomChar = useCallback(
@@ -55,19 +55,19 @@ export function HoverScramble({
       const charsetToUse = customCharset || charset;
       return charsetToUse[Math.floor(Math.random() * charsetToUse.length)];
     },
-    [charset]
+    [charset],
   );
 
   const initializeCharacters = useCallback((): CharState[] => {
     const chars: CharState[] = [];
     segments.forEach((segment) => {
-      segment.text.split('').forEach((char) => {
+      segment.text.split("").forEach((char) => {
         chars.push({
           original: char,
           current: char,
           animating: false,
           iteration: 0,
-          segmentClass: segment.class || '',
+          segmentClass: segment.class || "",
           href: segment.href,
         });
       });
@@ -82,7 +82,7 @@ export function HoverScramble({
     (index: number) => {
       setCharacters((prev) => {
         const char = prev[index];
-        if (!char || char.animating || char.original === ' ' || /[^\w]/.test(char.original)) {
+        if (!char || char.animating || char.original === " " || /[^\w]/.test(char.original)) {
           return prev;
         }
 
@@ -122,7 +122,7 @@ export function HoverScramble({
 
       runIteration(0);
     },
-    [iterations, speed, getRandomChar]
+    [iterations, speed, getRandomChar],
   );
 
   const handleHover = useCallback(
@@ -141,7 +141,7 @@ export function HoverScramble({
         }
       }
     },
-    [scrambleChar, rippleRadius, characters.length]
+    [scrambleChar, rippleRadius, characters.length],
   );
 
   useEffect(() => {
@@ -159,7 +159,7 @@ export function HoverScramble({
           for (let i = 0; i < newChars.length; i++) {
             const char = newChars[i];
 
-            if (char.original === ' ' || /[^\w]/.test(char.original)) continue;
+            if (char.original === " " || /[^\w]/.test(char.original)) continue;
 
             const lockTime =
               Math.random() * initialDelay * 1000 + (i / newChars.length) * initialStagger * 1000;
@@ -199,8 +199,8 @@ export function HoverScramble({
         for (let i = 0; i < newChars.length; i++) {
           const char = newChars[i];
 
-          if (char.animating || char.original === ' ' || /[^\w]/.test(char.original)) continue;
-          if (char.segmentClass.includes('text-brown-800')) continue;
+          if (char.animating || char.original === " " || /[^\w]/.test(char.original)) continue;
+          if (char.segmentClass.includes("text-brown-800")) continue;
 
           if (Math.random() < 0.3) {
             newChars[i] = { ...char, current: getRandomChar(continuousCharset) };
@@ -226,10 +226,12 @@ export function HoverScramble({
     };
   }, []);
 
-  const accessibleText = srLabel ?? segments
-    .filter((s) => s.class)
-    .map((s) => s.text)
-    .join('. ');
+  const accessibleText =
+    srLabel ??
+    segments
+      .filter((s) => s.class)
+      .map((s) => s.text)
+      .join(". ");
 
   return (
     <>
@@ -266,16 +268,24 @@ export function HoverScramble({
                       {c.current}
                     </span>
                   ))}
-                </a>
+                </a>,
               );
-            } else if (char.original === '\n') {
+            } else if (char.original === "\n") {
               elements.push(<br key={idx} />);
               i++;
-            } else if (char.original === '\t') {
-              elements.push(<span key={idx} className={char.segmentClass}>{'\u00A0\u00A0\u00A0\u00A0'}</span>);
+            } else if (char.original === "\t") {
+              elements.push(
+                <span key={idx} className={char.segmentClass}>
+                  {"\u00A0\u00A0\u00A0\u00A0"}
+                </span>,
+              );
               i++;
-            } else if (char.original === ' ') {
-              elements.push(<span key={idx} className={char.segmentClass}>{char.current}</span>);
+            } else if (char.original === " ") {
+              elements.push(
+                <span key={idx} className={char.segmentClass}>
+                  {char.current}
+                </span>,
+              );
               i++;
             } else {
               elements.push(
@@ -285,7 +295,7 @@ export function HoverScramble({
                   onMouseEnter={() => handleHover(idx)}
                 >
                   {char.current}
-                </span>
+                </span>,
               );
               i++;
             }

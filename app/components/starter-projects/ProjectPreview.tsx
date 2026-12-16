@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
+import { useState } from "react";
 
 interface Project {
   id: string;
@@ -27,9 +27,15 @@ export function ProjectPreview({ project, onClick, selected = false, tier }: Rea
     <>
       <style jsx>{`
         @keyframes selected-bounce {
-          0% { transform: scale(1) rotate(0deg); }
-          20% { transform: scale(0.97) rotate(0deg); }
-          100% { transform: scale(1.05) rotate(1.5deg); }
+          0% {
+            transform: scale(1) rotate(0deg);
+          }
+          20% {
+            transform: scale(0.97) rotate(0deg);
+          }
+          100% {
+            transform: scale(1.05) rotate(1.5deg);
+          }
         }
 
         img {
@@ -51,8 +57,8 @@ export function ProjectPreview({ project, onClick, selected = false, tier }: Rea
           <img
             src={src}
             alt=""
-            className={`w-full h-full inset-0 object-contain ${selected ? 'selected' : ''}`}
-            style={{ filter: selected ? 'none' : 'grayscale(1)' }}
+            className={`w-full h-full inset-0 object-contain ${selected ? "selected" : ""}`}
+            style={{ filter: selected ? "none" : "grayscale(1)" }}
             draggable="false"
             onError={() => setFailed(true)}
           />

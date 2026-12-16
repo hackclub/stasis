@@ -1,8 +1,8 @@
-import { NextResponse } from "next/server"
-import prisma from "@/lib/prisma"
-import { requirePermission } from "@/lib/admin-auth"
-import { Permission } from "@/lib/permissions"
-import { TAMAGOTCHI_EVENT } from "@/lib/tamagotchi"
+import { NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import { requirePermission } from "@/lib/admin-auth";
+import { Permission } from "@/lib/permissions";
+import { TAMAGOTCHI_EVENT } from "@/lib/tamagotchi";
 
 /**
  * GET /api/admin/tamagotchi/stats
@@ -11,13 +11,13 @@ import { TAMAGOTCHI_EVENT } from "@/lib/tamagotchi"
  * Tamagotchi streak challenge.
  */
 export async function GET() {
-  const authCheck = await requirePermission(Permission.MANAGE_USERS)
-  if (authCheck.error) return authCheck.error
+  const authCheck = await requirePermission(Permission.MANAGE_USERS);
+  if (authCheck.error) return authCheck.error;
 
-  const fetchStart = new Date(TAMAGOTCHI_EVENT.START + "T00:00:00Z")
-  fetchStart.setUTCDate(fetchStart.getUTCDate() - 1)
-  const fetchEnd = new Date(TAMAGOTCHI_EVENT.END + "T00:00:00Z")
-  fetchEnd.setUTCDate(fetchEnd.getUTCDate() + 2)
+  const fetchStart = new Date(TAMAGOTCHI_EVENT.START + "T00:00:00Z");
+  fetchStart.setUTCDate(fetchStart.getUTCDate() - 1);
+  const fetchEnd = new Date(TAMAGOTCHI_EVENT.END + "T00:00:00Z");
+  fetchEnd.setUTCDate(fetchEnd.getUTCDate() + 2);
 
   // Count distinct participants (users with at least one journaled session in the window)
   const participantResult = await prisma.$queryRaw<[{ count: bigint }]>`
@@ -28,8 +28,8 @@ export async function GET() {
       AND ws."createdAt" < ${fetchEnd}
       AND ws.content IS NOT NULL
       AND TRIM(ws.content) <> ''
-  `
-  const totalParticipants = Number(participantResult[0].count)
+  `;
+  const totalParticipants = Number(participantResult[0].count);
 
   // Get all completers with user info
   const completers = await prisma.streakReward.findMany({
@@ -45,17 +45,17 @@ export async function GET() {
       },
     },
     orderBy: { completedAt: "asc" },
-  })
+  });
 
-  const totalCompleted = completers.length
-  const totalClaimed = completers.filter((c) => c.claimed).length
-  const totalShipped = completers.filter((c) => c.shipped).length
+  const totalCompleted = completers.length;
+  const totalClaimed = completers.filter((c) => c.claimed).length;
+  const totalShipped = completers.filter((c) => c.shipped).length;
 
   // Count total grace days granted
   const graceDayResult = await prisma.$queryRaw<[{ count: bigint }]>`
     SELECT COUNT(*) as count FROM streak_grace_day
-  `
-  const totalGraceDays = Number(graceDayResult[0].count)
+  `;
+  const totalGraceDays = Number(graceDayResult[0].count);
 
   return NextResponse.json({
     stats: {
@@ -78,5 +78,5 @@ export async function GET() {
       claimed: c.claimed,
       shipped: c.shipped,
     })),
-  })
+  });
 }

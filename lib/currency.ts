@@ -1,20 +1,20 @@
-import { CurrencyTransactionType } from "@/app/generated/prisma/enums"
-import type { Prisma } from "@/app/generated/prisma/client"
-import { PENDING_BITS_ELIGIBLE_IDS } from "@/lib/shop"
-import { getTierBits } from "@/lib/tiers"
+import { CurrencyTransactionType } from "@/app/generated/prisma/enums";
+import type { Prisma } from "@/app/generated/prisma/client";
+import { PENDING_BITS_ELIGIBLE_IDS } from "@/lib/shop";
+import { getTierBits } from "@/lib/tiers";
 
-type TxClient = Prisma.TransactionClient
+type TxClient = Prisma.TransactionClient;
 
 interface LedgerEntryParams {
-  userId: string
-  projectId?: string
-  amount: number          // positive = credit, negative = debit
-  type: CurrencyTransactionType
-  note?: string
-  createdBy?: string      // admin user ID; omit for system-generated entries
-  shopItemId?: string     // tag the entry to a shop item (e.g. so a SHOP_REFUND
-                          // nets out against the matching SHOP_PURCHASE rows in
-                          // downstream rollups like the travel-reimbursement sync)
+  userId: string;
+  projectId?: string;
+  amount: number; // positive = credit, negative = debit
+  type: CurrencyTransactionType;
+  note?: string;
+  createdBy?: string; // admin user ID; omit for system-generated entries
+  shopItemId?: string; // tag the entry to a shop item (e.g. so a SHOP_REFUND
+  // nets out against the matching SHOP_PURCHASE rows in
+  // downstream rollups like the travel-reimbursement sync)
 }
 
 /**
@@ -23,19 +23,16 @@ interface LedgerEntryParams {
  * MUST be called inside a prisma.$transaction() callback so that
  * balanceBefore/balanceAfter and the new row are written atomically.
  */
-export async function appendLedgerEntry(
-  tx: TxClient,
-  params: LedgerEntryParams
-) {
-  const { userId, projectId, amount, type, note, createdBy, shopItemId } = params
+export async function appendLedgerEntry(tx: TxClient, params: LedgerEntryParams) {
+  const { userId, projectId, amount, type, note, createdBy, shopItemId } = params;
 
   const { _sum } = await tx.currencyTransaction.aggregate({
     where: { userId },
     _sum: { amount: true },
-  })
+  });
 
-  const balanceBefore = _sum.amount ?? 0
-  const balanceAfter = balanceBefore + amount
+  const balanceBefore = _sum.amount ?? 0;
+  const balanceAfter = balanceBefore + amount;
 
   return tx.currencyTransaction.create({
     data: {
@@ -49,7 +46,7 @@ export async function appendLedgerEntry(
       createdBy: createdBy ?? null,
       shopItemId: shopItemId ?? null,
     },
-  })
+  });
 }
 
 /**
@@ -90,11 +87,11 @@ export async function getPendingBits(tx: TxClient, userId: string): Promise<numb
         WHERE ct."userId" = ${userId}
           AND ct."shopItemId" = ANY(${[...PENDING_BITS_ELIGIBLE_IDS]})
           AND ct.type::text IN ('SHOP_PURCHASE', 'SHOP_REFUND', 'DESIGN_APPROVED')) AS eligible_spend
-  `
-  const projectPending = Number(rows[0]?.project_pending ?? 0)
-  const credit = Number(rows[0]?.credit ?? 0)
-  const eligibleSpend = Number(rows[0]?.eligible_spend ?? 0)
-  return Math.max(0, projectPending) + Math.max(0, credit - eligibleSpend)
+  `;
+  const projectPending = Number(rows[0]?.project_pending ?? 0);
+  const credit = Number(rows[0]?.credit ?? 0);
+  const eligibleSpend = Number(rows[0]?.eligible_spend ?? 0);
+  return Math.max(0, projectPending) + Math.max(0, credit - eligibleSpend);
 }
 
 /**
@@ -119,8 +116,8 @@ export async function getCertificateBits(tx: TxClient, userId: string): Promise<
   const projects = await tx.project.findMany({
     where: { userId, buildStatus: "approved", deletedAt: null },
     select: { tier: true },
-  })
-  return projects.reduce((sum, p) => sum + getTierBits(p.tier ?? 0), 0)
+  });
+  return projects.reduce((sum, p) => sum + getTierBits(p.tier ?? 0), 0);
 }
 
-export { CurrencyTransactionType }
+export { CurrencyTransactionType };

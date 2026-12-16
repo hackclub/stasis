@@ -16,9 +16,9 @@ function getLoopsClient(): LoopsClient | null {
 }
 
 function getEnvironmentName(): string {
-  if (process.env.NODE_ENV === 'production') return 'prod';
-  if (process.env.NODE_ENV === 'development') return 'dev';
-  return process.env.NODE_ENV || 'dev';
+  if (process.env.NODE_ENV === "production") return "prod";
+  if (process.env.NODE_ENV === "development") return "dev";
+  return process.env.NODE_ENV || "dev";
 }
 
 export async function addContactToLoops({
@@ -62,9 +62,7 @@ export async function sendReferralNotification({
 
   const transactionalId = process.env.LOOPS_REFERRAL_TRANSACTIONAL_ID;
   if (!transactionalId) {
-    console.warn(
-      "LOOPS_REFERRAL_TRANSACTIONAL_ID not configured, skipping referral notification"
-    );
+    console.warn("LOOPS_REFERRAL_TRANSACTIONAL_ID not configured, skipping referral notification");
     return;
   }
 

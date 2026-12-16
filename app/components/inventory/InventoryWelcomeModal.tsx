@@ -1,10 +1,11 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from "react";
 
-const STORAGE_KEY = 'inventory-welcome-seen';
-const HELP_HIDDEN_STORAGE_KEY = 'inventory-help-hidden';
-const VIDEO_URL = 'https://user-cdn.hackclub-assets.com/019e2c6a-da36-72b6-bc8e-cb9e088ce6f9/Cap%202026-05-15%20at%2000.24.40.mp4';
+const STORAGE_KEY = "inventory-welcome-seen";
+const HELP_HIDDEN_STORAGE_KEY = "inventory-help-hidden";
+const VIDEO_URL =
+  "https://user-cdn.hackclub-assets.com/019e2c6a-da36-72b6-bc8e-cb9e088ce6f9/Cap%202026-05-15%20at%2000.24.40.mp4";
 
 export function InventoryWelcomeModal() {
   const [open, setOpen] = useState(false);
@@ -14,7 +15,7 @@ export function InventoryWelcomeModal() {
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
-    const shouldHideHelp = localStorage.getItem(HELP_HIDDEN_STORAGE_KEY) === '1';
+    const shouldHideHelp = localStorage.getItem(HELP_HIDDEN_STORAGE_KEY) === "1";
     const shouldOpen = !localStorage.getItem(STORAGE_KEY);
 
     queueMicrotask(() => {
@@ -25,7 +26,7 @@ export function InventoryWelcomeModal() {
   }, []);
 
   const dismiss = () => {
-    localStorage.setItem(STORAGE_KEY, '1');
+    localStorage.setItem(STORAGE_KEY, "1");
     setOpen(false);
     setVideoStarted(false);
   };
@@ -36,7 +37,7 @@ export function InventoryWelcomeModal() {
   };
 
   const hideHelpButton = () => {
-    localStorage.setItem(HELP_HIDDEN_STORAGE_KEY, '1');
+    localStorage.setItem(HELP_HIDDEN_STORAGE_KEY, "1");
     setHelpHidden(true);
   };
 
@@ -76,9 +77,13 @@ export function InventoryWelcomeModal() {
     <div className="fixed inset-0 z-[60] flex items-center justify-center font-mono">
       <div className="absolute inset-0 bg-[#3D3229]/80" onClick={dismiss} />
       <div className="relative bg-cream-100 border-2 border-brown-800 p-6 max-w-lg w-full mx-4">
-        <h2 className="text-brown-800 font-bold text-sm uppercase tracking-wide mb-4">Welcome to Inventory</h2>
+        <h2 className="text-brown-800 font-bold text-sm uppercase tracking-wide mb-4">
+          Welcome to Inventory
+        </h2>
         <p className="mb-4 text-sm leading-relaxed text-brown-800">
-          Hi! My name is Natey, I made the Stasis inventory system. It&apos;s a bit complicated, so if you want you can watch this video now, or later by clicking the little question mark at the bottom right (hover over it and click the little x to make it disappear).
+          Hi! My name is Natey, I made the Stasis inventory system. It&apos;s a bit complicated, so
+          if you want you can watch this video now, or later by clicking the little question mark at
+          the bottom right (hover over it and click the little x to make it disappear).
         </p>
         <div className="relative">
           <video

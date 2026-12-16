@@ -3,10 +3,7 @@ import { requirePermission } from "@/lib/admin-auth";
 import { Permission } from "@/lib/permissions";
 import { revertShopOrder, ShopOrderError } from "@/lib/shop-orders";
 
-export async function POST(
-  _request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function POST(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const authCheck = await requirePermission(Permission.MANAGE_CURRENCY);
   if (authCheck.error) return authCheck.error;
 

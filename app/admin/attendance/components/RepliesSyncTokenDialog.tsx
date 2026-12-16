@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from "react";
 
 export type OwnerTokenMap = Record<string, { xoxc: string; xoxd: string }>;
 
@@ -17,15 +17,19 @@ export function RepliesSyncTokenDialog({
   onClose: () => void;
   onSubmit: (tokens: OwnerTokenMap) => void;
 }>) {
-  const [pasted, setPasted] = useState('');
+  const [pasted, setPasted] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  useEffect(() => { textareaRef.current?.focus(); }, []);
+  useEffect(() => {
+    textareaRef.current?.focus();
+  }, []);
 
   useEffect(() => {
-    function onKey(e: KeyboardEvent) { if (e.key === 'Escape') onClose(); }
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
 
   const parsed = useMemo(() => parsePastedEnv(pasted), [pasted]);
@@ -45,12 +49,16 @@ export function RepliesSyncTokenDialog({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between bg-brown-800 px-4 py-3">
-          <h3 className="text-orange-500 text-xs uppercase tracking-widest font-medium">Sync slack replies</h3>
+          <h3 className="text-orange-500 text-xs uppercase tracking-widest font-medium">
+            Sync slack replies
+          </h3>
           <button
             onClick={onClose}
             aria-label="Close"
             className="shrink-0 text-cream-300 hover:text-cream-50 hover:bg-black/20 transition-[color,background-color] duration-150 text-2xl leading-none cursor-pointer w-8 h-8 inline-flex items-center justify-center"
-          >×</button>
+          >
+            ×
+          </button>
         </div>
 
         <div className="p-4 space-y-3">
@@ -74,8 +82,8 @@ export function RepliesSyncTokenDialog({
               <span className="italic">No complete xoxc/xoxd pairs detected yet.</span>
             ) : (
               <>
-                <span className="text-cream-50">Detected:</span>{' '}
-                <span className="text-orange-400 tabular-nums">{ownerNames.join(', ')}</span>
+                <span className="text-cream-50">Detected:</span>{" "}
+                <span className="text-orange-400 tabular-nums">{ownerNames.join(", ")}</span>
               </>
             )}
           </div>
@@ -84,12 +92,16 @@ export function RepliesSyncTokenDialog({
             <button
               onClick={onClose}
               className="text-xs uppercase tracking-widest font-medium px-3 py-2 text-cream-300 hover:text-cream-50 hover:bg-black/20 cursor-pointer"
-            >Cancel</button>
+            >
+              Cancel
+            </button>
             <button
               onClick={handleSubmit}
               disabled={ownerNames.length === 0}
               className="text-xs uppercase tracking-widest font-medium px-3 py-2 bg-orange-500/15 text-orange-400 hover:bg-orange-500/25 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-[background-color] duration-150 active:scale-[0.97]"
-            >Run sync</button>
+            >
+              Run sync
+            </button>
           </div>
         </div>
       </div>
@@ -114,7 +126,7 @@ function parsePastedEnv(raw: string): OwnerTokenMap {
     const kind = m[1].toUpperCase();
     const name = m[2].toLowerCase();
     const value = m[3];
-    if (kind === 'XOXC') xoxc.set(name, value);
+    if (kind === "XOXC") xoxc.set(name, value);
     else xoxd.set(name, value);
   }
   const out: OwnerTokenMap = {};

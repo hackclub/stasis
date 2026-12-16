@@ -1,9 +1,17 @@
-'use client';
+"use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
 
-type ToastVariant = 'success' | 'info' | 'warn' | 'error';
+type ToastVariant = "success" | "info" | "warn" | "error";
 
 interface Toast {
   id: number;
@@ -42,15 +50,18 @@ export function ToastProvider({ children }: Readonly<{ children: React.ReactNode
     }, LEAVE_DURATION);
   }, []);
 
-  const showToast = useCallback<ToastContextValue['showToast']>((message, options) => {
-    const id = nextIdRef.current++;
-    const variant = options?.variant ?? 'success';
-    const duration = options?.durationMs ?? DEFAULT_DURATION;
-    setToasts((prev) => [...prev, { id, message, variant, leaving: false }]);
-    if (duration > 0) {
-      setTimeout(() => dismiss(id), duration);
-    }
-  }, [dismiss]);
+  const showToast = useCallback<ToastContextValue["showToast"]>(
+    (message, options) => {
+      const id = nextIdRef.current++;
+      const variant = options?.variant ?? "success";
+      const duration = options?.durationMs ?? DEFAULT_DURATION;
+      setToasts((prev) => [...prev, { id, message, variant, leaving: false }]);
+      if (duration > 0) {
+        setTimeout(() => dismiss(id), duration);
+      }
+    },
+    [dismiss],
+  );
 
   const value = useMemo<ToastContextValue>(() => ({ showToast }), [showToast]);
 
@@ -65,7 +76,7 @@ export function ToastProvider({ children }: Readonly<{ children: React.ReactNode
             <div
               key={t.id}
               onClick={() => dismiss(t.id)}
-              className={`pointer-events-auto flex items-center gap-2 px-4 py-2 border-2 shadow-lg cursor-pointer transition-all duration-200 text-sm uppercase tracking-wide font-mono text-white ${variantClass(t.variant)} ${t.leaving ? 'opacity-0 translate-y-2' : 'opacity-100 translate-y-0'}`}
+              className={`pointer-events-auto flex items-center gap-2 px-4 py-2 border-2 shadow-lg cursor-pointer transition-all duration-200 text-sm uppercase tracking-wide font-mono text-white ${variantClass(t.variant)} ${t.leaving ? "opacity-0 translate-y-2" : "opacity-100 translate-y-0"}`}
               role="status"
             >
               <ToastIcon variant={t.variant} />
@@ -73,7 +84,7 @@ export function ToastProvider({ children }: Readonly<{ children: React.ReactNode
             </div>
           ))}
         </div>,
-        document.body
+        document.body,
       )
     : null;
 
@@ -87,35 +98,59 @@ export function ToastProvider({ children }: Readonly<{ children: React.ReactNode
 
 function variantClass(variant: ToastVariant): string {
   switch (variant) {
-    case 'error':
-      return 'bg-red-600 border-red-600';
-    case 'warn':
-      return 'bg-yellow-500 border-yellow-500';
-    case 'success':
-    case 'info':
+    case "error":
+      return "bg-red-600 border-red-600";
+    case "warn":
+      return "bg-yellow-500 border-yellow-500";
+    case "success":
+    case "info":
     default:
-      return 'bg-orange-500 border-orange-500';
+      return "bg-orange-500 border-orange-500";
   }
 }
 
 function ToastIcon({ variant }: Readonly<{ variant: ToastVariant }>) {
-  if (variant === 'error') {
+  if (variant === "error") {
     return (
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden>
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3"
+        aria-hidden
+      >
         <path d="M18 6L6 18M6 6l12 12" />
       </svg>
     );
   }
-  if (variant === 'warn') {
+  if (variant === "warn") {
     return (
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden>
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3"
+        aria-hidden
+      >
         <path d="M12 9v4M12 17h.01" />
         <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
       </svg>
     );
   }
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden>
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="3"
+      aria-hidden
+    >
       <polyline points="20 6 9 17 4 12" />
     </svg>
   );
@@ -126,7 +161,7 @@ export function useToast(): ToastContextValue {
   if (!ctx) {
     return {
       showToast: (message, options) => {
-        console.log(`[toast:${options?.variant ?? 'success'}] ${message}`);
+        console.log(`[toast:${options?.variant ?? "success"}] ${message}`);
       },
     };
   }

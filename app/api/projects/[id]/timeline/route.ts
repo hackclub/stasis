@@ -1,67 +1,64 @@
-import { NextRequest, NextResponse } from "next/server"
-import prisma from "@/lib/prisma"
-import { auth } from "@/lib/auth"
-import { headers } from "next/headers"
-import { getUserRoles, hasRole, Role } from "@/lib/permissions"
+import { NextRequest, NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import { auth } from "@/lib/auth";
+import { headers } from "next/headers";
+import { getUserRoles, hasRole, Role } from "@/lib/permissions";
 
 type TimelineUser = {
-  name: string | null
-  image: string | null
-}
+  name: string | null;
+  image: string | null;
+};
 
 export type TimelineItem =
   | {
-      type: "PROJECT_CREATED"
-      at: string
-      projectId: string
-      user: TimelineUser
+      type: "PROJECT_CREATED";
+      at: string;
+      projectId: string;
+      user: TimelineUser;
     }
   | {
-      type: "WORK_SESSION"
-      at: string
-      user: TimelineUser
+      type: "WORK_SESSION";
+      at: string;
+      user: TimelineUser;
       session: {
-        id: string
-        title: string
-        hoursClaimed: number
-        hoursApproved: number | null
-        content: string | null
-        stage: "DESIGN" | "BUILD"
-        media: { id: string; type: "IMAGE" | "VIDEO"; url: string }[]
-        timelapses: { timelapseId: string; name: string | null; thumbnailUrl: string | null }[]
-      }
+        id: string;
+        title: string;
+        hoursClaimed: number;
+        hoursApproved: number | null;
+        content: string | null;
+        stage: "DESIGN" | "BUILD";
+        media: { id: string; type: "IMAGE" | "VIDEO"; url: string }[];
+        timelapses: { timelapseId: string; name: string | null; thumbnailUrl: string | null }[];
+      };
     }
   | {
-      type: "SUBMISSION"
-      at: string
-      stage: "DESIGN" | "BUILD"
-      notes: string | null
-      user: TimelineUser
+      type: "SUBMISSION";
+      at: string;
+      stage: "DESIGN" | "BUILD";
+      notes: string | null;
+      user: TimelineUser;
     }
   | {
-      type: "REVIEW_ACTION"
-      at: string
-      stage: "DESIGN" | "BUILD"
-      decision: "APPROVED" | "CHANGE_REQUESTED" | "REJECTED"
-      comments: string | null
-      grantAmount: number | null
-      tier: number | null
-      tierBefore: number | null
-      reviewerName: string | null
-      reviewerImage: string | null
-      reviewerSlackId: string | null
-    }
+      type: "REVIEW_ACTION";
+      at: string;
+      stage: "DESIGN" | "BUILD";
+      decision: "APPROVED" | "CHANGE_REQUESTED" | "REJECTED";
+      comments: string | null;
+      grantAmount: number | null;
+      tier: number | null;
+      tierBefore: number | null;
+      reviewerName: string | null;
+      reviewerImage: string | null;
+      reviewerSlackId: string | null;
+    };
 
-export async function GET(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const session = await auth.api.getSession({ headers: await headers() })
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const session = await auth.api.getSession({ headers: await headers() });
   if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { id } = await params
+  const { id } = await params;
 
   const project = await prisma.project.findUnique({
     where: { id },
@@ -78,25 +75,25 @@ export async function GET(
         },
       },
     },
-  })
+  });
 
   if (!project || project.deletedAt) {
-    return NextResponse.json({ error: "Project not found" }, { status: 404 })
+    return NextResponse.json({ error: "Project not found" }, { status: 404 });
   }
 
-  const roles = await getUserRoles(session.user.id)
-  const isAdmin = hasRole(roles, Role.ADMIN)
-  const isReviewer = hasRole(roles, Role.REVIEWER)
-  const isPrivileged = isAdmin || isReviewer
+  const roles = await getUserRoles(session.user.id);
+  const isAdmin = hasRole(roles, Role.ADMIN);
+  const isReviewer = hasRole(roles, Role.REVIEWER);
+  const isPrivileged = isAdmin || isReviewer;
 
   if (project.userId !== session.user.id && !isAdmin) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
   const projectUser: { name: string | null; image: string | null } = {
     name: project.user.slackDisplayName || project.user.name,
     image: project.user.image,
-  }
+  };
 
   const [workSessions, submissions, reviewActions] = await Promise.all([
     prisma.workSession.findMany({
@@ -112,38 +109,47 @@ export async function GET(
       where: { projectId: id },
       orderBy: { createdAt: "asc" },
     }),
-  ])
+  ]);
 
   const reviewerIds = reviewActions
     .map((r) => r.reviewerId)
-    .filter((id): id is string => id !== null)
+    .filter((id): id is string => id !== null);
 
-  const reviewers = reviewerIds.length > 0
-    ? await prisma.user.findMany({
-        where: { id: { in: reviewerIds } },
-        select: { id: true, name: true, image: true, slackDisplayName: true, slackId: true },
-      })
-    : []
+  const reviewers =
+    reviewerIds.length > 0
+      ? await prisma.user.findMany({
+          where: { id: { in: reviewerIds } },
+          select: { id: true, name: true, image: true, slackDisplayName: true, slackId: true },
+        })
+      : [];
 
-  let reviewerMap: Map<string, { name: string | null; image: string | null; slackId: string | null }>
+  let reviewerMap: Map<
+    string,
+    { name: string | null; image: string | null; slackId: string | null }
+  >;
 
   if (isPrivileged) {
-    reviewerMap = new Map(reviewers.map((r) => [r.id, { name: r.name, image: r.image, slackId: r.slackId }]))
+    reviewerMap = new Map(
+      reviewers.map((r) => [r.id, { name: r.name, image: r.image, slackId: r.slackId }]),
+    );
   } else {
     // For non-admin/non-reviewer users, show Slack display name only for privacy
     reviewerMap = new Map(
-      reviewers.map((r) => [r.id, { name: r.slackDisplayName || "Reviewer", image: null, slackId: r.slackId }])
-    )
+      reviewers.map((r) => [
+        r.id,
+        { name: r.slackDisplayName || "Reviewer", image: null, slackId: r.slackId },
+      ]),
+    );
   }
 
-  const items: TimelineItem[] = []
+  const items: TimelineItem[] = [];
 
   items.push({
     type: "PROJECT_CREATED",
     at: project.createdAt.toISOString(),
     projectId: project.id,
     user: projectUser,
-  })
+  });
 
   for (const ws of workSessions) {
     items.push({
@@ -168,7 +174,7 @@ export async function GET(
           thumbnailUrl: t.thumbnailUrl,
         })),
       },
-    })
+    });
   }
 
   for (const sub of submissions) {
@@ -178,11 +184,11 @@ export async function GET(
       stage: sub.stage,
       notes: sub.notes,
       user: projectUser,
-    })
+    });
   }
 
   for (const ra of reviewActions) {
-    const reviewer = ra.reviewerId ? reviewerMap.get(ra.reviewerId) : null
+    const reviewer = ra.reviewerId ? reviewerMap.get(ra.reviewerId) : null;
     items.push({
       type: "REVIEW_ACTION",
       at: ra.createdAt.toISOString(),
@@ -195,10 +201,10 @@ export async function GET(
       reviewerName: reviewer?.name ?? null,
       reviewerImage: reviewer?.image ?? null,
       reviewerSlackId: reviewer?.slackId ?? null,
-    })
+    });
   }
 
-  items.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
+  items.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
 
-  return NextResponse.json(items)
+  return NextResponse.json(items);
 }

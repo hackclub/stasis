@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 interface CartItem {
   itemId: string;
@@ -32,7 +32,18 @@ interface CartPanelProps {
   hasActiveOrder?: boolean;
 }
 
-export function CartPanel({ items, tools, prints = [], onUpdateQuantity, onRemoveItem, onRemoveTool, onRemovePrint, onCheckout, disabled, hasActiveOrder }: CartPanelProps) {
+export function CartPanel({
+  items,
+  tools,
+  prints = [],
+  onUpdateQuantity,
+  onRemoveItem,
+  onRemoveTool,
+  onRemovePrint,
+  onCheckout,
+  disabled,
+  hasActiveOrder,
+}: CartPanelProps) {
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
   const isEmpty = items.length === 0 && tools.length === 0 && prints.length === 0;
 
@@ -46,9 +57,11 @@ export function CartPanel({ items, tools, prints = [], onUpdateQuantity, onRemov
         <div className="space-y-4 mb-4">
           {items.length > 0 && (
             <ul className="space-y-3">
-              {items.map(item => (
+              {items.map((item) => (
                 <li key={item.itemId} className="flex items-center justify-between gap-2">
-                  <span className="text-brown-800 text-sm truncate flex-1" title={item.name}>{item.name}</span>
+                  <span className="text-brown-800 text-sm truncate flex-1" title={item.name}>
+                    {item.name}
+                  </span>
                   <div className="flex items-center gap-1">
                     <div className="flex items-center border border-brown-800">
                       <button
@@ -83,13 +96,17 @@ export function CartPanel({ items, tools, prints = [], onUpdateQuantity, onRemov
 
           {tools.length > 0 && (
             <>
-              {(items.length > 0) && <div className="border-t border-cream-400" />}
+              {items.length > 0 && <div className="border-t border-cream-400" />}
               <ul className="space-y-2">
-                {tools.map(tool => (
+                {tools.map((tool) => (
                   <li key={tool.toolId} className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="px-1.5 py-0.5 text-[10px] uppercase tracking-wider bg-cream-200 border border-cream-400 text-brown-800/60 shrink-0">Rental</span>
-                      <span className="text-brown-800 text-sm truncate" title={tool.name}>{tool.name}</span>
+                      <span className="px-1.5 py-0.5 text-[10px] uppercase tracking-wider bg-cream-200 border border-cream-400 text-brown-800/60 shrink-0">
+                        Rental
+                      </span>
+                      <span className="text-brown-800 text-sm truncate" title={tool.name}>
+                        {tool.name}
+                      </span>
                     </div>
                     <button
                       onClick={() => onRemoveTool(tool.toolId)}
@@ -106,17 +123,25 @@ export function CartPanel({ items, tools, prints = [], onUpdateQuantity, onRemov
 
           {prints.length > 0 && (
             <>
-              {(items.length > 0 || tools.length > 0) && <div className="border-t border-cream-400" />}
+              {(items.length > 0 || tools.length > 0) && (
+                <div className="border-t border-cream-400" />
+              )}
               <ul className="space-y-2">
-                {prints.map(print => (
+                {prints.map((print) => (
                   <li key={print.cartId} className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="px-1.5 py-0.5 text-[10px] uppercase tracking-wider bg-cream-200 border border-cream-400 text-brown-800/60 shrink-0">Print</span>
+                        <span className="px-1.5 py-0.5 text-[10px] uppercase tracking-wider bg-cream-200 border border-cream-400 text-brown-800/60 shrink-0">
+                          Print
+                        </span>
                         {print.urgent && (
-                          <span className="px-1.5 py-0.5 text-[10px] uppercase tracking-wider border border-red-700 bg-red-50 text-red-700 shrink-0">Urgent</span>
+                          <span className="px-1.5 py-0.5 text-[10px] uppercase tracking-wider border border-red-700 bg-red-50 text-red-700 shrink-0">
+                            Urgent
+                          </span>
                         )}
-                        <span className="text-brown-800 text-sm truncate" title={print.projectName}>{print.projectName}</span>
+                        <span className="text-brown-800 text-sm truncate" title={print.projectName}>
+                          {print.projectName}
+                        </span>
                       </div>
                       <p className="text-brown-800/60 text-xs mt-1">
                         {print.material} / {print.colour}
@@ -168,7 +193,10 @@ export function CartPanel({ items, tools, prints = [], onUpdateQuantity, onRemov
           Checkout
         </button>
         {hasActiveOrder && (
-          <p className="text-brown-800/50 text-xs mt-2">Your team has an active parts order. You can place another once it is completed or cancelled.</p>
+          <p className="text-brown-800/50 text-xs mt-2">
+            Your team has an active parts order. You can place another once it is completed or
+            cancelled.
+          </p>
         )}
       </div>
     </div>

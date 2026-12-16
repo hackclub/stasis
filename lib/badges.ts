@@ -1,6 +1,6 @@
-import { BadgeType } from "@/app/generated/prisma/enums"
+import { BadgeType } from "@/app/generated/prisma/enums";
 
-export const MAX_BADGES_PER_PROJECT = 3
+export const MAX_BADGES_PER_PROJECT = 3;
 
 export const AVAILABLE_BADGES: { value: BadgeType; label: string }[] = [
   { value: "I2C", label: "I2C" },
@@ -19,13 +19,13 @@ export const AVAILABLE_BADGES: { value: BadgeType; label: string }[] = [
   { value: "MACHINE_LEARNING", label: "Machine Learning" },
   { value: "MCU_INTEGRATION", label: "MCU Integration" },
   { value: "FOUR_LAYER_PCB", label: "4-Layer PCB" },
-]
+];
 
-export const VALID_BADGE_TYPES: BadgeType[] = AVAILABLE_BADGES.map(b => b.value)
+export const VALID_BADGE_TYPES: BadgeType[] = AVAILABLE_BADGES.map((b) => b.value);
 
 export const BADGE_LABELS: Record<BadgeType, string> = Object.fromEntries(
-  AVAILABLE_BADGES.map(b => [b.value, b.label])
-) as Record<BadgeType, string>
+  AVAILABLE_BADGES.map((b) => [b.value, b.label]),
+) as Record<BadgeType, string>;
 
 export const BADGE_IMAGES: Record<string, string> = {
   I2C: "/badges/I2C.webp",
@@ -44,8 +44,8 @@ export const BADGE_IMAGES: Record<string, string> = {
   MACHINE_LEARNING: "/badges/Neural-Networks.webp",
   MCU_INTEGRATION: "/badges/MCU-Integration.webp",
   FOUR_LAYER_PCB: "/badges/4-layer.webp",
-}
+};
 
 export function getBadgeImage(badge: string): string {
-  return BADGE_IMAGES[badge] || "/badge-placeholder.webp"
+  return BADGE_IMAGES[badge] || "/badge-placeholder.webp";
 }

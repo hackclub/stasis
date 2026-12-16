@@ -3,331 +3,476 @@
 @import "@uiw/react-markdown-preview/markdown.css";
 
 @theme {
-	/* Cream - LIGHT NEUTRAL */
-	--color-cream-50: #F5F3EF;
-	--color-cream-100: #EBE8E0;
-	--color-cream-200: #D5CCB7;
-	--color-cream-300: #C4B9A2;
-	--color-cream-400: #A89D88;
-	--color-cream-500: #8C826F;
-	--color-cream-600: #706858;
+  /* Cream - LIGHT NEUTRAL */
+  --color-cream-50: #f5f3ef;
+  --color-cream-100: #ebe8e0;
+  --color-cream-200: #d5ccb7;
+  --color-cream-300: #c4b9a2;
+  --color-cream-400: #a89d88;
+  --color-cream-500: #8c826f;
+  --color-cream-600: #706858;
 
-	/* Brown - DARK NEUTRAL */
-	--color-brown-800: #403529;
-	/* --color-brown-900: #332F29; */
-	--color-brown-900: #3B3026;
-	--color-brown-950: #2A2219;
+  /* Brown - DARK NEUTRAL */
+  --color-brown-800: #403529;
+  /* --color-brown-900: #332F29; */
+  --color-brown-900: #3b3026;
+  --color-brown-950: #2a2219;
 
+  /* ---- PRIMARY ---- */
 
-	/* ---- PRIMARY ---- */
+  /* Orange */
+  --color-orange-400: #fc8a58;
+  --color-orange-500: #e86a3a;
+  --color-orange-600: #d95d39;
 
-	/* Orange */
-	--color-orange-400: #FC8A58;
-	--color-orange-500: #E86A3A;
-	--color-orange-600: #D95D39;
+  /* ---- SECONDARY ---- */
 
-	/* ---- SECONDARY ---- */
+  /* Yellow */
+  --color-yellow-500: #e1ab55;
 
-	/* Yellow */
-	--color-yellow-500: #E1AB55;
+  /* Taupe */
+  --color-taupe-500: #9c8f88;
 
-	/* Taupe */
-	--color-taupe-500: #9C8F88;
-
-	--font-mono: var(--font-mono), monospace;
-	--font-sans: var(--font-sans), sans-serif;
-	--font-barcode: var(--font-barcode), monospace;
-	--font-qr: var(--font-qr), monospace;
+  --font-mono: var(--font-mono), monospace;
+  --font-sans: var(--font-sans), sans-serif;
+  --font-barcode: var(--font-barcode), monospace;
+  --font-qr: var(--font-qr), monospace;
 }
 
 body {
-	overflow-x: hidden;
-	-webkit-tap-highlight-color: transparent;
-	font-family: var(--font-sans), sans-serif;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+  font-family: var(--font-sans), sans-serif;
 }
 
 ::selection {
-	background-color: var(--color-orange-500);
-	color: var(--color-cream-100);
+  background-color: var(--color-orange-500);
+  color: var(--color-cream-100);
 }
 
 /* Better touch targets on mobile */
 @media (max-width: 768px) {
-	button, a {
-		min-height: 44px;
-	}
-	
-	/* Prevent text size adjustment on orientation change */
-	html {
-		-webkit-text-size-adjust: 100%;
-		text-size-adjust: 100%;
-	}
+  button,
+  a {
+    min-height: 44px;
+  }
+
+  /* Prevent text size adjustment on orientation change */
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
 }
 
 /* scrollbar css */
 * {
-	scrollbar-color: var(--color-cream-600) transparent;
+  scrollbar-color: var(--color-cream-600) transparent;
 }
 
 /* firefox has thinner scrollbars than chromium */
 @supports (not (-moz-appearance: none)) {
-	* {
-		scrollbar-width: thin;
-	}
+  * {
+    scrollbar-width: thin;
+  }
 }
 
 *::-webkit-scrollbar {
-	width: 6px;
+  width: 6px;
 }
 
 *::-webkit-scrollbar-track {
-	background: transparent;
+  background: transparent;
 }
 
 *::-webkit-scrollbar-thumb {
-	background-color: var(--color-cream-600);
-	border-radius: 0;
+  background-color: var(--color-cream-600);
+  border-radius: 0;
 }
 
 /* Focus styles */
 *:focus-visible {
-	outline: 2px solid var(--color-orange-500);
-	outline-offset: 2px;
+  outline: 2px solid var(--color-orange-500);
+  outline-offset: 2px;
 }
 
 button:focus-visible,
 a:focus-visible {
-	outline: 2px solid var(--color-orange-500);
-	outline-offset: 2px;
+  outline: 2px solid var(--color-orange-500);
+  outline-offset: 2px;
 }
 
 /* LED flicker animation for tier selection */
 @keyframes led-flicker-on {
-	0%   { opacity: 0.4; }
-	40%  { opacity: 1; }
-	55%  { opacity: 0.7; }
-	100% { opacity: 1; }
+  0% {
+    opacity: 0.4;
+  }
+  40% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 1;
+  }
 }
 
 .led-flicker {
-	animation: led-flicker-on 0.2s ease-out;
+  animation: led-flicker-on 0.2s ease-out;
 }
 
 /* Text flicker for button label transitions */
 @keyframes flicker {
-	0%   { opacity: 0; }
-	20%  { opacity: 0.8; }
-	40%  { opacity: 0.3; }
-	60%  { opacity: 1; }
-	80%  { opacity: 0.6; }
-	100% { opacity: 1; }
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.8;
+  }
+  40% {
+    opacity: 0.3;
+  }
+  60% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 1;
+  }
 }
 
 /* Grid texture sliding background for shop items */
 @keyframes grid-slide {
-	from { background-position: 0 0; }
-	to   { background-position: 4rem 4rem; }
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 4rem 4rem;
+  }
 }
 
 .shop-item-image {
-	position: relative;
+  position: relative;
 }
 
 .shop-item-image::before {
-	content: "";
-	position: absolute;
-	inset: 0;
-	background-image: url(/grid-texture.png);
-	background-size: 4rem 4rem;
-	image-rendering: pixelated;
-	animation: grid-slide 8s linear infinite;
-	opacity: 0.05;
-	z-index: 0;
-	pointer-events: none;
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url(/grid-texture.png);
+  background-size: 4rem 4rem;
+  image-rendering: pixelated;
+  animation: grid-slide 8s linear infinite;
+  opacity: 0.05;
+  z-index: 0;
+  pointer-events: none;
 }
 
 /* Page loader */
 .loader {
-	width: 40px;
-	height: 60px;
-	position: relative;
+  width: 40px;
+  height: 60px;
+  position: relative;
 }
 .loader::before,
 .loader::after {
-	content: "";
-	position: absolute;
-	inset: 0;
-	background: var(--color-orange-500);
-	clip-path: polygon(0 0, 100% 0, 100% 67%, 50% 67%, 50% 34%, 0 34%);
-	animation: sp7 2s infinite;
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--color-orange-500);
+  clip-path: polygon(0 0, 100% 0, 100% 67%, 50% 67%, 50% 34%, 0 34%);
+  animation: sp7 2s infinite;
 }
 .loader::after {
-	--s: -1, -1;
+  --s: -1, -1;
 }
 @keyframes sp7 {
-	0%,
-	10%  { transform: scale(var(--s, 1)) translate(0, 0) rotate(0deg) }
-	33%  { transform: scale(var(--s, 1)) translate(0, -20px) rotate(0deg) }
-	66%  { transform: scale(var(--s, 1)) translate(10px, -20px) rotate(-90deg) }
-	90%,
-	100% { transform: scale(var(--s, 1)) translate(10px, -10px) rotate(-90deg) }
+  0%,
+  10% {
+    transform: scale(var(--s, 1)) translate(0, 0) rotate(0deg);
+  }
+  33% {
+    transform: scale(var(--s, 1)) translate(0, -20px) rotate(0deg);
+  }
+  66% {
+    transform: scale(var(--s, 1)) translate(10px, -20px) rotate(-90deg);
+  }
+  90%,
+  100% {
+    transform: scale(var(--s, 1)) translate(10px, -10px) rotate(-90deg);
+  }
 }
 
 /* Tamagotchi Streak Challenge animations */
 @keyframes tamagotchi-hop {
-	0%   { transform: translateY(0); animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
-	20%  { transform: translateY(clamp(-22px, -1.2vw, -14px)); animation-timing-function: cubic-bezier(0.33, 0, 0.67, 1); }
-	45%  { transform: translateY(clamp(2px, 0.15vw, 3px)); animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
-	62%  { transform: translateY(clamp(-8px, -0.4vw, -5px)); animation-timing-function: cubic-bezier(0.33, 0, 0.67, 1); }
-	78%  { transform: translateY(clamp(1px, 0.08vw, 2px)); animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
-	90%  { transform: translateY(clamp(-3px, -0.15vw, -2px)); animation-timing-function: ease-out; }
-	100% { transform: translateY(0); }
+  0% {
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+  }
+  20% {
+    transform: translateY(clamp(-22px, -1.2vw, -14px));
+    animation-timing-function: cubic-bezier(0.33, 0, 0.67, 1);
+  }
+  45% {
+    transform: translateY(clamp(2px, 0.15vw, 3px));
+    animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+  }
+  62% {
+    transform: translateY(clamp(-8px, -0.4vw, -5px));
+    animation-timing-function: cubic-bezier(0.33, 0, 0.67, 1);
+  }
+  78% {
+    transform: translateY(clamp(1px, 0.08vw, 2px));
+    animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+  }
+  90% {
+    transform: translateY(clamp(-3px, -0.15vw, -2px));
+    animation-timing-function: ease-out;
+  }
+  100% {
+    transform: translateY(0);
+  }
 }
 
 @keyframes tamagotchi-fly-up {
-	from { transform: translateY(100%); }
-	to   { transform: translateY(0); }
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
 }
 
 @keyframes blocker-flash {
-	0%   { opacity: 0.4; }
-	100% { opacity: 1; }
+  0% {
+    opacity: 0.4;
+  }
+  100% {
+    opacity: 1;
+  }
 }
 
 @keyframes tamagotchi-fly-down {
-	from { transform: translateY(0); }
-	to   { transform: translateY(100%); }
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(100%);
+  }
 }
 
 @keyframes tamagotchi-float {
-	0%, 100% { transform: translateY(0); }
-	50%      { transform: translateY(-8px); }
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
 }
 
 @keyframes shape-hop {
-	0%   { transform: translateY(0); }
-	12%  { transform: translateY(-14px); }
-	40%  { transform: translateY(2px); }
-	65%  { transform: translateY(-3px); }
-	100% { transform: translateY(0); }
+  0% {
+    transform: translateY(0);
+  }
+  12% {
+    transform: translateY(-14px);
+  }
+  40% {
+    transform: translateY(2px);
+  }
+  65% {
+    transform: translateY(-3px);
+  }
+  100% {
+    transform: translateY(0);
+  }
 }
 
 @keyframes shape-hop-pulse {
-	0%   { transform: translateY(0); filter: brightness(1); }
-	15%  { transform: translateY(-6px); filter: brightness(2); }
-	45%  { transform: translateY(1px); filter: brightness(1.2); }
-	100% { transform: translateY(0); filter: brightness(1); }
+  0% {
+    transform: translateY(0);
+    filter: brightness(1);
+  }
+  15% {
+    transform: translateY(-6px);
+    filter: brightness(2);
+  }
+  45% {
+    transform: translateY(1px);
+    filter: brightness(1.2);
+  }
+  100% {
+    transform: translateY(0);
+    filter: brightness(1);
+  }
 }
 
 .led-flicker-slow {
-	animation: led-flicker-on 0.45s ease-out;
+  animation: led-flicker-on 0.45s ease-out;
 }
 
 .shape-enter {
-	animation: shape-hop 0.5s ease-out, led-flicker-on 0.45s ease-out;
+  animation:
+    shape-hop 0.5s ease-out,
+    led-flicker-on 0.45s ease-out;
 }
 
 @keyframes led-flicker-off {
-	0%   { opacity: 1; }
-	25%  { opacity: 0.3; }
-	50%  { opacity: 0.7; }
-	75%  { opacity: 0; }
-	85%  { opacity: 0.3; }
-	100% { opacity: 0; }
+  0% {
+    opacity: 1;
+  }
+  25% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 0.7;
+  }
+  75% {
+    opacity: 0;
+  }
+  85% {
+    opacity: 0.3;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 
 .led-flicker-out {
-	animation: led-flicker-off 0.3s ease-out forwards;
+  animation: led-flicker-off 0.3s ease-out forwards;
 }
 
 @keyframes border-glow-orange {
-	0%, 100% { border-color: #4D4238; }
-	50%      { border-color: var(--color-orange-500); }
+  0%,
+  100% {
+    border-color: #4d4238;
+  }
+  50% {
+    border-color: var(--color-orange-500);
+  }
 }
 
 .border-glow {
-	animation: border-glow-orange 2s ease-in-out infinite;
+  animation: border-glow-orange 2s ease-in-out infinite;
 }
 
 @keyframes line-pulse-orange {
-	0%   { background-color: #4D4238; }
-	50%  { background-color: var(--color-orange-500); }
-	100% { background-color: #4D4238; }
+  0% {
+    background-color: #4d4238;
+  }
+  50% {
+    background-color: var(--color-orange-500);
+  }
+  100% {
+    background-color: #4d4238;
+  }
 }
 
 .shape-pulse {
-	animation: shape-hop-pulse 0.35s ease-out;
+  animation: shape-hop-pulse 0.35s ease-out;
 }
 
 @keyframes color-select-slide-in {
-	0%   { transform: translateY(-3px); }
-	100% { transform: translateY(0); }
+  0% {
+    transform: translateY(-3px);
+  }
+  100% {
+    transform: translateY(0);
+  }
 }
 @keyframes color-select-bg-in {
-	0%   { opacity: 0; }
-	100% { opacity: 1; }
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
 }
 .color-select-menu {
-	animation: color-select-slide-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: color-select-slide-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .color-select-menu-bg {
-	animation: color-select-bg-in 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: color-select-bg-in 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @media (prefers-reduced-motion: reduce) {
-	.color-select-menu,
-	.color-select-menu-bg {
-		animation: none !important;
-	}
+  .color-select-menu,
+  .color-select-menu-bg {
+    animation: none !important;
+  }
 }
 
 @keyframes attendance-modal-backdrop-in {
-	0%   { opacity: 0; }
-	100% { opacity: 1; }
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
 }
 @keyframes attendance-modal-drawer-in {
-	0%   { transform: translateX(24px); opacity: 0; }
-	100% { transform: translateX(0);    opacity: 1; }
+  0% {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(0);
+    opacity: 1;
+  }
 }
 @keyframes attendance-row-in {
-	0%   { opacity: 0; transform: translateY(2px); }
-	100% { opacity: 1; transform: translateY(0); }
+  0% {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 @keyframes attendance-touch-dot-fresh {
-	0%, 100% { opacity: 1; }
-	50%      { opacity: 0.5; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
 }
 .attendance-modal-backdrop {
-	animation: attendance-modal-backdrop-in 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: attendance-modal-backdrop-in 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .attendance-modal-drawer {
-	animation: attendance-modal-drawer-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: attendance-modal-drawer-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .attendance-row {
-	animation: attendance-row-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
-	animation-delay: calc(var(--row-i, 0) * 8ms);
+  animation: attendance-row-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--row-i, 0) * 8ms);
 }
 .attendance-card {
-	animation: attendance-row-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
-	animation-delay: calc(var(--row-i, 0) * 10ms);
+  animation: attendance-row-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--row-i, 0) * 10ms);
 }
 .attendance-dot-fresh {
-	animation: attendance-touch-dot-fresh 2.4s ease-in-out infinite;
+  animation: attendance-touch-dot-fresh 2.4s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-	.attendance-modal-backdrop,
-	.attendance-modal-drawer,
-	.attendance-row,
-	.attendance-card,
-	.attendance-dot-fresh {
-		animation: none !important;
-	}
+  .attendance-modal-backdrop,
+  .attendance-modal-drawer,
+  .attendance-row,
+  .attendance-card,
+  .attendance-dot-fresh {
+    animation: none !important;
+  }
 }
 
 /* Toggleable admin chrome — controlled by /admin/attendance "Hide nav" button.
  * When `.hide-admin-chrome` is set on the document root, the persistent admin
  * header + tab bar are hidden so the dashboard can use the full viewport. */
 .hide-admin-chrome [data-admin-chrome] {
-	display: none;
+  display: none;
 }
 
 /* Page wrapper fills exactly from the layout's content top to the viewport
@@ -336,18 +481,17 @@ a:focus-visible {
  *   shown   = 100dvh - chrome (~6.5rem) - layout pt-8 (2rem) = 100dvh - 8.5rem
  *   hidden  = 100dvh - layout pt (0.5rem)                    = 100dvh - 0.5rem */
 .attendance-page-root {
-	height: calc(100dvh - 8.5rem);
+  height: calc(100dvh - 8.5rem);
 }
 .hide-admin-chrome .attendance-page-root {
-	height: calc(100dvh - 0.5rem);
+  height: calc(100dvh - 0.5rem);
 }
 /* Drop the layout's bottom padding for /attendance specifically — the page
  * wrapper handles its own bottom edge, so any pb here would create a gap. */
 [data-admin-content]:has(.attendance-page-root) {
-	padding-bottom: 0;
+  padding-bottom: 0;
 }
 /* Smaller top padding when the chrome is hidden. */
 .hide-admin-chrome [data-admin-content] {
-	padding-top: 0.5rem;
+  padding-top: 0.5rem;
 }
-

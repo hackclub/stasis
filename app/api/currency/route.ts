@@ -1,8 +1,8 @@
-import { NextResponse } from "next/server"
-import { headers } from "next/headers"
-import { auth } from "@/lib/auth"
-import prisma from "@/lib/prisma"
-import { getPendingBits } from "@/lib/currency"
+import { NextResponse } from "next/server";
+import { headers } from "next/headers";
+import { auth } from "@/lib/auth";
+import prisma from "@/lib/prisma";
+import { getPendingBits } from "@/lib/currency";
 
 /**
  * GET /api/currency
@@ -22,14 +22,14 @@ import { getPendingBits } from "@/lib/currency"
  * as a separate line item.
  */
 export async function GET() {
-  const session = await auth.api.getSession({ headers: await headers() })
+  const session = await auth.api.getSession({ headers: await headers() });
   if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const userId = session.user.id
+  const userId = session.user.id;
 
-  const SPENT_TYPES = ['SHOP_PURCHASE', 'ADMIN_DEDUCTION', 'SHOP_REFUND_REVERSED']
+  const SPENT_TYPES = ["SHOP_PURCHASE", "ADMIN_DEDUCTION", "SHOP_REFUND_REVERSED"];
 
   const [spentRows, balanceResult] = await Promise.all([
     prisma.$queryRaw<{ total: bigint | null }[]>`
@@ -41,13 +41,13 @@ export async function GET() {
       where: { userId },
       _sum: { amount: true },
     }),
-  ])
+  ]);
 
-  const pendingBits = await getPendingBits(prisma, userId)
+  const pendingBits = await getPendingBits(prisma, userId);
 
-  const bitsSpent = Math.abs(Number(spentRows[0]?.total ?? 0))
-  const bitsBalance = balanceResult._sum.amount ?? 0
-  const bitsEarned = Math.max(0, bitsBalance - pendingBits + bitsSpent)
+  const bitsSpent = Math.abs(Number(spentRows[0]?.total ?? 0));
+  const bitsBalance = balanceResult._sum.amount ?? 0;
+  const bitsEarned = Math.max(0, bitsBalance - pendingBits + bitsSpent);
 
-  return NextResponse.json({ bitsEarned, bitsSpent, bitsBalance, pendingBits })
+  return NextResponse.json({ bitsEarned, bitsSpent, bitsBalance, pendingBits });
 }

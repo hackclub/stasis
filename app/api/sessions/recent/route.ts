@@ -1,15 +1,15 @@
-import { NextResponse } from "next/server"
-import { auth } from "@/lib/auth"
-import { headers } from "next/headers"
-import prisma from "@/lib/prisma"
+import { NextResponse } from "next/server";
+import { auth } from "@/lib/auth";
+import { headers } from "next/headers";
+import prisma from "@/lib/prisma";
 
 export async function GET() {
   const session = await auth.api.getSession({
     headers: await headers(),
-  })
+  });
 
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const recentSessions = await prisma.workSession.findMany({
@@ -46,7 +46,7 @@ export async function GET() {
         },
       },
     },
-  })
+  });
 
-  return NextResponse.json(recentSessions)
+  return NextResponse.json(recentSessions);
 }

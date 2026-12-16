@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 export interface StatusStep {
   key: string;
@@ -16,32 +16,32 @@ interface OrderStatusBarProps {
 }
 
 export const ORDER_STATUS_STEPS: StatusStep[] = [
-  { key: 'PLACED', label: 'Placed' },
-  { key: 'IN_PROGRESS', label: 'In Progress' },
-  { key: 'READY', label: 'Ready' },
-  { key: 'COMPLETED', label: 'Completed' },
+  { key: "PLACED", label: "Placed" },
+  { key: "IN_PROGRESS", label: "In Progress" },
+  { key: "READY", label: "Ready" },
+  { key: "COMPLETED", label: "Completed" },
 ];
 
 export const RENTAL_STATUS_STEPS: StatusStep[] = [
-  { key: 'PLACED', label: 'Placed' },
-  { key: 'IN_PROGRESS', label: 'In Progress' },
-  { key: 'READY', label: 'Ready' },
-  { key: 'CHECKED_OUT', label: 'Checked Out' },
+  { key: "PLACED", label: "Placed" },
+  { key: "IN_PROGRESS", label: "In Progress" },
+  { key: "READY", label: "Ready" },
+  { key: "CHECKED_OUT", label: "Checked Out" },
 ];
 
 export const RETURN_STATUS_STEPS: StatusStep[] = [
-  { key: 'RETURN_REQUESTED', label: 'Return Started' },
-  { key: 'RETURNED', label: 'Return Approved' },
+  { key: "RETURN_REQUESTED", label: "Return Started" },
+  { key: "RETURNED", label: "Return Approved" },
 ];
 
 export const PRINT_STATUS_STEPS: StatusStep[] = [
-  { key: 'PENDING', label: 'Pending' },
-  { key: 'QUEUED', label: 'Queued' },
-  { key: 'TIME_APPROVAL_REQUESTED', label: 'Approve Estimate' },
-  { key: 'READY_TO_PRINT', label: 'Ready To Print' },
-  { key: 'PRINTING', label: 'Printing' },
-  { key: 'READY', label: 'Ready' },
-  { key: 'COMPLETED', label: 'Picked Up' },
+  { key: "PENDING", label: "Pending" },
+  { key: "QUEUED", label: "Queued" },
+  { key: "TIME_APPROVAL_REQUESTED", label: "Approve Estimate" },
+  { key: "READY_TO_PRINT", label: "Ready To Print" },
+  { key: "PRINTING", label: "Printing" },
+  { key: "READY", label: "Ready" },
+  { key: "COMPLETED", label: "Picked Up" },
 ];
 
 export function OrderStatusBar({
@@ -49,7 +49,7 @@ export function OrderStatusBar({
   steps = ORDER_STATUS_STEPS,
   progressBetween,
 }: OrderStatusBarProps) {
-  const currentIndex = steps.findIndex(s => s.key === status);
+  const currentIndex = steps.findIndex((s) => s.key === status);
 
   const connectorPercent = (index: number) => {
     if (index < currentIndex) return 100;
@@ -71,15 +71,15 @@ export function OrderStatusBar({
               <div
                 className={`flex h-6 w-6 items-center justify-center border-2 text-xs ${
                   filled
-                    ? 'border-orange-500 bg-orange-500 text-cream-50'
-                    : 'border-cream-400 bg-cream-200 text-brown-800/30'
+                    ? "border-orange-500 bg-orange-500 text-cream-50"
+                    : "border-cream-400 bg-cream-200 text-brown-800/30"
                 }`}
               >
                 {i + 1}
               </div>
               <span
                 className={`mt-1 max-w-20 text-center text-xs ${
-                  filled ? 'text-orange-500' : 'text-brown-800/30'
+                  filled ? "text-orange-500" : "text-brown-800/30"
                 }`}
               >
                 {step.label}

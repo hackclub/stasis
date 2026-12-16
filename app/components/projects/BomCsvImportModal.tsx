@@ -1,17 +1,17 @@
-'use client';
+"use client";
 
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef } from "react";
 
 const BOM_FIELDS = [
-  { key: 'name', label: 'Name', required: true },
-  { key: 'purpose', label: 'Purpose', required: false },
-  { key: 'quantity', label: 'Quantity', required: false },
-  { key: 'totalCost', label: 'Total Cost', required: true },
-  { key: 'link', label: 'Link', required: false },
-  { key: 'distributor', label: 'Distributor', required: false },
+  { key: "name", label: "Name", required: true },
+  { key: "purpose", label: "Purpose", required: false },
+  { key: "quantity", label: "Quantity", required: false },
+  { key: "totalCost", label: "Total Cost", required: true },
+  { key: "link", label: "Link", required: false },
+  { key: "distributor", label: "Distributor", required: false },
 ] as const;
 
-type BomFieldKey = (typeof BOM_FIELDS)[number]['key'];
+type BomFieldKey = (typeof BOM_FIELDS)[number]["key"];
 
 interface BomCsvImportModalProps {
   projectId: string;
@@ -21,7 +21,7 @@ interface BomCsvImportModalProps {
 
 function parseCSV(text: string): string[][] {
   const rows: string[][] = [];
-  let current = '';
+  let current = "";
   let inQuotes = false;
   let row: string[] = [];
 
@@ -41,13 +41,13 @@ function parseCSV(text: string): string[][] {
     } else {
       if (ch === '"') {
         inQuotes = true;
-      } else if (ch === ',') {
+      } else if (ch === ",") {
         row.push(current);
-        current = '';
-      } else if (ch === '\n' || ch === '\r') {
-        if (ch === '\r' && i + 1 < text.length && text[i + 1] === '\n') i++;
+        current = "";
+      } else if (ch === "\n" || ch === "\r") {
+        if (ch === "\r" && i + 1 < text.length && text[i + 1] === "\n") i++;
         row.push(current);
-        current = '';
+        current = "";
         if (row.some((c) => c.trim())) rows.push(row);
         row = [];
       } else {
@@ -60,8 +60,12 @@ function parseCSV(text: string): string[][] {
   return rows;
 }
 
-export function BomCsvImportModal({ projectId, onClose, onImported }: Readonly<BomCsvImportModalProps>) {
-  const [step, setStep] = useState<'upload' | 'map' | 'preview'>('upload');
+export function BomCsvImportModal({
+  projectId,
+  onClose,
+  onImported,
+}: Readonly<BomCsvImportModalProps>) {
+  const [step, setStep] = useState<"upload" | "map" | "preview">("upload");
   const [csvHeaders, setCsvHeaders] = useState<string[]>([]);
   const [csvRows, setCsvRows] = useState<string[][]>([]);
   const [columnMap, setColumnMap] = useState<Record<BomFieldKey, number | null>>({
@@ -73,7 +77,10 @@ export function BomCsvImportModal({ projectId, onClose, onImported }: Readonly<B
     distributor: null,
   });
   const [importing, setImporting] = useState(false);
-  const [result, setResult] = useState<{ imported: number; errors: { row: number; error: string }[] } | null>(null);
+  const [result, setResult] = useState<{
+    imported: number;
+    errors: { row: number; error: string }[];
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -84,7 +91,7 @@ export function BomCsvImportModal({ projectId, onClose, onImported }: Readonly<B
       const text = e.target?.result as string;
       const parsed = parseCSV(text);
       if (parsed.length < 2) {
-        setError('CSV must have a header row and at least one data row.');
+        setError("CSV must have a header row and at least one data row.");
         return;
       }
       const headers = parsed[0].map((h) => h.trim());
@@ -105,7 +112,8 @@ export function BomCsvImportModal({ projectId, onClose, onImported }: Readonly<B
         name: /^(name|part|component|item|part\s*name|component\s*name)$/i,
         purpose: /^(purpose|description|desc|use|function|notes?)$/i,
         quantity: /^(quantity|qty|count|amount|num)$/i,
-        totalCost: /^(total|total\s*cost|total\s*price|subtotal|line\s*total|ext\s*price|extended\s*price|cost|price)$/i,
+        totalCost:
+          /^(total|total\s*cost|total\s*price|subtotal|line\s*total|ext\s*price|extended\s*price|cost|price)$/i,
         link: /^(link|url|href|product\s*link|source\s*link)$/i,
         distributor: /^(distributor|supplier|vendor|store|source|seller)$/i,
       };
@@ -114,7 +122,7 @@ export function BomCsvImportModal({ projectId, onClose, onImported }: Readonly<B
         if (idx !== -1) newMap[field.key] = idx;
       }
       setColumnMap(newMap);
-      setStep('map');
+      setStep("map");
     };
     reader.readAsText(file);
   }, []);
@@ -125,20 +133,20 @@ export function BomCsvImportModal({ projectId, onClose, onImported }: Readonly<B
       const file = e.dataTransfer.files[0];
       if (file) handleFile(file);
     },
-    [handleFile]
+    [handleFile],
   );
 
   const mappedItems = csvRows.map((row) => {
     const item: Record<string, string> = {};
     for (const field of BOM_FIELDS) {
       const colIdx = columnMap[field.key];
-      item[field.key] = colIdx !== null && colIdx < row.length ? row[colIdx].trim() : '';
+      item[field.key] = colIdx !== null && colIdx < row.length ? row[colIdx].trim() : "";
     }
     return item;
   });
 
   const requiredMapped = BOM_FIELDS.filter((f) => f.required).every(
-    (f) => columnMap[f.key] !== null
+    (f) => columnMap[f.key] !== null,
   );
 
   const handleImport = async () => {
@@ -155,14 +163,14 @@ export function BomCsvImportModal({ projectId, onClose, onImported }: Readonly<B
       }));
 
       const res = await fetch(`/api/projects/${projectId}/bom/import`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ items }),
       });
 
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || 'Import failed');
+        setError(data.error || "Import failed");
         if (data.errors?.length) {
           setResult({ imported: 0, errors: data.errors });
         }
@@ -173,14 +181,17 @@ export function BomCsvImportModal({ projectId, onClose, onImported }: Readonly<B
         }
       }
     } catch {
-      setError('Failed to import CSV');
+      setError("Failed to import CSV");
     } finally {
       setImporting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={onClose}>
+    <div
+      className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
+      onClick={onClose}
+    >
       <div
         className="bg-cream-100 border-2 border-cream-400 w-full max-w-3xl max-h-[85vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
@@ -188,20 +199,34 @@ export function BomCsvImportModal({ projectId, onClose, onImported }: Readonly<B
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-cream-400">
           <h2 className="text-brown-800 text-lg uppercase tracking-wide">Import BOM from CSV</h2>
-          <button onClick={onClose} className="text-cream-600 hover:text-brown-800 cursor-pointer text-xl leading-none">&times;</button>
+          <button
+            onClick={onClose}
+            className="text-cream-600 hover:text-brown-800 cursor-pointer text-xl leading-none"
+          >
+            &times;
+          </button>
         </div>
 
         {/* Content */}
         <div className="p-4 overflow-y-auto flex-1">
           {/* Step: Upload */}
-          {step === 'upload' && (
+          {step === "upload" && (
             <div
               onDrop={handleDrop}
               onDragOver={(e) => e.preventDefault()}
               className="border-2 border-dashed border-cream-400 hover:border-orange-500 p-12 flex flex-col items-center gap-4 transition-colors cursor-pointer"
               onClick={() => fileInputRef.current?.click()}
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-cream-500">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="40"
+                height="40"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                className="text-cream-500"
+              >
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
                 <polyline points="14 2 14 8 20 8" />
                 <line x1="12" y1="18" x2="12" y2="12" />
@@ -224,7 +249,7 @@ export function BomCsvImportModal({ projectId, onClose, onImported }: Readonly<B
           )}
 
           {/* Step: Map Columns */}
-          {step === 'map' && (
+          {step === "map" && (
             <div>
               <p className="text-brown-800 text-sm mb-4">
                 Map your CSV columns to BOM fields. We auto-detected what we could.
@@ -236,17 +261,19 @@ export function BomCsvImportModal({ projectId, onClose, onImported }: Readonly<B
                       {field.label} {field.required && <span className="text-red-500">*</span>}
                     </label>
                     <select
-                      value={columnMap[field.key] ?? ''}
+                      value={columnMap[field.key] ?? ""}
                       onChange={(e) => {
                         const val = e.target.value;
                         setColumnMap((prev) => ({
                           ...prev,
-                          [field.key]: val === '' ? null : parseInt(val, 10),
+                          [field.key]: val === "" ? null : parseInt(val, 10),
                         }));
                       }}
                       className="flex-1 bg-white border-2 border-cream-400 text-brown-800 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
                     >
-                      <option value="">{field.required ? '— Select field —' : '— Select field (optional) —'}</option>
+                      <option value="">
+                        {field.required ? "— Select field —" : "— Select field (optional) —"}
+                      </option>
                       {csvHeaders.map((header, idx) => (
                         <option key={idx} value={idx}>
                           {header || `Column ${idx + 1}`}
@@ -278,7 +305,10 @@ export function BomCsvImportModal({ projectId, onClose, onImported }: Readonly<B
                       <tr key={i} className="border-t border-cream-300">
                         <td className="text-cream-600 px-2 py-1">{i + 1}</td>
                         {BOM_FIELDS.filter((f) => columnMap[f.key] !== null).map((f) => (
-                          <td key={f.key} className="text-brown-800 px-2 py-1 max-w-[200px] truncate">
+                          <td
+                            key={f.key}
+                            className="text-brown-800 px-2 py-1 max-w-[200px] truncate"
+                          >
                             {item[f.key] || <span className="text-cream-500">—</span>}
                           </td>
                         ))}
@@ -295,19 +325,23 @@ export function BomCsvImportModal({ projectId, onClose, onImported }: Readonly<B
             <div className="mt-4">
               {result.imported > 0 && (
                 <div className="bg-green-600/20 border border-green-600 p-3 mb-3">
-                  <p className="text-green-700 text-sm">Successfully imported {result.imported} item{result.imported !== 1 ? 's' : ''}.</p>
+                  <p className="text-green-700 text-sm">
+                    Successfully imported {result.imported} item{result.imported !== 1 ? "s" : ""}.
+                  </p>
                 </div>
               )}
               {result.errors.length > 0 && (
                 <div className="bg-red-600/20 border border-red-600 p-3">
-                  <p className="text-red-600 text-sm mb-2">{result.errors.length} row{result.errors.length !== 1 ? 's' : ''} had errors:</p>
+                  <p className="text-red-600 text-sm mb-2">
+                    {result.errors.length} row{result.errors.length !== 1 ? "s" : ""} had errors:
+                  </p>
                   <ul className="text-red-600 text-xs space-y-1">
                     {result.errors.slice(0, 10).map((err, i) => (
-                      <li key={i}>Row {err.row}: {err.error}</li>
+                      <li key={i}>
+                        Row {err.row}: {err.error}
+                      </li>
                     ))}
-                    {result.errors.length > 10 && (
-                      <li>...and {result.errors.length - 10} more</li>
-                    )}
+                    {result.errors.length > 10 && <li>...and {result.errors.length - 10} more</li>}
                   </ul>
                 </div>
               )}
@@ -324,10 +358,10 @@ export function BomCsvImportModal({ projectId, onClose, onImported }: Readonly<B
         {/* Footer */}
         <div className="flex items-center justify-between p-4 border-t border-cream-400">
           <div>
-            {step === 'map' && !result && (
+            {step === "map" && !result && (
               <button
                 onClick={() => {
-                  setStep('upload');
+                  setStep("upload");
                   setCsvHeaders([]);
                   setCsvRows([]);
                   setError(null);
@@ -343,15 +377,17 @@ export function BomCsvImportModal({ projectId, onClose, onImported }: Readonly<B
               onClick={onClose}
               className="bg-cream-300 hover:bg-cream-400 text-brown-800 px-4 py-2 text-xs uppercase tracking-wider transition-colors cursor-pointer"
             >
-              {result?.imported ? 'Done' : 'Cancel'}
+              {result?.imported ? "Done" : "Cancel"}
             </button>
-            {step === 'map' && !result && (
+            {step === "map" && !result && (
               <button
                 onClick={handleImport}
                 disabled={!requiredMapped || importing}
                 className="bg-orange-500 hover:bg-orange-400 disabled:bg-cream-300 disabled:text-cream-500 disabled:cursor-not-allowed text-white px-4 py-2 text-xs uppercase tracking-wider transition-colors cursor-pointer"
               >
-                {importing ? 'Importing...' : `Import ${csvRows.length} Item${csvRows.length !== 1 ? 's' : ''}`}
+                {importing
+                  ? "Importing..."
+                  : `Import ${csvRows.length} Item${csvRows.length !== 1 ? "s" : ""}`}
               </button>
             )}
           </div>

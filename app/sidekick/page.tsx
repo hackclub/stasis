@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import Link from 'next/link';
+import { useState, useEffect } from "react";
+import Link from "next/link";
 
 interface AssigneeProject {
   id: string;
@@ -24,20 +24,23 @@ interface Assignee {
   projects: AssigneeProject[];
 }
 
-type ActivityFilter = 'all' | 'active' | 'inactive_7' | 'inactive_14' | 'never';
-type ProjectFilter = 'all' | 'has_projects' | 'no_projects';
-type SortOption = 'last_active' | 'name' | 'journals' | 'assigned';
+type ActivityFilter = "all" | "active" | "inactive_7" | "inactive_14" | "never";
+type ProjectFilter = "all" | "has_projects" | "no_projects";
+type SortOption = "last_active" | "name" | "journals" | "assigned";
 
 function StatusBadge({ label, status }: { label: string; status: string }) {
   const color =
-    status === 'approved' ? 'text-green-600' :
-    status === 'rejected' ? 'text-red-600' :
-    status === 'in_review' ? 'text-brand-500' :
-    'text-cream-700';
+    status === "approved"
+      ? "text-green-600"
+      : status === "rejected"
+        ? "text-red-600"
+        : status === "in_review"
+          ? "text-brand-500"
+          : "text-cream-700";
 
   return (
     <span className={`text-xs uppercase ${color}`}>
-      {label}: {status.replace('_', ' ')}
+      {label}: {status.replace("_", " ")}
     </span>
   );
 }
@@ -49,39 +52,39 @@ function daysSince(dateStr: string | null): number | null {
 }
 
 function activityColor(days: number | null): string {
-  if (days === null) return 'border-cream-400';
-  if (days <= 3) return 'border-green-500';
-  if (days <= 7) return 'border-yellow-500';
-  if (days <= 14) return 'border-orange-500';
-  return 'border-red-500';
+  if (days === null) return "border-cream-400";
+  if (days <= 3) return "border-green-500";
+  if (days <= 7) return "border-yellow-500";
+  if (days <= 14) return "border-orange-500";
+  return "border-red-500";
 }
 
 function activityBadge(days: number | null): { label: string; className: string } {
-  if (days === null) return { label: 'No activity', className: 'bg-cream-300 text-brown-800' };
-  if (days <= 3) return { label: `${days}d ago`, className: 'bg-green-100 text-green-700' };
-  if (days <= 7) return { label: `${days}d ago`, className: 'bg-yellow-100 text-yellow-700' };
-  if (days <= 14) return { label: `${days}d ago`, className: 'bg-orange-100 text-orange-700' };
-  return { label: `${days}d ago`, className: 'bg-red-100 text-red-700' };
+  if (days === null) return { label: "No activity", className: "bg-cream-300 text-brown-800" };
+  if (days <= 3) return { label: `${days}d ago`, className: "bg-green-100 text-green-700" };
+  if (days <= 7) return { label: `${days}d ago`, className: "bg-yellow-100 text-yellow-700" };
+  if (days <= 14) return { label: `${days}d ago`, className: "bg-orange-100 text-orange-700" };
+  return { label: `${days}d ago`, className: "bg-red-100 text-red-700" };
 }
 
 export default function SidekickPage() {
   const [assignees, setAssignees] = useState<Assignee[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activityFilter, setActivityFilter] = useState<ActivityFilter>('all');
-  const [projectFilter, setProjectFilter] = useState<ProjectFilter>('all');
-  const [sortBy, setSortBy] = useState<SortOption>('last_active');
-  const [search, setSearch] = useState('');
+  const [activityFilter, setActivityFilter] = useState<ActivityFilter>("all");
+  const [projectFilter, setProjectFilter] = useState<ProjectFilter>("all");
+  const [sortBy, setSortBy] = useState<SortOption>("last_active");
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     async function fetchAssignees() {
       try {
-        const res = await fetch('/api/sidekick/assignees');
+        const res = await fetch("/api/sidekick/assignees");
         if (res.ok) {
           const data = await res.json();
           setAssignees(data);
         }
       } catch (error) {
-        console.error('Failed to fetch assignees:', error);
+        console.error("Failed to fetch assignees:", error);
       } finally {
         setLoading(false);
       }
@@ -95,34 +98,38 @@ export default function SidekickPage() {
     const q = search.trim().toLowerCase();
     if (q) {
       filtered = filtered.filter((a) => {
-        const name = (a.name ?? '').toLowerCase();
-        const slack = (a.slackId ?? '').toLowerCase();
-        const projects = a.projects.map((p) => p.title.toLowerCase()).join(' ');
+        const name = (a.name ?? "").toLowerCase();
+        const slack = (a.slackId ?? "").toLowerCase();
+        const projects = a.projects.map((p) => p.title.toLowerCase()).join(" ");
         return name.includes(q) || slack.includes(q) || projects.includes(q);
       });
     }
 
-    if (activityFilter !== 'all') {
+    if (activityFilter !== "all") {
       filtered = filtered.filter((a) => {
         const days = daysSince(a.lastActiveAt);
         switch (activityFilter) {
-          case 'active': return days !== null && days <= 7;
-          case 'inactive_7': return days === null || days > 7;
-          case 'inactive_14': return days === null || days > 14;
-          case 'never': return days === null;
+          case "active":
+            return days !== null && days <= 7;
+          case "inactive_7":
+            return days === null || days > 7;
+          case "inactive_14":
+            return days === null || days > 14;
+          case "never":
+            return days === null;
         }
       });
     }
 
-    if (projectFilter !== 'all') {
+    if (projectFilter !== "all") {
       filtered = filtered.filter((a) =>
-        projectFilter === 'has_projects' ? a.projectCount > 0 : a.projectCount === 0
+        projectFilter === "has_projects" ? a.projectCount > 0 : a.projectCount === 0,
       );
     }
 
     filtered.sort((a, b) => {
       switch (sortBy) {
-        case 'last_active': {
+        case "last_active": {
           const aDays = daysSince(a.lastActiveAt);
           const bDays = daysSince(b.lastActiveAt);
           if (aDays === null && bDays === null) return 0;
@@ -130,11 +137,11 @@ export default function SidekickPage() {
           if (bDays === null) return -1;
           return bDays - aDays;
         }
-        case 'name':
-          return (a.name ?? '').localeCompare(b.name ?? '');
-        case 'journals':
+        case "name":
+          return (a.name ?? "").localeCompare(b.name ?? "");
+        case "journals":
           return a.journalCount - b.journalCount;
-        case 'assigned':
+        case "assigned":
           return new Date(b.assignedAt).getTime() - new Date(a.assignedAt).getTime();
       }
     });
@@ -143,9 +150,9 @@ export default function SidekickPage() {
   }
 
   function buildCsvUrl(): string {
-    const params = new URLSearchParams({ format: 'csv' });
-    if (activityFilter !== 'all') params.set('activity', activityFilter);
-    if (projectFilter !== 'all') params.set('projects', projectFilter);
+    const params = new URLSearchParams({ format: "csv" });
+    if (activityFilter !== "all") params.set("activity", activityFilter);
+    if (projectFilter !== "all") params.set("projects", projectFilter);
     return `/api/sidekick/assignees?${params}`;
   }
 
@@ -185,7 +192,7 @@ export default function SidekickPage() {
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <p className="text-cream-700 text-sm uppercase">
-            {assignees.length} assignee{assignees.length !== 1 ? 's' : ''}
+            {assignees.length} assignee{assignees.length !== 1 ? "s" : ""}
             {inactive7 > 0 && (
               <span className="text-yellow-600"> &middot; {inactive7} inactive 7d+</span>
             )}
@@ -197,7 +204,9 @@ export default function SidekickPage() {
             )}
           </p>
           <button
-            onClick={() => { window.location.href = buildCsvUrl(); }}
+            onClick={() => {
+              window.location.href = buildCsvUrl();
+            }}
             className="px-3 py-1.5 text-xs uppercase bg-cream-200 border border-cream-400 text-cream-800 hover:border-cream-500 transition-colors"
           >
             Export CSV
@@ -216,24 +225,30 @@ export default function SidekickPage() {
         {/* Filters */}
         <div className="flex flex-wrap gap-2 items-center">
           <span className="text-cream-600 text-xs uppercase">Activity:</span>
-          {([
-            ['all', 'All'],
-            ['active', 'Active (7d)'],
-            ['inactive_7', 'Inactive 7d+'],
-            ['inactive_14', 'Inactive 14d+'],
-            ['never', 'Never Active'],
-          ] as [ActivityFilter, string][]).map(([value, label]) => (
+          {(
+            [
+              ["all", "All"],
+              ["active", "Active (7d)"],
+              ["inactive_7", "Inactive 7d+"],
+              ["inactive_14", "Inactive 14d+"],
+              ["never", "Never Active"],
+            ] as [ActivityFilter, string][]
+          ).map(([value, label]) => (
             <button
               key={value}
-              onClick={() => setActivityFilter(activityFilter === value ? 'all' : value)}
+              onClick={() => setActivityFilter(activityFilter === value ? "all" : value)}
               className={`px-3 py-1.5 text-xs uppercase cursor-pointer transition-colors ${
                 activityFilter === value
-                  ? value === 'active' ? 'bg-green-600 text-white'
-                    : value === 'inactive_7' ? 'bg-yellow-600 text-white'
-                    : value === 'inactive_14' ? 'bg-red-600 text-white'
-                    : value === 'never' ? 'bg-cream-500 text-white'
-                    : 'bg-brand-500 text-white'
-                  : 'bg-cream-200 border border-cream-400 text-cream-800 hover:border-cream-500'
+                  ? value === "active"
+                    ? "bg-green-600 text-white"
+                    : value === "inactive_7"
+                      ? "bg-yellow-600 text-white"
+                      : value === "inactive_14"
+                        ? "bg-red-600 text-white"
+                        : value === "never"
+                          ? "bg-cream-500 text-white"
+                          : "bg-brand-500 text-white"
+                  : "bg-cream-200 border border-cream-400 text-cream-800 hover:border-cream-500"
               }`}
             >
               {label}
@@ -242,18 +257,20 @@ export default function SidekickPage() {
 
           <span className="text-cream-400">|</span>
           <span className="text-cream-600 text-xs uppercase">Projects:</span>
-          {([
-            ['all', 'All'],
-            ['has_projects', 'Has Projects'],
-            ['no_projects', 'No Projects'],
-          ] as [ProjectFilter, string][]).map(([value, label]) => (
+          {(
+            [
+              ["all", "All"],
+              ["has_projects", "Has Projects"],
+              ["no_projects", "No Projects"],
+            ] as [ProjectFilter, string][]
+          ).map(([value, label]) => (
             <button
               key={value}
-              onClick={() => setProjectFilter(projectFilter === value ? 'all' : value)}
+              onClick={() => setProjectFilter(projectFilter === value ? "all" : value)}
               className={`px-3 py-1.5 text-xs uppercase cursor-pointer transition-colors ${
                 projectFilter === value
-                  ? 'bg-brand-500 text-white'
-                  : 'bg-cream-200 border border-cream-400 text-cream-800 hover:border-cream-500'
+                  ? "bg-brand-500 text-white"
+                  : "bg-cream-200 border border-cream-400 text-cream-800 hover:border-cream-500"
               }`}
             >
               {label}
@@ -273,9 +290,13 @@ export default function SidekickPage() {
             <option value="assigned">Recently Assigned</option>
           </select>
 
-          {(activityFilter !== 'all' || projectFilter !== 'all' || search) && (
+          {(activityFilter !== "all" || projectFilter !== "all" || search) && (
             <button
-              onClick={() => { setActivityFilter('all'); setProjectFilter('all'); setSearch(''); }}
+              onClick={() => {
+                setActivityFilter("all");
+                setProjectFilter("all");
+                setSearch("");
+              }}
               className="px-3 py-1.5 text-xs uppercase text-cream-700 hover:text-brand-500 transition-colors cursor-pointer"
             >
               Clear Filters
@@ -310,18 +331,19 @@ export default function SidekickPage() {
                   ) : (
                     <div className="w-10 h-10 bg-cream-400 flex items-center justify-center flex-shrink-0 border-2 border-orange-500">
                       <span className="text-cream-800 text-sm">
-                        {(assignee.name ?? '?')[0].toUpperCase()}
+                        {(assignee.name ?? "?")[0].toUpperCase()}
                       </span>
                     </div>
                   )}
                   <div className="min-w-0">
-                    <p className="text-cream-800 truncate">{assignee.name ?? 'Unknown'}</p>
+                    <p className="text-cream-800 truncate">{assignee.name ?? "Unknown"}</p>
                     <div className="flex items-center gap-2">
                       <p className="text-cream-600 text-xs">
-                        Joined {new Date(assignee.createdAt).toLocaleDateString('en-US', {
-                          month: 'short',
-                          day: 'numeric',
-                          year: 'numeric',
+                        Joined{" "}
+                        {new Date(assignee.createdAt).toLocaleDateString("en-US", {
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
                         })}
                       </p>
                       <span className={`text-[10px] px-1.5 py-0.5 uppercase ${activity.className}`}>
@@ -338,7 +360,9 @@ export default function SidekickPage() {
                     <p className="text-cream-600 text-xs uppercase">Journals</p>
                   </div>
                   <div className="bg-cream-200 p-2">
-                    <p className="text-brand-500 text-lg font-bold">{assignee.totalHours.toFixed(1)}</p>
+                    <p className="text-brand-500 text-lg font-bold">
+                      {assignee.totalHours.toFixed(1)}
+                    </p>
                     <p className="text-cream-600 text-xs uppercase">Hours</p>
                   </div>
                   <div className="bg-cream-200 p-2">
