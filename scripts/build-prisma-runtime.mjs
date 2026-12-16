@@ -3,11 +3,31 @@
 // dependencies, so the full production node_modules (nearly 1 GB) would be
 // almost entirely unused in the container.
 
+import fetchEngine from "@prisma/fetch-engine";
+import enginesPkg from "@prisma/engines-version";
 import fs from "node:fs";
 import path from "node:path";
 
+const { BinaryType, download } = fetchEngine;
+const { enginesVersion } = enginesPkg;
+
 const sourceRoot = path.resolve("node_modules");
 const destRoot = path.resolve("prisma-runtime/node_modules");
+const prismaTarget =
+  process.arch === "arm64" ? "linux-musl-arm64-openssl-3.0.x" : "linux-musl-openssl-3.0.x";
+const engineName = `schema-engine-${prismaTarget}`;
+const sourceEngine = path.join(sourceRoot, "@prisma", "engines", engineName);
+
+if (!fs.existsSync(sourceEngine)) {
+  console.log(`Fetching Prisma schema engine for ${prismaTarget}...`);
+  await download({
+    binaries: { [BinaryType.SchemaEngineBinary]: path.join(sourceRoot, "@prisma", "engines") },
+    version: enginesVersion,
+    binaryTargets: [prismaTarget],
+    showProgress: true,
+    failSilent: false,
+  });
+}
 
 const seen = new Set();
 
@@ -44,14 +64,9 @@ for (const unused of [
 }
 
 const arch = process.arch === "arm64" ? "arm64" : "x64";
-const engine = path.join(
-  destRoot,
-  "@prisma",
-  "engines",
-  `schema-engine-linux-musl-${arch}-openssl-3.0.x`,
-);
+const engine = path.join(destRoot, "@prisma", "engines", engineName);
 if (!fs.existsSync(engine)) {
-  throw new Error(`Prisma musl schema engine missing at ${engine}`);
+  throw new Error(`Prisma musl schema engine missing at ${engine} (${arch})`);
 }
 
 console.log(`Prepared ${seen.size} Prisma runtime packages`);

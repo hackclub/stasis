@@ -11,13 +11,14 @@ const prismaCli = path.join(root, "node_modules", "prisma", "build", "index.js")
 
 // DHI's os-release (ID=dhi) isn't detected as musl by Prisma, so point it at
 // the musl schema engine fetched during the build.
-const prismaArch = process.arch === "arm64" ? "arm64" : "x64";
+const prismaTarget =
+  process.arch === "arm64" ? "linux-musl-arm64-openssl-3.0.x" : "linux-musl-openssl-3.0.x";
 const schemaEngine = path.join(
   root,
   "node_modules",
   "@prisma",
   "engines",
-  `schema-engine-linux-musl-${prismaArch}-openssl-3.0.x`,
+  `schema-engine-${prismaTarget}`,
 );
 if (!fs.existsSync(schemaEngine)) {
   throw new Error(`Prisma schema engine not found at ${schemaEngine}`);

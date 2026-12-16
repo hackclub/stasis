@@ -12,7 +12,7 @@ FROM base AS deps
 RUN apk add --no-cache libc6-compat
 COPY package.json bun.lock ./
 RUN --mount=type=cache,target=/root/.bun/install/cache \
-    export PRISMA_CLI_BINARY_TARGETS="linux-musl-$(bun -e 'process.stdout.write(process.arch === "arm64" ? "arm64" : "x64")')-openssl-3.0.x" \
+    export PRISMA_CLI_BINARY_TARGETS="$(bun -e 'process.stdout.write(process.arch === "arm64" ? "linux-musl-arm64-openssl-3.0.x" : "linux-musl-openssl-3.0.x")')" \
     && (bun install --frozen-lockfile || (rm -rf /root/.bun/install/cache && bun install --frozen-lockfile))
 
 # Generate Prisma client

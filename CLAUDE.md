@@ -12,7 +12,7 @@ Package manager: **bun**. Local dev: `./dev.sh` (starts Postgres in Docker + dev
 
 ## Deploy
 
-Production runs on **Coolify**, deploying from the `prod` branch via the `Dockerfile` at the repo root. GitHub Actions (`.github/workflows/docker.yml`) builds an image to GHCR on push to `main` for caching/preview; Coolify itself pulls and rebuilds from `prod` for the live deploy. Use `/prod` to promote `main` → `prod`. Not Vercel.
+Production runs on **Orchard**, which builds the app from GitHub `main` using the `Dockerfile` at the repo root (Orchard uses the project-level `dhi.io` registry credential for base image pulls). There is no GitHub Actions image build. Deploy/rebuild via the Orchard dashboard or CLI (`orchard deploy rebuild <deployment-id>`). Not Vercel.
 
 ## Architecture
 

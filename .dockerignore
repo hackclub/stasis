@@ -7,8 +7,15 @@ node_modules
 out
 
 # Build
-Dockerfile*
-.dockerignore
+.orchard
+.github
+CLAUDE.md
+AGENTS.md
+SPEC.md
+.impeccable.md
+stasis-main.zip
+slack thumbnail.png
+tmp_query.sql
 
 # Git
 .git
