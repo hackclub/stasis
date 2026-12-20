@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import dynamic from "next/dynamic";
-import { isValidUrl, safeMediaSrc } from "@/lib/url";
+import { isValidUrl } from "@/lib/url";
 
 const MDEditor = dynamic(() => import("@uiw/react-md-editor"), { ssr: false });
 
@@ -867,7 +867,7 @@ export function SessionForm({
                       className="relative w-32 h-24 bg-cream-200 border border-cream-400"
                     >
                       <video
-                        src={safeMediaSrc(isBlobUrl ? item.url : `${item.url}#t=0.1`)}
+                        src={isBlobUrl ? item.url : `${item.url}#t=0.1`}
                         preload="metadata"
                         className="w-full h-full object-cover"
                       />

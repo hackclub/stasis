@@ -20,7 +20,6 @@ import type { PreflightCheck } from "@/app/components/projects/PreflightChecks";
 import { ConfirmModal } from "@/app/components/ConfirmModal";
 import { useToast } from "@/app/components/Toast";
 import { useSubmissionsClosed } from "@/lib/hooks/useSubmissionsClosed";
-import { safeMediaSrc } from "@/lib/url";
 
 type ProjectStatus = "draft" | "in_review" | "approved" | "rejected" | "update_requested";
 
@@ -3891,7 +3890,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
                     {pendingCartPreviews.map((previewUrl, i) => (
                       <div key={i} className="relative group">
                         <img
-                          src={safeMediaSrc(previewUrl)}
+                          src={previewUrl}
                           alt={`Pending screenshot ${i + 1}`}
                           className="w-full h-28 object-cover border border-cream-400"
                         />

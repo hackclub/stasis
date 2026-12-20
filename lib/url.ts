@@ -22,13 +22,3 @@ export function validateUrl(url: string | null | undefined): string | null {
   if (!url) return null;
   return isValidUrl(url) ? url : null;
 }
-
-const MEDIA_SRC_SCHEMES = ["https:", "http:", "blob:"];
-
-export function safeMediaSrc(url: string): string | undefined {
-  try {
-    return MEDIA_SRC_SCHEMES.includes(new URL(url).protocol) ? url : undefined;
-  } catch {
-    return undefined;
-  }
-}

@@ -4,12 +4,20 @@ import DiscoverProjectView from "@/app/components/discover/DiscoverProjectView";
 
 type Params = { params: Promise<{ id: string }> };
 
+function stripTags(text: string): string {
+  let previous: string;
+  do {
+    previous = text;
+    text = text.replace(/<[^>]*>/g, "");
+  } while (text !== previous);
+  return text;
+}
+
 // Project descriptions are markdown; link previews want a plain sentence or two.
 function plainText(markdown: string): string {
-  return markdown
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/<[^>]+>/g, "")
+  return stripTags(
+    markdown.replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1"),
+  )
     .replace(/[#*_`<>~|]/g, "")
     .replace(/\s+/g, " ")
     .trim();
