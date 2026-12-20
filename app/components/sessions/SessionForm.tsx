@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import dynamic from "next/dynamic";
+import { isValidUrl, safeMediaSrc } from "@/lib/url";
 
 const MDEditor = dynamic(() => import("@uiw/react-md-editor"), { ssr: false });
 
@@ -233,9 +234,12 @@ export function SessionForm({
           if (draft.hoursValue !== undefined) setHoursValue(draft.hoursValue);
           if (draft.minutesValue !== undefined) setMinutesValue(draft.minutesValue);
           if (draft.categories) setSelectedCategories(draft.categories);
-          if (Array.isArray(draft.videos) && draft.videos.length > 0) {
+          const draftVideos = Array.isArray(draft.videos)
+            ? draft.videos.filter((url: unknown) => typeof url === "string" && isValidUrl(url))
+            : [];
+          if (draftVideos.length > 0) {
             setMedia(
-              draft.videos.map((url: string) => ({
+              draftVideos.map((url: string) => ({
                 type: "VIDEO" as const,
                 url,
                 uploading: false,
@@ -243,7 +247,11 @@ export function SessionForm({
             );
           }
           if (Array.isArray(draft.timelapseIds)) {
-            setSelectedTimelapseIds(draft.timelapseIds);
+            setSelectedTimelapseIds(
+              draft.timelapseIds.filter(
+                (id: unknown) => typeof id === "string" && /^[a-zA-Z0-9_-]+$/.test(id),
+              ),
+            );
           }
           setLastSaved(new Date(draft.savedAt));
         }
@@ -859,7 +867,7 @@ export function SessionForm({
                       className="relative w-32 h-24 bg-cream-200 border border-cream-400"
                     >
                       <video
-                        src={isBlobUrl ? item.url : `${item.url}#t=0.1`}
+                        src={safeMediaSrc(isBlobUrl ? item.url : `${item.url}#t=0.1`)}
                         preload="metadata"
                         className="w-full h-full object-cover"
                       />
@@ -1060,7 +1068,7 @@ export function SessionForm({
               {selectedTimelapseIds.map((id) => (
                 <a
                   key={id}
-                  href={`https://lapse.hackclub.com/timelapse/${id}`}
+                  href={`https://lapse.hackclub.com/timelapse/${encodeURIComponent(id)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="group flex items-center gap-1 bg-orange-500/10 border border-orange-500/50 px-2 py-1 text-xs text-orange-500 hover:bg-orange-500/20 transition-colors"

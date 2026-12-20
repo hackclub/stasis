@@ -80,7 +80,7 @@ export function parseGitHubRepo(url: string): { owner: string; repo: string } | 
   try {
     const normalized = /^https?:\/\//i.test(url) ? url : `https://${url}`;
     const u = new URL(normalized);
-    if (!u.hostname.includes("github.com")) return null;
+    if (u.hostname !== "github.com" && u.hostname !== "www.github.com") return null;
     const parts = u.pathname.split("/").filter(Boolean);
     if (parts.length < 2) return null;
     const owner = parts[0];

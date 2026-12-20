@@ -152,7 +152,7 @@ async function main() {
     checked++;
     if (checked % 25 === 0) console.log(`  Checked ${checked}/${stasisUrlMap.size}...`);
 
-    const escapedUrl = normUrl.replace(/'/g, "\\'");
+    const escapedUrl = normUrl.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
     const formula = `AND({Code URL} = '${escapedUrl}', NOT(FIND('${STASIS_PROGRAM_ID}', ARRAYJOIN({YSWS}))))`;
     const qp = new URLSearchParams();
     qp.set("filterByFormula", formula);

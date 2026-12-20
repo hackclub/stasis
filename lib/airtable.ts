@@ -8,7 +8,7 @@ function isPostgresMode(): boolean {
   return process.env.RSVP_USE_POSTGRES === "true";
 }
 
-function escapeAirtableValue(value: string): string {
+export function escapeAirtableValue(value: string): string {
   // Strip control characters, then escape backslashes and single quotes
   return value
     .replace(/[\x00-\x1F\x7F]/g, "")
@@ -491,7 +491,7 @@ export async function submitYSWSProjectSubmission(data: {
   if (data.stasisId) {
     const existing = await base(tableName)
       .select({
-        filterByFormula: `AND({Stasis ID} = '${data.stasisId.replace(/'/g, "\\'")}', {Stage} = '${data.stage}')`,
+        filterByFormula: `AND({Stasis ID} = '${escapeAirtableValue(data.stasisId)}', {Stage} = '${escapeAirtableValue(data.stage)}')`,
         maxRecords: 1,
       })
       .firstPage();

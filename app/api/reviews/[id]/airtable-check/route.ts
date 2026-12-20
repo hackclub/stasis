@@ -3,6 +3,7 @@ import Airtable from "airtable";
 import { requirePermission } from "@/lib/admin-auth";
 import { Permission } from "@/lib/permissions";
 import prisma from "@/lib/prisma";
+import { escapeAirtableValue } from "@/lib/airtable";
 
 const UNIFIED_BASE_ID = process.env.AIRTABLE_UNIFIED_BASE_ID || "app3A5kJwYqxMLOgh";
 const APPROVED_PROJECTS_TABLE = "tblzWWGUYHVH7Zyqf";
@@ -38,7 +39,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     const records = await base(APPROVED_PROJECTS_TABLE)
       .select({
         fields: ["Code URL"],
-        filterByFormula: `{${CODE_URL_FIELD}} = '${githubUrl.replace(/'/g, "\\'")}'`,
+        filterByFormula: `{${CODE_URL_FIELD}} = '${escapeAirtableValue(githubUrl)}'`,
         maxRecords: 1,
       })
       .firstPage();
@@ -53,7 +54,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
       const altRecords = await base(APPROVED_PROJECTS_TABLE)
         .select({
           fields: ["Code URL"],
-          filterByFormula: `LOWER({${CODE_URL_FIELD}}) = '${altUrl.replace(/'/g, "\\'")}'`,
+          filterByFormula: `LOWER({${CODE_URL_FIELD}}) = '${escapeAirtableValue(altUrl)}'`,
           maxRecords: 1,
         })
         .firstPage();

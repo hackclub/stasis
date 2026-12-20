@@ -180,6 +180,15 @@ export async function getSlackDisplayName(slackId: string): Promise<string | nul
   }
 }
 
+function isGravatarUrl(url: string): boolean {
+  try {
+    const host = new URL(url).hostname;
+    return host === "gravatar.com" || host.endsWith(".gravatar.com");
+  } catch {
+    return false;
+  }
+}
+
 export async function getSlackProfilePicture(slackId: string): Promise<string | null> {
   const token = process.env.SLACK_BOT_TOKEN;
   if (!token) {
@@ -210,7 +219,7 @@ export async function getSlackProfilePicture(slackId: string): Promise<string | 
       data.user?.profile?.image_72,
       data.user?.profile?.image_48,
     ];
-    return candidates.find((url) => url && !url.includes("gravatar.com")) || null;
+    return candidates.find((url) => url && !isGravatarUrl(url)) || null;
   } catch (error) {
     console.error("Failed to fetch Slack profile picture:", error);
     return null;

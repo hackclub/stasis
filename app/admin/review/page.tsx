@@ -157,6 +157,17 @@ export default function ReviewQueuePage() {
 
   const data = activeTab === "DESIGN" ? designData : buildData;
 
+  const reviewLinkQuery = useMemo(() => {
+    const qp = new URLSearchParams();
+    qp.set("category", activeTab);
+    if (guide) qp.set("guide", guide);
+    if (prioritizeAttending) qp.set("prioritizeAttending", "true");
+    if (region === "na" || region === "eu") qp.set("region", region);
+    if (selectedTiers.length) qp.set("tiers", selectedTiers.join(","));
+    if (viewAsFirstPass) qp.set("viewAs", "first-pass");
+    return qp.toString();
+  }, [activeTab, guide, prioritizeAttending, region, selectedTiers, viewAsFirstPass]);
+
   // Navigate into the review flow with a filter applied. Persistent toolbar filters
   // (prioritize-attending, region) are folded in automatically.
   async function startFilteredReview(
@@ -875,7 +886,7 @@ export default function ReviewQueuePage() {
                       <td className="px-3 py-3 text-center">
                         <div>
                           <Link
-                            href={`/admin/review/${item.id}${useOldReviewUi ? "/old" : ""}?category=${activeTab}${guide ? `&guide=${guide}` : ""}${prioritizeAttending ? "&prioritizeAttending=true" : ""}${region ? `&region=${region}` : ""}${selectedTiers.length ? `&tiers=${selectedTiers.join(",")}` : ""}${viewAsFirstPass ? "&viewAs=first-pass" : ""}`}
+                            href={`/admin/review/${encodeURIComponent(item.id)}${useOldReviewUi ? "/old" : ""}?${reviewLinkQuery}`}
                             className={`inline-block px-3 py-1 text-xs uppercase tracking-wider border transition-colors ${
                               item.claimedByOther
                                 ? "border-cream-500/20 text-cream-500 cursor-not-allowed"

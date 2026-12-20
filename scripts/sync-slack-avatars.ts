@@ -8,6 +8,15 @@ const adapter = new PrismaPg({
 
 const prisma = new PrismaClient({ adapter });
 
+function isGravatarUrl(url: string): boolean {
+  try {
+    const host = new URL(url).hostname;
+    return host === "gravatar.com" || host.endsWith(".gravatar.com");
+  } catch {
+    return false;
+  }
+}
+
 async function getSlackProfilePicture(slackId: string): Promise<string | null> {
   const token = process.env.SLACK_BOT_TOKEN;
   if (!token) {
@@ -36,7 +45,7 @@ async function getSlackProfilePicture(slackId: string): Promise<string | null> {
       data.user?.profile?.image_72,
       data.user?.profile?.image_48,
     ];
-    return candidates.find((url) => url && !url.includes("gravatar.com")) || null;
+    return candidates.find((url) => url && !isGravatarUrl(url)) || null;
   } catch (error) {
     console.error("Failed to fetch Slack profile picture:", error);
     return null;

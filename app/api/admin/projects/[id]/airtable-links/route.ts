@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import Airtable from "airtable";
 import { requireAdmin } from "@/lib/admin-auth";
+import { escapeAirtableValue } from "@/lib/airtable";
 
 const TABLE_ID = process.env.AIRTABLE_YSWS_TABLE_ID || "tblIZNXNzbBac9FvX";
 
@@ -17,7 +18,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   }
 
   const tableName = process.env.AIRTABLE_YSWS_TABLE_NAME || "YSWS Project Submission";
-  const escaped = id.replace(/'/g, "\\'");
+  const escaped = escapeAirtableValue(id);
 
   try {
     const base = new Airtable({ apiKey }).base(baseId);

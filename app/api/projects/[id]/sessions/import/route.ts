@@ -90,7 +90,7 @@ function parseMarkdown(markdown: string): ParseResult {
     const content = contentLines.join("\n").trim();
 
     // Extract images from ![alt](url) patterns
-    const imageRegex = /!\[[^\]]*\]\(([^)]+)\)/g;
+    const imageRegex = /!\[[^[\]]*\]\(([^()\s]+)\)/g;
     const images: string[] = [];
     let match;
     while ((match = imageRegex.exec(content)) !== null) {
