@@ -27,7 +27,7 @@ RUN bunx prisma generate
 # Rebuild the source code only when needed
 # Next.js 16 assumes a Node runtime for builds (Bun's node shim can hit an
 # undici interceptor bug), so run the build on Node 26 while using Bun for installs.
-FROM dhi.io/node:26.15.1-alpine3.23-dev AS builder
+FROM dhi.io/node:26-alpine-dev AS builder
 WORKDIR /app
 RUN apk add --no-cache libc6-compat
 COPY --from=deps /app/node_modules ./node_modules
@@ -43,7 +43,7 @@ RUN node node_modules/next/dist/bin/next build
 RUN node scripts/build-prisma-runtime.mjs
 
 # Production image, copy all the files and run next
-FROM dhi.io/node:26.15.1-alpine3.23 AS runner
+FROM dhi.io/node:26-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
