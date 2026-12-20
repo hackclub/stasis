@@ -1,4 +1,10 @@
 version: 2
+registries:
+  dhi:
+    type: docker-registry
+    url: dhi.io
+    username: ${{secrets.DHI_USERNAME}}
+    password: ${{secrets.DHI_TOKEN}}
 updates:
   - package-ecosystem: bun
     directory: /
@@ -31,3 +37,11 @@ updates:
         update-types:
           - minor
           - patch
+
+  - package-ecosystem: docker
+    directory: /
+    registries:
+      - dhi
+    schedule:
+      interval: weekly
+      day: monday
