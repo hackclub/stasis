@@ -27,7 +27,7 @@
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@types/mdx": "^2.0.14",
-    "@types/three": "^0.187.0",
+    "@types/three": "^0.188.0",
     "@uiw/react-md-editor": "^4.2.7",
     "airtable": "^0.12.2",
     "better-auth": "^1.7.31",
@@ -44,7 +44,7 @@
     "react-dom": "19.3.1",
     "recharts": "^3.11.3",
     "rehype-sanitize": "^6.0.0",
-    "three": "^0.187.0",
+    "three": "^0.188.0",
     "tinykeys": "^4.0.1",
     "whats-that-gerber": "^4.2.7"
   },
